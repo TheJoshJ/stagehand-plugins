@@ -25,7 +25,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v1.1.0.zip",
-      "sha256": "260fdc83114d3577e93cebdc28f30f6108b783f6884682135e4eccbef469a282"
+      "sha256": "a17439f3421b5656e7ea80be7f4eeb7648201154fa61682e865f72587ce2eefa"
     },
     {
       "id": "obs-controls",
@@ -53,13 +53,13 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v1.0.0.zip",
-      "sha256": "c8456af4b23efd90f0718df4d157e9fb59d3ddd563a1e04646c22ffefdce9c96"
+      "sha256": "b617c1d0cd48d9f1c864734e665afa1e80ccc8a5edc25d7ca2b218e30e434044"
     },
     {
       "id": "rs3-tracker",
       "name": "RuneScape 3 Tracker",
-      "version": "1.0.0",
-      "description": "Hardcore Ironman lives tracker (3 hearts), all 49 RS3 Boss Collection Logs with authentic sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).",
+      "version": "1.0.1",
+      "description": "Hardcore Ironman lives tracker with clickable pixel hearts, all 49 RS3 boss collection logs (506 drops with authentic sprites) and real-time local OBS Browser Sources for lives, the active boss log, or a static boss log.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/rs3-tracker",
       "icon": {
@@ -73,12 +73,12 @@
         "OBS",
         "Tracker"
       ],
-      "changelog": "v1.0.0\n- Hardcore Ironman lives tracker with 3 hearts and Sign of Life status\n- Complete collection logs for all 49 RuneScape 3 bosses with bundled item sprites and kill counts\n- Built-in local OBS Browser Sources with instant SSE updates: HCIM Lives, Dynamic Active Boss Log (auto-switches as you click), and Static Boss Logs",
+      "changelog": "v1.0.1\n- Complete UI/UX redesign: eliminated all pills across the panel and OBS overlays in favor of crisp flat obsidian tabs, hairline borders, and tabular readouts\n- Removed Sign of Life (HCIM lives now breathe on a clean full-width card with crossfading pixel hearts and lose/restore animations)\n- Added keyboard-navigable boss & drop search combobox (/, Ctrl+K, arrows, Enter/Escape), horizontal pinned tabs with edge fades, optimistic instant clicks, and overflow menu with armed two-click Reset\n- Fixed worker startup hydration race\n\nv1.0.0\n- Initial release with HCIM 3-heart tracker, all 49 RS3 boss collection logs (506 drops), and local SSE OBS Browser Sources",
       "permissions": [
         "overlay"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v1.0.0.zip",
-      "sha256": "f81e99201d70c795906b43e7a3978af8a77755e39d02fc09f1450ff163cc136d"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v1.0.1.zip",
+      "sha256": "3f45f54c02a036e7429fd3f40103b21294167a4ffa566e39c77f951ac065be9d"
     }
   ]
 }
