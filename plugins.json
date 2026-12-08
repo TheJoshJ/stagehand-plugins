@@ -25,7 +25,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v1.1.0.zip",
-      "sha256": "a17439f3421b5656e7ea80be7f4eeb7648201154fa61682e865f72587ce2eefa"
+      "sha256": "e0b867f4455babb7f95a7818967b2e6e5d1b4ad73cfb7b5048266f0ea2c33f72"
     },
     {
       "id": "obs-controls",
@@ -53,12 +53,12 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v1.0.0.zip",
-      "sha256": "b617c1d0cd48d9f1c864734e665afa1e80ccc8a5edc25d7ca2b218e30e434044"
+      "sha256": "1682a2fa0e1007c24324d661e6d43d7848af62fbc1b27afe23359d56f4f4cb4d"
     },
     {
       "id": "rs3-tracker",
       "name": "RuneScape 3 Tracker",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "description": "Hardcore Ironman lives tracker with clickable pixel hearts, all 49 RS3 boss collection logs (506 drops with authentic sprites) and real-time local OBS Browser Sources for lives, the active boss log, or a static boss log.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/rs3-tracker",
@@ -73,12 +73,12 @@
         "OBS",
         "Tracker"
       ],
-      "changelog": "v1.0.1\n- Complete UI/UX redesign: eliminated all pills across the panel and OBS overlays in favor of crisp flat obsidian tabs, hairline borders, and tabular readouts\n- Removed Sign of Life (HCIM lives now breathe on a clean full-width card with crossfading pixel hearts and lose/restore animations)\n- Added keyboard-navigable boss & drop search combobox (/, Ctrl+K, arrows, Enter/Escape), horizontal pinned tabs with edge fades, optimistic instant clicks, and overflow menu with armed two-click Reset\n- Fixed worker startup hydration race\n\nv1.0.0\n- Initial release with HCIM 3-heart tracker, all 49 RS3 boss collection logs (506 drops), and local SSE OBS Browser Sources",
+      "changelog": "v1.1.0\n- New top-level Manage | Overlays tabs; the cramped OBS popover is replaced by a first-class Overlays tab\n- Live WYSIWYG preview: one shared renderer (assets/overlay-renderer.js) drives the panel preview and both OBS Browser Sources, with Checker/Dark/Light backdrops and the recommended Browser Source size\n- Deep customization for Boss Log (Auto/Columns/Rows layout, slot size, spacing, scale, name/KC/progress/count/item-name toggles, Dim/Silhouette/Hidden unobtained drops, backdrop, corners, accent color) and HCIM Lives (row/column, heart size, spacing, scale, label, 3 / 3 counter, empty-heart opacity, backdrop)\n- Settings are saved and pushed over SSE in real time, so open OBS sources restyle instantly without re-pasting URLs; explicit URL params (?boss, ?cols, ?rows, ?transparent, ?bg, ?kc, ?scale, ...) still override\n- Auto-switch vs Static boss source picker with Copy URL / Open, and a 'Customize in Overlays' shortcut in the boss menu\n\nv1.0.1\n- Complete UI/UX redesign: eliminated all pills across the panel and OBS overlays in favor of crisp flat obsidian tabs, hairline borders, and tabular readouts\n- Removed Sign of Life (HCIM lives now breathe on a clean full-width card with crossfading pixel hearts and lose/restore animations)\n- Added keyboard-navigable boss & drop search combobox (/, Ctrl+K, arrows, Enter/Escape), horizontal pinned tabs with edge fades, optimistic instant clicks, and overflow menu with armed two-click Reset\n- Fixed worker startup hydration race\n\nv1.0.0\n- Initial release with HCIM 3-heart tracker, all 49 RS3 boss collection logs (506 drops), and local SSE OBS Browser Sources",
       "permissions": [
         "overlay"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v1.0.1.zip",
-      "sha256": "3f45f54c02a036e7429fd3f40103b21294167a4ffa566e39c77f951ac065be9d"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v1.1.0.zip",
+      "sha256": "78b90d43dbda380dcb93adb84d033e0eac97a5e6c076ca10eb1cfdf117c6cae6"
     }
   ]
 }
