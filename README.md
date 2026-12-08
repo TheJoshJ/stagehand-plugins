@@ -6,13 +6,12 @@ Official sandboxed plugins repository for **[Stagehand](https://github.com/TheJo
 
 Stagehand automatically includes `TheJoshJ/stagehand-plugins` as its built-in plugin storefront. Open **Plugins → Browse** to install or update plugins with one click.
 
-Community plugin authors can host their own plugin collections using this same layout and share `owner/repo` for anyone to add under **Plugins → Sources**.
+Community plugin authors can host their own plugin collections using this same layout (or publish standalone single-plugin repositories) and share `owner/repo` for anyone to add under **Plugins → Sources**.
 
 ## Official Plugins
 
 - **OBS Studio** (`plugins/obs-controls`) — Control OBS Studio 28+ via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.
 - **Govee Lights** (`plugins/govee-lights`) — Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.
-- **NTH Tracker** (`plugins/nth-tracker`) — Dark-mode overlay controls for Group Lives, Signs of Life, Boss Trackers, and OBS overlay links (`nth.distortion.me`).
 
 ## Building Your Own Plugin
 
