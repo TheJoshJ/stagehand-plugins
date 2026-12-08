@@ -5,176 +5,72 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RS3 HCIM Lives · OBS Overlay</title>
   <!--
-    Query params:
-      ?bg=1        obsidian backdrop frame
-      ?label=0     hide the account label (shown only when set in plugin settings)
-      ?scale=1.5   scale the whole overlay (0.5 – 4)
+    Styled by the Overlays tab in Stagehand (saved config, pushed live over SSE).
+    Optional query params override the saved config for this one source:
+      ?bg=1 | ?bg=0        card backdrop on / off       (?transparent=1 also removes it)
+      ?label=0             hide the label               ?count=1   show "3 / 3"
+      ?dir=column          stack hearts vertically      ?size=48   heart size in px (24 – 72)
+      ?gap=8               heart spacing (0 – 24)       ?scale=1.5 scale the overlay (0.5 – 2.5)
+      ?opacity=85          backdrop opacity %           ?radius=8  corner radius (0 – 16)
+      ?empty=38            empty heart opacity %
   -->
   <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: transparent;
-      color: #faf9f5;
-      font-family: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-      overflow: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-    .root {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
-      padding: 8px;
-      transform-origin: top left;
-      opacity: 0;
-      transition: opacity 240ms ease;
-    }
-    .root.ready { opacity: 1; }
-    .root.frame {
-      padding: 10px 12px 12px;
-      background: rgba(10, 10, 10, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 6px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    }
-    .label {
-      padding-left: 2px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: #b7b5a9;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
-    }
-    .root.frame .label { text-shadow: none; }
-    .hearts { display: flex; align-items: center; gap: 6px; }
-    .heart { position: relative; width: 40px; height: 40px; flex: none; }
-    .heart img {
-      position: absolute;
-      inset: 0;
-      width: 40px;
-      height: 40px;
-      image-rendering: pixelated;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
-    }
-    .root.frame .heart img { filter: none; }
-    .h-empty { opacity: 0.55; transition: opacity 300ms ease; }
-    .h-full {
-      opacity: 1;
-      transform: scale(1);
-      transition: opacity 280ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .heart.off .h-full { opacity: 0; transform: scale(0.55); }
-    .heart.lost { animation: lost 520ms ease-out; }
-    .heart.gained .h-full { animation: gained 460ms cubic-bezier(0.22, 1, 0.36, 1); }
-    @keyframes lost {
-      0% { transform: translateX(0); }
-      20% { transform: translateX(-3px); }
-      40% { transform: translateX(3px); }
-      60% { transform: translateX(-2px); }
-      80% { transform: translateX(1px); }
-      100% { transform: translateX(0); }
-    }
-    @keyframes gained {
-      0% { transform: scale(0.55); opacity: 0; }
-      60% { transform: scale(1.12); opacity: 1; }
-      100% { transform: scale(1); }
-    }
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+    #stage { display: inline-block; opacity: 0; transition: opacity 240ms ease; }
+    #stage.ready { opacity: 1; }
   </style>
 </head>
 <body>
-  <div id="root" class="root" aria-live="polite">
-    <div class="label" id="label" hidden></div>
-    <div class="hearts" id="hearts"></div>
-  </div>
-
+  <div id="stage" aria-live="polite"></div>
   <script>
     ;(function () {
       'use strict'
-      var params = new URLSearchParams(location.search)
-      var showFrame = params.get('bg') === '1'
-      var hideLabel = params.get('label') === '0'
-      var scale = Math.max(0.5, Math.min(4, Number(params.get('scale')) || 1))
-
       // "/p/<plugin-id>" — keeps asset and event URLs correct regardless of trailing slashes.
       var m = /^\/p\/[^/]+/.exec(location.pathname)
       var BASE = m ? m[0] : '/p/rs3-tracker'
+      var VER = '1.1.0'
 
-      var root = document.getElementById('root')
-      var heartsEl = document.getElementById('hearts')
-      var labelEl = document.getElementById('label')
-      if (showFrame) root.classList.add('frame')
-      if (scale !== 1) root.style.transform = 'scale(' + scale + ')'
-
-      var shown = null
-
-      function count(v) { var n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0 }
-
-      function render(state) {
-        if (!state || typeof state !== 'object') return
-        var max = Math.max(1, Math.min(10, count(state.maxLives) || 3))
-        var lives = Math.min(max, count(state.lives))
-
-        if (heartsEl.childElementCount !== max) {
-          heartsEl.textContent = ''
-          for (var i = 0; i < max; i++) {
-            var h = document.createElement('div')
-            h.className = 'heart'
-            var empty = document.createElement('img')
-            empty.className = 'h-empty'
-            empty.src = BASE + '/assets/EmptyHeart.png'
-            empty.alt = ''
-            var full = document.createElement('img')
-            full.className = 'h-full'
-            full.src = BASE + '/assets/FullHeart.png'
-            full.alt = ''
-            h.appendChild(empty)
-            h.appendChild(full)
-            heartsEl.appendChild(h)
-          }
-          shown = null
-        }
-
-        for (var j = 0; j < heartsEl.children.length; j++) {
-          var node = heartsEl.children[j]
-          var on = j < lives
-          var was = shown == null ? on : j < shown
-          node.classList.toggle('off', !on)
-          if (was !== on) {
-            node.classList.remove('lost', 'gained')
-            void node.offsetWidth
-            node.classList.add(on ? 'gained' : 'lost')
-          }
-        }
-        shown = lives
-        root.setAttribute('aria-label', lives + ' of ' + max + ' lives')
-
-        var label = typeof state.accountLabel === 'string' ? state.accountLabel.trim() : ''
-        labelEl.textContent = label
-        labelEl.hidden = hideLabel || !label
-        root.classList.add('ready')
+      function load(src, done) {
+        var s = document.createElement('script')
+        s.src = BASE + src + '?v=' + VER
+        s.onload = s.onerror = done
+        document.head.appendChild(s)
       }
 
-      var es = null
-      function connect() {
-        fetch(BASE + '/state.json', { cache: 'no-store' })
-          .then(function (r) { return r.json() })
-          .then(render)
-          .catch(function () {})
+      load('/assets/overlay-renderer.js', function () {
+        var R = window.RS3OverlayRenderer
+        var stage = document.getElementById('stage')
+        if (!R) { stage.textContent = 'Overlay renderer failed to load'; stage.className = 'ready'; return }
+        var overrides = R.parseQueryOverrides('lives', location.search)
 
-        es = new EventSource(BASE + '/events')
-        es.addEventListener('state', function (e) {
-          try { render(JSON.parse(e.data)) } catch (err) {}
-        })
-        es.onerror = function () {
-          es.close()
-          setTimeout(connect, 2500)
+        function render(state) {
+          if (!state || typeof state !== 'object') return
+          var saved = state.overlayConfig && state.overlayConfig.lives
+          R.renderLivesOverlay(stage, {
+            state: state,
+            config: R.mergeOverlayConfig('lives', saved, overrides),
+            assetBase: BASE + '/'
+          })
+          stage.classList.add('ready')
         }
-      }
 
-      connect()
+        var es = null
+        function connect() {
+          fetch(BASE + '/state.json', { cache: 'no-store' })
+            .then(function (r) { return r.json() })
+            .then(render)
+            .catch(function () {})
+          es = new EventSource(BASE + '/events')
+          es.addEventListener('state', function (e) {
+            try { render(JSON.parse(e.data)) } catch (err) {}
+          })
+          es.onerror = function () {
+            es.close()
+            setTimeout(connect, 2500)
+          }
+        }
+        connect()
+      })
     })()
   </script>
 </body>

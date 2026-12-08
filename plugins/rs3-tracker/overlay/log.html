@@ -5,287 +5,90 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RS3 Boss Log · OBS Overlay</title>
   <!--
-    Query params:
-      ?boss=<id>       lock to one boss (otherwise follows the boss selected in the panel)
-      ?transparent=1   no backdrop frame
-      ?kc=0            hide the kill count
-      ?cols=6          force a column count (1 – 16); default balances rows automatically
-      ?scale=1.5       scale the whole overlay (0.5 – 4)
+    Styled by the Overlays tab in Stagehand (saved config, pushed live over SSE).
+    Optional query params override the saved config for this one source:
+      ?boss=<id>           lock to one boss (otherwise follows the boss selected in the panel)
+      ?cols=6              exact column count (1 – 15)      ?rows=2     exact row count (1 – 8)
+      ?layout=auto         balanced columns
+      ?transparent=1       no card backdrop (?bg=1 forces it back on)
+      ?kc=0  ?progress=0  ?header=0  ?counts=0  ?names=1  ?short=1
+      ?missing=dim|silhouette|hidden                    ?missingOpacity=28
+      ?size=50             slot size in px (32 – 76)        ?gap=6      slot spacing (0 – 20)
+      ?scale=1.5           scale the overlay (0.5 – 2.5)    ?opacity=88 backdrop opacity %
+      ?radius=8            corner radius (0 – 16)           ?accent=f5b142
   -->
   <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: transparent;
-      color: #faf9f5;
-      font-family: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-      overflow: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-    .panel {
-      --slot: 46px;
-      --gap: 6px;
-      display: inline-flex;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 264px;
-      padding: 12px 12px 12px;
-      background: rgba(10, 10, 10, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 6px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-      transform-origin: top left;
-      opacity: 0;
-      transition: opacity 240ms ease;
-    }
-    .panel.ready { opacity: 1; }
-    .panel.transparent {
-      padding: 4px;
-      background: transparent;
-      border-color: transparent;
-      box-shadow: none;
-    }
-    .panel.transparent .name,
-    .panel.transparent .stats { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.6); }
-
-    .head {
-      /* width:0 + min-width:100% keeps long names from widening the panel past the grid */
-      width: 0;
-      min-width: 100%;
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 9px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .panel.transparent .head { border-bottom-color: rgba(255, 255, 255, 0.18); }
-    .name {
-      min-width: 0;
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: -0.005em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .stats {
-      flex: none;
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      font-size: 12px;
-      color: #a3a197;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .stats b { font-weight: 600; color: #faf9f5; }
-    .stats .rule { align-self: center; width: 1px; height: 11px; background: rgba(255, 255, 255, 0.16); }
-    .prog { display: inline-flex; align-items: baseline; gap: 4px; }
-    .prog svg { width: 12px; height: 12px; align-self: center; color: #e8b04f; }
-    .prog.complete, .prog.complete b { color: #f2c56f; }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(var(--cols, 5), var(--slot));
-      gap: var(--gap);
-    }
-    .grid.swap { animation: swap 280ms ease-out; }
-    @keyframes swap { from { opacity: 0; transform: translateY(3px); } }
-    .slot {
-      position: relative;
-      width: var(--slot);
-      height: var(--slot);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      transition: background 220ms ease, border-color 220ms ease;
-    }
-    .panel.transparent .slot { background: rgba(10, 10, 10, 0.55); border-color: rgba(255, 255, 255, 0.1); }
-    .slot img {
-      width: 36px;
-      height: 36px;
-      object-fit: contain;
-      image-rendering: pixelated;
-      opacity: 0.26;
-      filter: grayscale(1) brightness(0.8);
-      transition: opacity 260ms ease, filter 260ms ease;
-    }
-    .slot.got { background: rgba(232, 176, 79, 0.07); border-color: rgba(232, 176, 79, 0.42); }
-    .panel.transparent .slot.got { background: rgba(28, 22, 10, 0.7); }
-    .slot.got img { opacity: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
-    .slot.gain { animation: gain 900ms ease-out; }
-    @keyframes gain {
-      0% { box-shadow: 0 0 0 0 rgba(232, 176, 79, 0.6); }
-      100% { box-shadow: 0 0 0 8px rgba(232, 176, 79, 0); }
-    }
-    .qty {
-      position: absolute;
-      right: 4px;
-      bottom: 2px;
-      font-size: 11px;
-      font-weight: 700;
-      line-height: 1;
-      color: #f2c56f;
-      font-variant-numeric: tabular-nums;
-      text-shadow: 0 1px 2px #000, 0 0 3px #000;
-    }
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+    #stage { display: inline-block; opacity: 0; transition: opacity 240ms ease; }
+    #stage.ready { opacity: 1; }
   </style>
 </head>
 <body>
-  <div id="root" class="panel">
-    <div class="head">
-      <div class="name" id="name"></div>
-      <div class="stats" id="stats"></div>
-    </div>
-    <div class="grid" id="grid"></div>
-  </div>
-
+  <div id="stage"></div>
   <script>
     ;(function () {
       'use strict'
       var params = new URLSearchParams(location.search)
       var staticBossId = (params.get('boss') || '').trim().toLowerCase()
-      var transparent = params.get('transparent') === '1'
-      var hideKc = params.get('kc') === '0'
-      var scale = Math.max(0.5, Math.min(4, Number(params.get('scale')) || 1))
-      var forcedCols = Math.round(Number(params.get('cols')) || 0)
 
+      // "/p/<plugin-id>" — keeps asset and event URLs correct regardless of trailing slashes.
       var m = /^\/p\/[^/]+/.exec(location.pathname)
       var BASE = m ? m[0] : '/p/rs3-tracker'
+      var VER = '1.1.0'
 
-      var root = document.getElementById('root')
-      var nameEl = document.getElementById('name')
-      var statsEl = document.getElementById('stats')
-      var gridEl = document.getElementById('grid')
-      if (transparent) root.classList.add('transparent')
-      if (scale !== 1) root.style.transform = 'scale(' + scale + ')'
-
-      var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
-
-      var bosses = []
-      var byId = new Map()
-      var renderedBossId = null
-      var slots = {}
-      var lastState = null
-
-      function count(v) { var n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0 }
-
-      // Balanced columns: as few rows as possible at up to 8 per row, then spread evenly.
-      function pickCols(n) {
-        if (forcedCols >= 1 && forcedCols <= 16) return forcedCols
-        if (n <= 8) return Math.max(1, n)
-        var rows = Math.ceil(n / 8)
-        return Math.ceil(n / rows)
+      function load(src, done) {
+        var s = document.createElement('script')
+        s.src = BASE + src + '?v=' + VER
+        s.onload = s.onerror = done
+        document.head.appendChild(s)
       }
 
-      function build(boss) {
-        gridEl.textContent = ''
-        slots = {}
-        gridEl.style.setProperty('--cols', String(pickCols(boss.drops.length)))
-        boss.drops.forEach(function (d) {
-          var s = document.createElement('div')
-          s.className = 'slot'
-          s.title = d.name
-          if (d.image) {
-            var img = document.createElement('img')
-            img.src = BASE + '/' + String(d.image).replace(/^\/+/, '')
-            img.alt = d.name
-            s.appendChild(img)
+      load('/assets/overlay-renderer.js', function () {
+        load('/assets/bosses.js', start)
+      })
+
+      function start() {
+        var R = window.RS3OverlayRenderer
+        var stage = document.getElementById('stage')
+        if (!R) { stage.textContent = 'Overlay renderer failed to load'; stage.className = 'ready'; return }
+        var bosses = Array.isArray(window.RS3_BOSSES) ? window.RS3_BOSSES : []
+        var byId = new Map(bosses.map(function (b) { return [b.id, b] }))
+        var overrides = R.parseQueryOverrides('log', location.search)
+        var lastState = null
+
+        function render(state) {
+          if (state && typeof state === 'object') lastState = state
+          state = lastState || {}
+          var targetId = staticBossId || state.selectedBossId || 'rasial'
+          var boss = byId.get(targetId) || (!staticBossId ? bosses[0] : null) || null
+          var saved = state.overlayConfig && state.overlayConfig.log
+          R.renderLogOverlay(stage, {
+            state: state,
+            boss: boss,
+            bossId: targetId,
+            config: R.mergeOverlayConfig('log', saved, overrides),
+            assetBase: BASE + '/'
+          })
+          stage.classList.add('ready')
+        }
+
+        var es = null
+        function connect() {
+          fetch(BASE + '/state.json', { cache: 'no-store' })
+            .then(function (r) { return r.json() })
+            .then(render)
+            .catch(function () { render(null) })
+          es = new EventSource(BASE + '/events')
+          es.addEventListener('state', function (e) {
+            try { render(JSON.parse(e.data)) } catch (err) {}
+          })
+          es.onerror = function () {
+            es.close()
+            setTimeout(connect, 2500)
           }
-          var q = document.createElement('span')
-          q.className = 'qty'
-          s.appendChild(q)
-          gridEl.appendChild(s)
-          slots[d.id] = { el: s, qty: q, n: -1 }
-        })
-        nameEl.textContent = boss.name
-        nameEl.title = boss.name
-      }
-
-      function render(state) {
-        if (state && typeof state === 'object') lastState = state
-        state = lastState
-        var targetId = staticBossId || (state && state.selectedBossId) || 'rasial'
-        var boss = byId.get(targetId) || (!staticBossId && bosses[0])
-        if (!boss) {
-          gridEl.textContent = ''
-          slots = {}
-          nameEl.textContent = 'Unknown boss'
-          statsEl.textContent = targetId
-          renderedBossId = null
-          root.classList.add('ready')
-          return
         }
-
-        var fresh = renderedBossId !== boss.id
-        var swapped = fresh && renderedBossId !== null
-        if (fresh) build(boss)
-        renderedBossId = boss.id
-
-        var entry = (state && state.bosses && state.bosses[boss.id]) || {}
-        var drops = entry.drops || {}
-        var got = 0
-        boss.drops.forEach(function (d) {
-          var n = count(drops[d.id])
-          if (n > 0) got++
-          var s = slots[d.id]
-          if (!s || s.n === n) return
-          var gained = !fresh && s.n === 0 && n > 0
-          s.n = n
-          s.el.classList.toggle('got', n > 0)
-          s.qty.textContent = n > 1 ? String(n) : ''
-          if (gained) {
-            s.el.classList.remove('gain')
-            void s.el.offsetWidth
-            s.el.classList.add('gain')
-          }
-        })
-
-        var total = boss.drops.length
-        var complete = total > 0 && got >= total
-        var html = ''
-        if (!hideKc) html += '<span>KC <b>' + count(entry.kc).toLocaleString() + '</b></span><span class="rule"></span>'
-        html += '<span class="prog' + (complete ? ' complete' : '') + '"><b>' + got + '</b> / ' + total + (complete ? CHECK : '') + '</span>'
-        statsEl.innerHTML = html
-        if (swapped) {
-          // Restart the cross-fade only after slot states are applied, so fresh slots never transition in.
-          gridEl.classList.remove('swap')
-          void gridEl.offsetWidth
-          gridEl.classList.add('swap')
-        }
-        root.classList.add('ready')
-      }
-
-      var es = null
-      function connect() {
-        fetch(BASE + '/state.json', { cache: 'no-store' })
-          .then(function (r) { return r.json() })
-          .then(render)
-          .catch(function () { render(null) })
-
-        es = new EventSource(BASE + '/events')
-        es.addEventListener('state', function (e) {
-          try { render(JSON.parse(e.data)) } catch (err) {}
-        })
-        es.onerror = function () {
-          es.close()
-          setTimeout(connect, 2500)
-        }
-      }
-
-      var script = document.createElement('script')
-      script.src = BASE + '/assets/bosses.js'
-      script.onload = script.onerror = function () {
-        bosses = Array.isArray(window.RS3_BOSSES) ? window.RS3_BOSSES : []
-        byId = new Map(bosses.map(function (b) { return [b.id, b] }))
         connect()
       }
-      document.head.appendChild(script)
     })()
   </script>
 </body>
