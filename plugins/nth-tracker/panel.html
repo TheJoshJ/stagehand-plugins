@@ -436,6 +436,7 @@
 
     .empty-note { padding: 18px 0 8px; text-align: center; color: var(--faint); font-size: 12.5px; }
     .skeleton .num { color: var(--faint); }
+    [hidden] { display: none !important; }
 
     /* ---------- Toast ---------- */
     .toast {
@@ -536,26 +537,7 @@
 
     <section class="card boss">
       <div class="tabs" id="tabs" role="tablist" aria-label="Boss"></div>
-      <div class="boss-body">
-        <div class="boss-title">
-          <span class="boss-name" id="bossName"></span>
-          <span class="aside" id="killsTotal"></span>
-        </div>
-        <div>
-          <div class="drops-head"><span class="eyebrow">Kill count</span></div>
-          <div class="kills">
-            <div class="kill"><span class="who-lbl">PUP</span><span class="slot" id="killPupSlot"></span></div>
-            <div class="kill"><span class="who-lbl">RYAN</span><span class="slot" id="killRyanSlot"></span></div>
-          </div>
-        </div>
-        <div>
-          <div class="drops-head">
-            <span class="eyebrow">Tracked drops</span>
-            <span class="aside" id="dropsAside"></span>
-          </div>
-          <div class="drops" id="drops"></div>
-        </div>
-      </div>
+      <div id="bossPanels"></div>
     </section>
   </div>
 
@@ -568,6 +550,17 @@
       var api = window.stagehandPlugin
       var ipc = api && api.ipc
 
+      /** Unwraps Stagehand's `{ ok, data, error }` RPC envelope cleanly. */
+      function invoke(channel, payload) {
+        return ipc.invoke(channel, payload).then(function (res) {
+          if (res && typeof res === 'object' && 'ok' in res) {
+            if (!res.ok) throw new Error(res.error || 'Request failed')
+            return res.data
+          }
+          return res
+        })
+      }
+
       var ICON_MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>'
       var ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
       var ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>'
@@ -577,9 +570,13 @@
       var LOCKED_MSG = 'Read-only. Add your NTH API key in Plugins → NTH Tracker.'
 
       // ---------- State ----------
+      var BOSS_TAB_KEY = 'nth.selectedBossId'
       var snap = null
-      var selectedBossId = null
-      var renderedBossId = null
+      var selectedBossId = (function () {
+        try { return localStorage.getItem(BOSS_TAB_KEY) || null } catch (e) { return null }
+      })()
+      var renderedBossOrderKey = ''
+      var bossPanelRefs = {}
       var renderedObsKey = ''
       var savingCount = 0
       var refreshing = false
@@ -797,7 +794,7 @@
         label: 'Group lives',
         getValue: function () { var l = lives(); return l ? toInt(l.lives) : null },
         getMax: function () { var l = lives(); return l && l.maxLives != null ? toInt(l.maxLives) : null },
-        send: function (p) { return ipc.invoke('updateLives', p) },
+        send: function (p) { return invoke('updateLives', p) },
         onLocal: function () { renderHearts() }
       }))
 
@@ -810,74 +807,133 @@
             return l && l.signsOfLife ? toInt(l.signsOfLife[tracker]) : null
           },
           send: function (p) {
-            return ipc.invoke('updateSignOfLife', {
+            return invoke('updateSignOfLife', {
               tracker: tracker, action: p.action, amount: p.amount, value: p.value
             })
           }
         }))
       })
 
-      // Kill counters are rebuilt per boss so pending keys stay boss-scoped
-      function buildKillCounters(bossId) {
-        ;['pup', 'ryan'].forEach(function (tracker) {
-          delete counters['kill:' + bossId + ':' + tracker]
-          mount(tracker === 'pup' ? 'killPupSlot' : 'killRyanSlot', createCounter({
-            key: 'kill:' + bossId + ':' + tracker,
-            large: true,
-            label: (tracker === 'pup' ? 'PUP' : 'Ryan') + ' kills',
-            getValue: function () {
-              var b = bossState(bossId)
-              return b && b.kills ? toInt(b.kills[tracker]) : null
-            },
-            send: function (p) {
-              return ipc.invoke('updateBossKills', {
-                bossId: bossId, tracker: tracker, action: p.action, amount: p.amount, value: p.value
-              })
-            },
-            onLocal: function () { renderBossSummary() }
-          }))
-        })
-      }
+      // Pre-render all boss panels once so switching bosses just toggles visibility (zero flicker!)
+      function ensureBossPanels() {
+        var order = (snap && snap.bossOrder) || []
+        var orderKey = order.join(',')
+        if (!order.length || orderKey === renderedBossOrderKey) return
+        renderedBossOrderKey = orderKey
 
-      function buildDrops(bossId) {
-        var host = $('drops')
+        var host = $('bossPanels')
         host.textContent = ''
-        Object.keys(counters).forEach(function (k) { if (k.indexOf('drop:') === 0 || k.indexOf('kill:') === 0) delete counters[k] })
-        var def = bossDefs()[bossId]
-        if (!def || !def.drops || !def.drops.length) {
-          host.appendChild(el('div', 'empty-note', 'No tracked drops for this boss.'))
-          return
-        }
-        def.drops.forEach(function (drop) {
-          var row = el('div', 'drop zero')
-          row.dataset.dropId = drop.id
-          var imgWrap = el('span', 'drop-img')
-          var img = el('img')
-          img.src = drop.image
-          img.alt = ''
-          img.loading = 'lazy'
-          img.decoding = 'async'
-          imgWrap.appendChild(img)
-          var name = el('span', 'drop-name', drop.name)
-          name.title = drop.name
-          var ctl = createCounter({
-            key: 'drop:' + bossId + ':' + drop.id,
-            label: drop.name + ' count',
-            getValue: function () {
-              var b = bossState(bossId)
-              return b && b.drops ? toInt(b.drops[drop.id]) : null
-            },
-            send: function (p) {
-              return ipc.invoke('updateBossDrop', {
-                bossId: bossId, dropId: drop.id, action: p.action, amount: p.amount, value: p.value
-              })
-            },
-            onLocal: function () { renderBossSummary() }
+        bossPanelRefs = {}
+        Object.keys(counters).forEach(function (k) {
+          if (k.indexOf('drop:') === 0 || k.indexOf('kill:') === 0) delete counters[k]
+        })
+
+        var defs = bossDefs()
+        order.forEach(function (bossId) {
+          var def = defs[bossId]
+          if (!def) return
+
+          var body = el('div', 'boss-body')
+          body.dataset.boss = bossId
+          body.setAttribute('role', 'tabpanel')
+          body.hidden = bossId !== selectedBossId
+
+          // Header
+          var titleRow = el('div', 'boss-title')
+          var nameEl = el('span', 'boss-name', def.name)
+          var killsTotalEl = el('span', 'aside')
+          titleRow.appendChild(nameEl)
+          titleRow.appendChild(killsTotalEl)
+          body.appendChild(titleRow)
+
+          // Kill counts
+          var killsWrap = el('div')
+          var killsHead = el('div', 'drops-head')
+          killsHead.appendChild(el('span', 'eyebrow', 'Kill count'))
+          killsWrap.appendChild(killsHead)
+          var killsGrid = el('div', 'kills')
+
+          ;['pup', 'ryan'].forEach(function (tracker) {
+            var killCard = el('div', 'kill')
+            killCard.appendChild(el('span', 'who-lbl', tracker === 'pup' ? 'PUP' : 'RYAN'))
+            var slot = el('span', 'slot')
+            var ctl = createCounter({
+              key: 'kill:' + bossId + ':' + tracker,
+              large: true,
+              label: (tracker === 'pup' ? 'PUP' : 'Ryan') + ' kills',
+              getValue: function () {
+                var b = bossState(bossId)
+                return b && b.kills ? toInt(b.kills[tracker]) : null
+              },
+              send: function (p) {
+                return invoke('updateBossKills', {
+                  bossId: bossId, tracker: tracker, action: p.action, amount: p.amount, value: p.value
+                })
+              },
+              onLocal: function () { renderBossSummary(bossId) }
+            })
+            slot.appendChild(ctl.root)
+            killCard.appendChild(slot)
+            killsGrid.appendChild(killCard)
           })
-          row.appendChild(imgWrap)
-          row.appendChild(name)
-          row.appendChild(ctl.root)
-          host.appendChild(row)
+
+          killsWrap.appendChild(killsGrid)
+          body.appendChild(killsWrap)
+
+          // Drops
+          var dropsWrap = el('div')
+          var dropsHead = el('div', 'drops-head')
+          dropsHead.appendChild(el('span', 'eyebrow', 'Tracked drops'))
+          var dropsAsideEl = el('span', 'aside')
+          dropsHead.appendChild(dropsAsideEl)
+          dropsWrap.appendChild(dropsHead)
+
+          var dropsList = el('div', 'drops')
+          if (!def.drops || !def.drops.length) {
+            dropsList.appendChild(el('div', 'empty-note', 'No tracked drops for this boss.'))
+          } else {
+            def.drops.forEach(function (drop) {
+              var row = el('div', 'drop zero')
+              row.dataset.dropId = drop.id
+              var imgWrap = el('span', 'drop-img')
+              var img = el('img')
+              img.src = drop.image
+              img.alt = ''
+              img.decoding = 'async'
+              imgWrap.appendChild(img)
+              var name = el('span', 'drop-name', drop.name)
+              name.title = drop.name
+              var ctl = createCounter({
+                key: 'drop:' + bossId + ':' + drop.id,
+                label: drop.name + ' count',
+                getValue: function () {
+                  var b = bossState(bossId)
+                  return b && b.drops ? toInt(b.drops[drop.id]) : null
+                },
+                send: function (p) {
+                  return invoke('updateBossDrop', {
+                    bossId: bossId, dropId: drop.id, action: p.action, amount: p.amount, value: p.value
+                  })
+                },
+                onLocal: function () { renderBossSummary(bossId) }
+              })
+              row.appendChild(imgWrap)
+              row.appendChild(name)
+              row.appendChild(ctl.root)
+              dropsList.appendChild(row)
+            })
+          }
+
+          dropsWrap.appendChild(dropsList)
+          body.appendChild(dropsWrap)
+          host.appendChild(body)
+
+          bossPanelRefs[bossId] = {
+            body: body,
+            killsTotal: killsTotalEl,
+            dropsAside: dropsAsideEl,
+            dropsList: dropsList
+          }
         })
       }
 
@@ -965,10 +1021,11 @@
         })
       }
 
-      function renderBossSummary() {
-        var id = selectedBossId
+      function renderBossSummary(bossId) {
+        var id = bossId || selectedBossId
+        var ref = bossPanelRefs[id]
+        if (!ref) return
         var def = bossDefs()[id]
-        $('bossName').textContent = def ? def.name : ''
         var killKeys = ['pup', 'ryan']
         var b = bossState(id)
         var total = 0
@@ -977,24 +1034,28 @@
           var p = pending['kill:' + id + ':' + t]
           total += p ? p.value : (known ? toInt(b.kills[t]) : 0)
         })
-        $('killsTotal').textContent = known ? total.toLocaleString() + ' total kills' : ''
+        ref.killsTotal.textContent = known ? total.toLocaleString() + ' total kills' : ''
 
         var got = 0
-        var count = 0
         var drops = def && def.drops ? def.drops : []
-        var rows = $('drops').children
+        var rows = ref.dropsList.children
         drops.forEach(function (d, i) {
           var p = pending['drop:' + id + ':' + d.id]
           var v = p ? p.value : (b && b.drops ? toInt(b.drops[d.id]) : 0)
           if (v > 0) got++
-          count += v
           var row = rows[i]
           if (row && row.dataset.dropId === d.id) {
             row.classList.toggle('zero', v === 0)
             row.classList.toggle('got', v > 0)
           }
         })
-        $('dropsAside').textContent = b && b.drops ? got + ' / ' + drops.length + ' obtained' : (b ? '' : 'Loading…')
+        ref.dropsAside.textContent = b && b.drops ? got + ' / ' + drops.length + ' obtained' : (b ? '' : 'Loading…')
+      }
+
+      function renderVisibleBoss() {
+        Object.keys(bossPanelRefs).forEach(function (id) {
+          bossPanelRefs[id].body.hidden = id !== selectedBossId
+        })
       }
 
       function renderObs() {
@@ -1046,16 +1107,15 @@
       function renderAll() {
         renderStatus()
         if (!snap) return
-        if (!selectedBossId) selectedBossId = snap.selectedBossId
-        renderTabs()
-        if (renderedBossId !== selectedBossId) {
-          renderedBossId = selectedBossId
-          buildDrops(selectedBossId)
-          buildKillCounters(selectedBossId)
+        if (!selectedBossId || !bossDefs()[selectedBossId]) {
+          selectedBossId = snap.selectedBossId || ((snap.bossOrder && snap.bossOrder[0]) || 'rasial')
         }
+        renderTabs()
+        ensureBossPanels()
+        renderVisibleBoss()
         renderHearts()
         Object.keys(counters).forEach(function (k) { counters[k].sync() })
-        renderBossSummary()
+        Object.keys(bossPanelRefs).forEach(function (id) { renderBossSummary(id) })
         renderObs()
       }
 
@@ -1063,10 +1123,13 @@
       var selectSeq = 0
       var selectInFlight = 0
       function applySnapshot(next, fromMutation) {
-        if (!next || typeof next !== 'object') return
+        if (!next || typeof next !== 'object' || !('bossDefinitions' in next)) return
         snap = next
         // Don't let a push yank the tab back while our own selectBoss call is pending
-        if (!selectInFlight) selectedBossId = next.selectedBossId || selectedBossId
+        if (!selectInFlight && next.selectedBossId) {
+          selectedBossId = next.selectedBossId
+          try { localStorage.setItem(BOSS_TAB_KEY, selectedBossId) } catch (e) {}
+        }
         if (fromMutation) localError = null
         renderAll()
       }
@@ -1074,10 +1137,12 @@
       function selectBoss(id) {
         if (id === selectedBossId) return
         selectedBossId = id
-        renderAll()
+        try { localStorage.setItem(BOSS_TAB_KEY, id) } catch (e) {}
+        renderTabs()
+        renderVisibleBoss()
         var seq = ++selectSeq
         selectInFlight++
-        ipc.invoke('selectBoss', { bossId: id })
+        invoke('selectBoss', { bossId: id })
           .then(function (res) {
             selectInFlight--
             if (seq === selectSeq) applySnapshot(res)
@@ -1092,7 +1157,7 @@
         if (refreshing) return
         refreshing = true
         renderStatus()
-        ipc.invoke('refresh')
+        invoke('refresh')
           .then(function (res) { applySnapshot(res) })
           .catch(function (err) { setLocalError(errMsg(err)) })
           .then(function () { refreshing = false; renderStatus() })
@@ -1164,7 +1229,7 @@
           var who = b.dataset.spin
           var label = who === 'pup' ? 'PUP' : 'Ryan'
           b.disabled = true
-          ipc.invoke('spinWheel', { participant: who })
+          invoke('spinWheel', { participant: who })
             .then(function () { toast('Wheel spun for ' + label); closePops(null) })
             .catch(function (err) { toast(errMsg(err), true) })
             .then(function () { b.disabled = false })
@@ -1183,7 +1248,7 @@
         }
         disarmReset()
         btn.disabled = true
-        ipc.invoke('resetWheel')
+        invoke('resetWheel')
           .then(function () { toast('Wheel round reset'); closePops(null) })
           .catch(function (err) { toast(errMsg(err), true) })
           .then(function () { btn.disabled = false })
@@ -1201,7 +1266,7 @@
 
       ipc.on('state', function (next) { applySnapshot(next) })
 
-      ipc.invoke('getState')
+      invoke('getState')
         .then(function (res) { applySnapshot(res) })
         .catch(function (err) { setLocalError(errMsg(err)) })
 

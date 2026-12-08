@@ -1,7 +1,7 @@
 {
   "id": "nth-tracker",
   "name": "NTH Tracker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Native dark overlay controls for Group Lives, Signs of Life, Boss Trackers, and OBS links (nth.distortion.me).",
   "author": "TheJoshJ",
   "icon": {

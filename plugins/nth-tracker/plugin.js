@@ -120,17 +120,23 @@ async function fetchJson(path, init) {
   return JSON.parse(res.bodyText)
 }
 
+const BOSS_ORDER = ['rasial', 'kerapac', 'zuk', 'zamorak']
+
 async function syncAll(silent = false) {
   if (pollInFlight) return buildSnapshot()
   pollInFlight = true
   try {
     hasApiKey = await window.stagehandPlugin.secrets.has('apiKey')
-    const [nextLives, nextBoss] = await Promise.all([
+    const [nextLives, ...bossResults] = await Promise.all([
       fetchJson('/api/lives'),
-      fetchJson(`/api/bosses/${selectedBossId}`)
+      ...BOSS_ORDER.map((id) => fetchJson(`/api/bosses/${id}`).catch(() => bossStates[id] ?? null))
     ])
     livesState = nextLives
-    bossStates = { ...bossStates, [selectedBossId]: nextBoss }
+    const nextBosses = { ...bossStates }
+    BOSS_ORDER.forEach((id, idx) => {
+      if (bossResults[idx]) nextBosses[id] = bossResults[idx]
+    })
+    bossStates = nextBosses
     status = 'live'
     lastError = null
     lastSyncAt = Date.now()
@@ -181,8 +187,22 @@ async function restartPolling() {
   }, sec * 1000)
 }
 
+let initDone = false
+const initPromise = (async () => {
+  try {
+    const savedBoss = await window.stagehandPlugin.storage.get('selectedBossId')
+    if (typeof savedBoss === 'string' && BOSS_DEFINITIONS[savedBoss]) {
+      selectedBossId = savedBoss
+    }
+  } catch {
+    // ignore storage read error
+  }
+  initDone = true
+})()
+
 // RPC Handlers for panel.html
 window.stagehandPlugin.ipc.handle('getState', async () => {
+  if (!initDone) await initPromise
   hasApiKey = await window.stagehandPlugin.secrets.has('apiKey')
   if (!livesState) {
     await syncAll(true)
@@ -258,10 +278,7 @@ window.stagehandPlugin.settings.onChange(() => {
 })
 
 ;(async () => {
-  const savedBoss = await window.stagehandPlugin.storage.get('selectedBossId')
-  if (typeof savedBoss === 'string' && BOSS_DEFINITIONS[savedBoss]) {
-    selectedBossId = savedBoss
-  }
+  await initPromise
   await syncAll(false)
   await restartPolling()
   window.stagehandPlugin.log.info('NTH Tracker worker connected to nth.distortion.me')
