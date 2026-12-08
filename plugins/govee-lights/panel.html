@@ -7,124 +7,1031 @@
     :root {
       color-scheme: dark;
       --bg: #0a0a0a;
-      --card: #1a1a1a;
-      --border: #2a2a2a;
+      --surface: #131312;
+      --card: #181817;
+      --border: #282826;
+      --border-hi: #3a3a37;
       --fg: #faf9f5;
-      --muted: #b7b5a9;
+      --muted: #9e9c93;
+      --dim: #6f6e67;
       --primary: #c83232;
+      --primary-hi: #dc3c3c;
+      --green: #34d399;
+      --amber: #f59e0b;
     }
     * { box-sizing: border-box; user-select: none; }
-    body {
+    html, body {
       margin: 0;
-      padding: 16px;
+      padding: 0;
+      height: 100%;
       background: var(--bg);
       color: var(--fg);
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 13px;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 12.5px;
+      line-height: 1.4;
+      overflow: hidden;
     }
-    h1 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
-    p { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
     }
-    .swatch {
-      height: 44px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 4px;
       cursor: pointer;
-      transition: transform 100ms ease, border-color 100ms ease;
+      transition: background 100ms, color 100ms;
     }
-    .swatch:hover { transform: scale(1.03); border-color: rgba(255, 255, 255, 0.45); }
-    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
-    button.btn {
+    .tab:hover { color: var(--fg); }
+    .tab.active {
+      background: #232321;
+      color: var(--fg);
+    }
+    .spacer { flex: 1; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hi);
       background: var(--card);
       color: var(--fg);
-      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 100ms, border-color 100ms;
+    }
+    .btn:hover:not(:disabled) { background: #242422; border-color: #4a4945; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hi);
+      border-color: var(--primary-hi);
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      padding: 0 6px;
+    }
+    .btn-ghost:hover:not(:disabled) { background: #222220; color: var(--fg); }
+    .btn-icon {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 4px;
+    }
+    .btn-danger:hover:not(:disabled) {
+      color: #ff8a80;
+      background: rgba(200, 50, 50, 0.14);
+      border-color: rgba(200, 50, 50, 0.35);
+    }
+
+    .body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .body::-webkit-scrollbar { width: 6px; }
+    .body::-webkit-scrollbar-track { background: transparent; }
+    .body::-webkit-scrollbar-thumb { background: #2e2e2c; border-radius: 999px; }
+
+    .banner {
+      padding: 7px 10px;
       border-radius: 6px;
-      padding: 7px 12px;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      background: rgba(245, 158, 11, 0.08);
+      color: #fcd34d;
+      font-size: 11.5px;
+    }
+
+    /* Rule editor */
+    .editor {
+      border: 1px solid var(--border-hi);
+      border-radius: 7px;
+      background: var(--surface);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .editor-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--fg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .row { display: flex; align-items: center; gap: 6px; }
+    input[type="text"], input[type="number"], select {
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg);
+      color: var(--fg);
+      padding: 0 8px;
       font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      width: 100%;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: #555450;
+    }
+    .mini-swatches {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .mini-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      padding: 0;
+    }
+    .mini-swatch.selected {
+      outline: 2px solid #faf9f5;
+      outline-offset: 1px;
+    }
+    .pill-group { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 11px;
       cursor: pointer;
     }
-    button.btn:hover { background: #242422; }
-    #status {
-      padding: 8px 10px;
-      border-radius: 6px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 12px;
-      min-height: 34px;
-      user-select: text;
+    .pill:hover { color: var(--fg); border-color: var(--border-hi); }
+    .pill.active {
+      background: #242422;
+      color: var(--fg);
+      border-color: #52514d;
     }
-    #devices {
-      margin-top: 10px;
-      font-family: ui-monospace, SFMono-Regular, monospace;
+
+    /* Rule cards */
+    .rule-list { display: flex; flex-direction: column; gap: 6px; }
+    .rule-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      transition: border-color 100ms, opacity 120ms;
+    }
+    .rule-card:hover { border-color: var(--border-hi); }
+    .rule-card.disabled { opacity: 0.5; }
+    .action-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .rule-info { flex: 1; min-width: 0; }
+    .rule-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--fg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rule-meta {
       font-size: 11px;
       color: var(--muted);
-      white-space: pre-wrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rule-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      width: 28px;
+      height: 16px;
+      border-radius: 999px;
+      background: #2e2e2c;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: background 120ms;
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #b7b5a9;
+      transition: transform 120ms, background 120ms;
+    }
+    .switch.on { background: var(--primary); }
+    .switch.on::after { transform: translateX(12px); background: #fff; }
+
+    /* Manual tab */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .swatch {
+      height: 38px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: transform 90ms ease, border-color 90ms ease;
+    }
+    .swatch:hover { transform: scale(1.03); border-color: rgba(255, 255, 255, 0.45); }
+    .card-box {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--card);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Devices */
+    .device-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+    }
+    .device-row:hover { border-color: var(--border-hi); }
+    .device-meta {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--dim);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--muted);
+      font-size: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 7px;
+    }
+
+    .footer {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+    .status-dot.err { background: #ef4444; }
+    .status-dot.warn { background: var(--amber); }
+    .status-text {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       user-select: text;
     }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
-  <h1>Govee Lights</h1>
-  <p>Click a color or redeem Channel Points to change room lighting.</p>
+  <div class="app">
+    <div class="topbar">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="rewards">Rewards</button>
+        <button class="tab" data-tab="manual">Manual</button>
+        <button class="tab" data-tab="devices">Devices</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="addRuleBtn">+ Add Rule</button>
+    </div>
 
-  <div class="grid" id="swatches"></div>
+    <div class="body">
+      <div id="setupBanner" class="banner" hidden></div>
 
-  <div class="row">
-    <input type="color" id="customColor" value="#c83232" style="width:40px;height:32px;background:none;border:none;cursor:pointer;" />
-    <button class="btn" id="applyCustom">Apply Color</button>
-    <button class="btn" id="discoverBtn" style="margin-left:auto;">Fetch Devices</button>
+      <!-- REWARDS TAB -->
+      <div id="tab-rewards" style="display:flex;flex-direction:column;gap:8px;">
+        <div id="ruleEditor" class="editor" hidden>
+          <div class="editor-title">
+            <span id="editorHeading">New Channel Point Rule</span>
+            <button class="btn btn-ghost btn-icon" id="closeEditorBtn" title="Close">✕</button>
+          </div>
+
+          <div class="field">
+            <label>Twitch Channel Point Reward</label>
+            <div class="row">
+              <select id="twitchRewardSelect" style="flex:1;">
+                <option value="">Pick a Twitch reward (or type below)…</option>
+              </select>
+              <button class="btn btn-icon" id="refreshRewardsBtn" title="Fetch Twitch rewards">↻</button>
+            </div>
+            <input type="text" id="rewardTitleInput" placeholder="Exact reward title (e.g. Red Room)" />
+          </div>
+
+          <div class="field">
+            <label>Light Action</label>
+            <select id="actionTypeSelect">
+              <option value="color">Set specific color</option>
+              <option value="viewer-color">Viewer-typed color (from redemption text)</option>
+              <option value="random">Random vibrant color</option>
+              <option value="power">Power on / off</option>
+              <option value="brightness">Set brightness</option>
+            </select>
+          </div>
+
+          <div class="field" id="colorField">
+            <label>Color</label>
+            <div class="row">
+              <input type="color" id="ruleColorPicker" value="#c83232" style="width:34px;height:26px;background:none;border:none;cursor:pointer;padding:0;" />
+              <div class="mini-swatches" id="editorSwatches"></div>
+            </div>
+          </div>
+
+          <div class="field" id="powerField" hidden>
+            <label>Power State</label>
+            <div class="pill-group">
+              <button type="button" class="pill active" data-power="false">Turn Off</button>
+              <button type="button" class="pill" data-power="true">Turn On</button>
+            </div>
+          </div>
+
+          <div class="field" id="brightnessField" hidden>
+            <label>Brightness: <span id="ruleBrightnessVal">50%</span></label>
+            <input type="range" id="ruleBrightnessRange" min="1" max="100" value="50" />
+          </div>
+
+          <div class="field">
+            <label>Duration (auto-revert to previous light state)</label>
+            <div class="row">
+              <div class="pill-group" id="revertPills">
+                <button type="button" class="pill active" data-revert="0">Stay</button>
+                <button type="button" class="pill" data-revert="10">10s</button>
+                <button type="button" class="pill" data-revert="30">30s</button>
+                <button type="button" class="pill" data-revert="60">60s</button>
+              </div>
+              <input type="number" id="revertSecondsInput" min="0" max="3600" value="0" style="width:66px;margin-left:auto;" title="Seconds (0 = permanent)" />
+            </div>
+          </div>
+
+          <div class="row" style="justify-content:flex-end;margin-top:2px;">
+            <button class="btn btn-ghost" id="cancelRuleBtn">Cancel</button>
+            <button class="btn btn-primary" id="saveRuleBtn">Save Rule</button>
+          </div>
+        </div>
+
+        <div id="rulesList" class="rule-list"></div>
+      </div>
+
+      <!-- MANUAL TAB -->
+      <div id="tab-manual" hidden style="display:flex;flex-direction:column;gap:8px;">
+        <div class="swatch-grid" id="manualSwatches"></div>
+        <div class="card-box">
+          <div class="card-label"><span>Custom Color &amp; Power</span></div>
+          <div class="row">
+            <input type="color" id="manualColor" value="#c83232" style="width:36px;height:28px;background:none;border:none;cursor:pointer;padding:0;" />
+            <button class="btn" id="applyManualColor">Apply Color</button>
+            <div class="spacer"></div>
+            <button class="btn" id="powerOnBtn">On</button>
+            <button class="btn" id="powerOffBtn">Off</button>
+          </div>
+        </div>
+        <div class="card-box">
+          <div class="card-label">
+            <span>Brightness</span>
+            <span id="manualBrightnessVal">100%</span>
+          </div>
+          <input type="range" id="manualBrightness" min="1" max="100" value="100" />
+        </div>
+      </div>
+
+      <!-- DEVICES TAB -->
+      <div id="tab-devices" hidden style="display:flex;flex-direction:column;gap:8px;">
+        <div class="row">
+          <span style="color:var(--muted);font-size:11.5px;">Select which Govee lights to control</span>
+          <div class="spacer"></div>
+          <button class="btn" id="fetchDevicesBtn">Fetch Devices</button>
+        </div>
+        <div id="devicesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span class="status-dot" id="statusDot"></span>
+      <span class="status-text" id="statusText">Loading…</span>
+    </div>
   </div>
-
-  <div id="status">Ready. Configure Govee API Key, Device ID, and SKU in Plugins → Govee Lights.</div>
-  <div id="devices"></div>
 
   <script>
     const PRESETS = ['#c83232', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7', '#ffffff']
-    const swatchesEl = document.getElementById('swatches')
-    const statusEl = document.getElementById('status')
-    const devicesEl = document.getElementById('devices')
-    const colorInput = document.getElementById('customColor')
+    const api = window.stagehandPlugin
 
-    async function applyHex(hex) {
-      statusEl.textContent = 'Sending ' + hex + ' to Govee...'
-      const res = await window.stagehandPlugin.ipc.invoke('setColor', { hex })
-      if (res.ok) {
-        statusEl.textContent = 'Lights set to ' + hex
-      } else {
-        statusEl.textContent = 'Error: ' + (res.error || 'Unknown error')
+    let state = {
+      rules: [],
+      devices: [],
+      fallbackDevice: null,
+      hasApiKey: false,
+      lastColor: '#ffffff',
+      activeRevertUntil: null,
+      recentTriggers: []
+    }
+    let twitchRewards = []
+    let activeTab = 'rewards'
+    let editingRuleId = null
+    let editorPowerOn = false
+
+    const setupBanner = document.getElementById('setupBanner')
+    const statusDot = document.getElementById('statusDot')
+    const statusText = document.getElementById('statusText')
+    const addRuleBtn = document.getElementById('addRuleBtn')
+    const ruleEditor = document.getElementById('ruleEditor')
+    const editorHeading = document.getElementById('editorHeading')
+    const twitchRewardSelect = document.getElementById('twitchRewardSelect')
+    const rewardTitleInput = document.getElementById('rewardTitleInput')
+    const actionTypeSelect = document.getElementById('actionTypeSelect')
+    const colorField = document.getElementById('colorField')
+    const powerField = document.getElementById('powerField')
+    const brightnessField = document.getElementById('brightnessField')
+    const ruleColorPicker = document.getElementById('ruleColorPicker')
+    const editorSwatches = document.getElementById('editorSwatches')
+    const ruleBrightnessRange = document.getElementById('ruleBrightnessRange')
+    const ruleBrightnessVal = document.getElementById('ruleBrightnessVal')
+    const revertSecondsInput = document.getElementById('revertSecondsInput')
+    const rulesList = document.getElementById('rulesList')
+    const devicesList = document.getElementById('devicesList')
+    const manualColor = document.getElementById('manualColor')
+    const manualBrightness = document.getElementById('manualBrightness')
+    const manualBrightnessVal = document.getElementById('manualBrightnessVal')
+
+    function setStatus(msg, tone) {
+      statusText.textContent = msg
+      statusDot.className = 'status-dot' + (tone === 'err' ? ' err' : tone === 'warn' ? ' warn' : '')
+    }
+
+    async function callWorker(channel, payload) {
+      const res = await api.ipc.invoke(channel, payload)
+      if (!res || !res.ok) {
+        throw new Error(res?.error || `Worker call "${channel}" failed`)
+      }
+      return res.data
+    }
+
+    function switchTab(tab) {
+      activeTab = tab
+      document.querySelectorAll('.tab').forEach((el) => {
+        el.classList.toggle('active', el.dataset.tab === tab)
+      })
+      document.getElementById('tab-rewards').hidden = tab !== 'rewards'
+      document.getElementById('tab-manual').hidden = tab !== 'manual'
+      document.getElementById('tab-devices').hidden = tab !== 'devices'
+      addRuleBtn.hidden = tab !== 'rewards'
+    }
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.onclick = () => switchTab(btn.dataset.tab)
+    })
+
+    function renderEditorActionFields() {
+      const type = actionTypeSelect.value
+      colorField.hidden = type !== 'color'
+      powerField.hidden = type !== 'power'
+      brightnessField.hidden = type !== 'brightness'
+    }
+
+    function syncEditorSwatchHighlight() {
+      const cur = ruleColorPicker.value.toLowerCase()
+      editorSwatches.querySelectorAll('.mini-swatch').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.hex === cur)
+      })
+    }
+
+    function syncRevertPills() {
+      const val = String(Math.max(0, Number(revertSecondsInput.value) || 0))
+      document.querySelectorAll('#revertPills .pill').forEach((p) => {
+        p.classList.toggle('active', p.dataset.revert === val)
+      })
+    }
+
+    function syncPowerPills() {
+      document.querySelectorAll('#powerField .pill').forEach((p) => {
+        p.classList.toggle('active', (p.dataset.power === 'true') === editorPowerOn)
+      })
+    }
+
+    function openEditor(rule) {
+      editingRuleId = rule ? rule.id : null
+      editorHeading.textContent = rule ? 'Edit Rule' : 'New Channel Point Rule'
+      rewardTitleInput.value = rule ? rule.rewardTitle : ''
+      actionTypeSelect.value = rule ? rule.actionType : 'color'
+      ruleColorPicker.value = rule ? rule.color : '#c83232'
+      editorPowerOn = rule ? Boolean(rule.powerOn) : false
+      ruleBrightnessRange.value = String(rule ? rule.brightness : 50)
+      ruleBrightnessVal.textContent = ruleBrightnessRange.value + '%'
+      revertSecondsInput.value = String(rule ? rule.revertSeconds : 0)
+      twitchRewardSelect.value = ''
+      renderEditorActionFields()
+      syncEditorSwatchHighlight()
+      syncRevertPills()
+      syncPowerPills()
+      ruleEditor.hidden = false
+      if (twitchRewards.length === 0) void loadTwitchRewards(true)
+      rewardTitleInput.focus()
+    }
+
+    function closeEditor() {
+      editingRuleId = null
+      ruleEditor.hidden = true
+    }
+
+    function renderRewardDropdown() {
+      const prev = twitchRewardSelect.value
+      twitchRewardSelect.innerHTML = ''
+      const first = document.createElement('option')
+      first.value = ''
+      first.textContent =
+        twitchRewards.length > 0
+          ? `Pick from ${twitchRewards.length} Twitch reward(s)…`
+          : 'No Twitch rewards loaded (type title below)'
+      twitchRewardSelect.appendChild(first)
+
+      for (const r of twitchRewards) {
+        const opt = document.createElement('option')
+        opt.value = r.title
+        opt.textContent = `${r.title} (${Number(r.cost || 0).toLocaleString()} pts)`
+        twitchRewardSelect.appendChild(opt)
+      }
+      if (prev) twitchRewardSelect.value = prev
+    }
+
+    async function loadTwitchRewards(silent) {
+      try {
+        if (!silent) setStatus('Fetching Twitch Channel Point rewards…')
+        const list = await callWorker('getTwitchRewards')
+        twitchRewards = Array.isArray(list) ? list : []
+        renderRewardDropdown()
+        if (!silent) {
+          setStatus(
+            twitchRewards.length > 0
+              ? `Loaded ${twitchRewards.length} Twitch reward(s).`
+              : 'No Twitch Channel Point rewards found (you can still type any title).'
+          )
+        }
+      } catch (err) {
+        if (!silent) setStatus(err.message, 'err')
       }
     }
 
+    function describeRule(rule) {
+      let base = ''
+      if (rule.actionType === 'color') base = rule.color.toUpperCase()
+      else if (rule.actionType === 'viewer-color') base = 'Viewer text color'
+      else if (rule.actionType === 'random') base = 'Random color'
+      else if (rule.actionType === 'power') base = rule.powerOn ? 'Power On' : 'Power Off'
+      else if (rule.actionType === 'brightness') base = `Brightness ${rule.brightness}%`
+      return rule.revertSeconds > 0 ? `${base} · revert ${rule.revertSeconds}s` : `${base} · stay`
+    }
+
+    function renderActionDot(rule) {
+      const dot = document.createElement('div')
+      dot.className = 'action-dot'
+      if (rule.actionType === 'color') {
+        dot.style.background = rule.color
+      } else if (rule.actionType === 'random') {
+        dot.style.background = 'conic-gradient(#ef4444, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444)'
+      } else if (rule.actionType === 'viewer-color') {
+        dot.style.background = '#242422'
+        dot.textContent = 'Aa'
+      } else if (rule.actionType === 'power') {
+        dot.style.background = rule.powerOn ? '#14532d' : '#262624'
+        dot.textContent = rule.powerOn ? 'ON' : 'OFF'
+        dot.style.fontSize = '8.5px'
+      } else {
+        dot.style.background = '#242422'
+        dot.textContent = `${rule.brightness}`
+        dot.style.fontSize = '9px'
+      }
+      return dot
+    }
+
+    function renderState() {
+      // Setup guidance banner
+      const selectedCount = state.devices.filter((d) => d.selected).length
+      const hasDevice = selectedCount > 0 || Boolean(state.fallbackDevice)
+      if (!state.hasApiKey) {
+        setupBanner.textContent = 'Add your Govee API Key in Plugins → Govee Lights to control lights.'
+        setupBanner.hidden = false
+      } else if (!hasDevice) {
+        setupBanner.textContent = 'No Govee light selected yet — open the Devices tab and click Fetch Devices.'
+        setupBanner.hidden = false
+      } else {
+        setupBanner.hidden = true
+      }
+
+      // Rules list
+      rulesList.innerHTML = ''
+      if (state.rules.length === 0) {
+        const empty = document.createElement('div')
+        empty.className = 'empty'
+        empty.textContent = 'No Channel Point rules yet. Click "+ Add Rule" to link a reward to a light color or action.'
+        rulesList.appendChild(empty)
+      } else {
+        for (const rule of state.rules) {
+          const card = document.createElement('div')
+          card.className = 'rule-card' + (rule.enabled ? '' : ' disabled')
+          card.appendChild(renderActionDot(rule))
+
+          const info = document.createElement('div')
+          info.className = 'rule-info'
+          const name = document.createElement('div')
+          name.className = 'rule-name'
+          name.textContent = rule.rewardTitle
+          const meta = document.createElement('div')
+          meta.className = 'rule-meta'
+          meta.textContent = describeRule(rule)
+          info.appendChild(name)
+          info.appendChild(meta)
+          card.appendChild(info)
+
+          const actions = document.createElement('div')
+          actions.className = 'rule-actions'
+
+          const testBtn = document.createElement('button')
+          testBtn.className = 'btn btn-ghost btn-icon'
+          testBtn.title = 'Test rule now'
+          testBtn.textContent = '▶'
+          testBtn.onclick = async () => {
+            try {
+              setStatus(`Testing "${rule.rewardTitle}"…`)
+              const res = await callWorker('testRule', { id: rule.id })
+              if (res && res.ok === false) setStatus(res.error || 'Test skipped', 'warn')
+              else setStatus(`Tested "${rule.rewardTitle}" → ${res?.summary || 'OK'}`)
+            } catch (err) {
+              setStatus(err.message, 'err')
+            }
+          }
+
+          const editBtn = document.createElement('button')
+          editBtn.className = 'btn btn-ghost btn-icon'
+          editBtn.title = 'Edit rule'
+          editBtn.textContent = '✎'
+          editBtn.onclick = () => openEditor(rule)
+
+          const delBtn = document.createElement('button')
+          delBtn.className = 'btn btn-ghost btn-icon btn-danger'
+          delBtn.title = 'Delete rule'
+          delBtn.textContent = '✕'
+          delBtn.onclick = async () => {
+            try {
+              state = await callWorker('deleteRule', { id: rule.id })
+              renderState()
+              setStatus(`Removed "${rule.rewardTitle}"`)
+            } catch (err) {
+              setStatus(err.message, 'err')
+            }
+          }
+
+          const sw = document.createElement('button')
+          sw.className = 'switch' + (rule.enabled ? ' on' : '')
+          sw.title = rule.enabled ? 'Disable rule' : 'Enable rule'
+          sw.onclick = async () => {
+            try {
+              state = await callWorker('toggleRule', { id: rule.id, enabled: !rule.enabled })
+              renderState()
+            } catch (err) {
+              setStatus(err.message, 'err')
+            }
+          }
+
+          actions.appendChild(testBtn)
+          actions.appendChild(editBtn)
+          actions.appendChild(delBtn)
+          actions.appendChild(sw)
+          card.appendChild(actions)
+          rulesList.appendChild(card)
+        }
+      }
+
+      // Devices list
+      devicesList.innerHTML = ''
+      if (state.devices.length === 0) {
+        const empty = document.createElement('div')
+        empty.className = 'empty'
+        empty.textContent = state.fallbackDevice
+          ? `Using settings fallback: ${state.fallbackDevice.sku} (${state.fallbackDevice.device}). Click Fetch Devices to discover all lights.`
+          : 'Click "Fetch Devices" to discover Govee lights on your account.'
+        devicesList.appendChild(empty)
+      } else {
+        for (const d of state.devices) {
+          const row = document.createElement('label')
+          row.className = 'device-row'
+          const cb = document.createElement('input')
+          cb.type = 'checkbox'
+          cb.checked = Boolean(d.selected)
+          cb.onchange = async () => {
+            try {
+              state = await callWorker('toggleDevice', { device: d.device, selected: cb.checked })
+              renderState()
+            } catch (err) {
+              setStatus(err.message, 'err')
+            }
+          }
+          const info = document.createElement('div')
+          info.className = 'rule-info'
+          const title = document.createElement('div')
+          title.className = 'rule-name'
+          title.textContent = d.deviceName
+          const sub = document.createElement('div')
+          sub.className = 'device-meta'
+          sub.textContent = `${d.sku} · ${d.device}`
+          info.appendChild(title)
+          info.appendChild(sub)
+          row.appendChild(cb)
+          row.appendChild(info)
+          devicesList.appendChild(row)
+        }
+      }
+
+      // Sync manual controls
+      if (state.lastColor) manualColor.value = state.lastColor
+      if (state.steadyState?.brightness) {
+        manualBrightness.value = String(state.steadyState.brightness)
+        manualBrightnessVal.textContent = state.steadyState.brightness + '%'
+      }
+
+      // Footer status
+      if (state.activeRevertUntil && state.activeRevertUntil > Date.now()) {
+        const secs = Math.max(1, Math.ceil((state.activeRevertUntil - Date.now()) / 1000))
+        setStatus(`Temporary light active — reverting in ${secs}s`, 'warn')
+      } else if (state.recentTriggers && state.recentTriggers.length > 0) {
+        const last = state.recentTriggers[0]
+        setStatus(
+          `${last.rewardTitle} (${last.user}) → ${last.summary}`,
+          last.ok ? '' : 'err'
+        )
+      } else {
+        const activeRules = state.rules.filter((r) => r.enabled).length
+        setStatus(`Listening for ${activeRules} Channel Point rule${activeRules === 1 ? '' : 's'}.`)
+      }
+    }
+
+    // Build swatches
     for (const hex of PRESETS) {
-      const btn = document.createElement('button')
-      btn.className = 'swatch'
-      btn.style.background = hex
-      btn.title = hex
-      btn.onclick = () => applyHex(hex)
-      swatchesEl.appendChild(btn)
+      const mBtn = document.createElement('button')
+      mBtn.className = 'swatch'
+      mBtn.style.background = hex
+      mBtn.title = hex
+      mBtn.onclick = async () => {
+        try {
+          setStatus(`Setting lights to ${hex}…`)
+          await callWorker('setColor', { hex })
+          setStatus(`Lights set to ${hex}`)
+        } catch (err) {
+          setStatus(err.message, 'err')
+        }
+      }
+      document.getElementById('manualSwatches').appendChild(mBtn)
+
+      const eBtn = document.createElement('button')
+      eBtn.type = 'button'
+      eBtn.className = 'mini-swatch'
+      eBtn.dataset.hex = hex
+      eBtn.style.background = hex
+      eBtn.title = hex
+      eBtn.onclick = () => {
+        ruleColorPicker.value = hex
+        syncEditorSwatchHighlight()
+      }
+      editorSwatches.appendChild(eBtn)
     }
 
-    document.getElementById('applyCustom').onclick = () => applyHex(colorInput.value)
-
-    document.getElementById('discoverBtn').onclick = async () => {
-      statusEl.textContent = 'Fetching Govee devices...'
-      const res = await window.stagehandPlugin.ipc.invoke('listDevices')
-      if (res.ok) {
-        const list = res.data?.data || []
-        statusEl.textContent = 'Found ' + list.length + ' device(s).'
-        devicesEl.textContent = list
-          .map((d) => `${d.deviceName || 'Device'} | SKU: ${d.sku} | MAC: ${d.device}`)
-          .join('\n')
-      } else {
-        statusEl.textContent = 'Error: ' + (res.error || 'Failed to fetch devices')
+    // Wire events
+    addRuleBtn.onclick = () => openEditor(null)
+    document.getElementById('closeEditorBtn').onclick = closeEditor
+    document.getElementById('cancelRuleBtn').onclick = closeEditor
+    actionTypeSelect.onchange = renderEditorActionFields
+    ruleColorPicker.oninput = syncEditorSwatchHighlight
+    ruleBrightnessRange.oninput = () => {
+      ruleBrightnessVal.textContent = ruleBrightnessRange.value + '%'
+    }
+    twitchRewardSelect.onchange = () => {
+      if (twitchRewardSelect.value) {
+        rewardTitleInput.value = twitchRewardSelect.value
+        const picked = twitchRewards.find((r) => r.title === twitchRewardSelect.value)
+        if (picked && picked.userInputRequired && !editingRuleId) {
+          actionTypeSelect.value = 'viewer-color'
+          renderEditorActionFields()
+        }
       }
     }
+    document.getElementById('refreshRewardsBtn').onclick = () => void loadTwitchRewards(false)
+
+    document.querySelectorAll('#revertPills .pill').forEach((p) => {
+      p.onclick = () => {
+        revertSecondsInput.value = p.dataset.revert
+        syncRevertPills()
+      }
+    })
+    revertSecondsInput.oninput = syncRevertPills
+
+    document.querySelectorAll('#powerField .pill').forEach((p) => {
+      p.onclick = () => {
+        editorPowerOn = p.dataset.power === 'true'
+        syncPowerPills()
+      }
+    })
+
+    document.getElementById('saveRuleBtn').onclick = async () => {
+      const title = rewardTitleInput.value.trim()
+      if (!title) {
+        setStatus('Enter or select a Channel Point reward title.', 'err')
+        rewardTitleInput.focus()
+        return
+      }
+      const matchedReward = twitchRewards.find((r) => r.title === title)
+      try {
+        state = await callWorker('saveRule', {
+          id: editingRuleId || undefined,
+          enabled: true,
+          rewardTitle: title,
+          rewardId: matchedReward?.id,
+          actionType: actionTypeSelect.value,
+          color: ruleColorPicker.value,
+          brightness: Number(ruleBrightnessRange.value) || 50,
+          powerOn: editorPowerOn,
+          revertSeconds: Math.max(0, Number(revertSecondsInput.value) || 0)
+        })
+        closeEditor()
+        renderState()
+        setStatus(`Saved rule for "${title}"`)
+      } catch (err) {
+        setStatus(err.message, 'err')
+      }
+    }
+
+    document.getElementById('applyManualColor').onclick = async () => {
+      try {
+        setStatus(`Setting lights to ${manualColor.value}…`)
+        await callWorker('setColor', { hex: manualColor.value })
+        setStatus(`Lights set to ${manualColor.value}`)
+      } catch (err) {
+        setStatus(err.message, 'err')
+      }
+    }
+    document.getElementById('powerOnBtn').onclick = async () => {
+      try {
+        await callWorker('setPower', { on: true })
+        setStatus('Lights turned ON')
+      } catch (err) {
+        setStatus(err.message, 'err')
+      }
+    }
+    document.getElementById('powerOffBtn').onclick = async () => {
+      try {
+        await callWorker('setPower', { on: false })
+        setStatus('Lights turned OFF')
+      } catch (err) {
+        setStatus(err.message, 'err')
+      }
+    }
+    manualBrightness.oninput = () => {
+      manualBrightnessVal.textContent = manualBrightness.value + '%'
+    }
+    manualBrightness.onchange = async () => {
+      try {
+        await callWorker('setBrightness', { value: Number(manualBrightness.value) })
+        setStatus(`Brightness set to ${manualBrightness.value}%`)
+      } catch (err) {
+        setStatus(err.message, 'err')
+      }
+    }
+
+    document.getElementById('fetchDevicesBtn').onclick = async () => {
+      try {
+        setStatus('Fetching Govee devices…')
+        const list = await callWorker('fetchDevices')
+        state = await callWorker('getState')
+        renderState()
+        setStatus(`Found ${list.length} Govee device(s).`)
+      } catch (err) {
+        setStatus(err.message, 'err')
+      }
+    }
+
+    // Live updates pushed from background worker
+    api.ipc.on('stateChanged', (next) => {
+      if (next && typeof next === 'object') {
+        state = next
+        renderState()
+      }
+    })
+
+    // Live countdown tick while an auto-revert timer is active
+    setInterval(() => {
+      if (state.activeRevertUntil && state.activeRevertUntil > Date.now()) {
+        const secs = Math.max(1, Math.ceil((state.activeRevertUntil - Date.now()) / 1000))
+        setStatus(`Temporary light active — reverting in ${secs}s`, 'warn')
+      }
+    }, 1000)
+
+    // Initial hydration
+    ;(async () => {
+      try {
+        state = await callWorker('getState')
+        renderState()
+        void loadTwitchRewards(true)
+      } catch (err) {
+        setStatus(err.message, 'err')
+      }
+    })()
   </script>
 </body>
 </html>

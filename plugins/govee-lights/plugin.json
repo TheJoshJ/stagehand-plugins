@@ -1,9 +1,13 @@
 {
   "id": "govee-lights",
   "name": "Govee Lights",
-  "version": "1.0.0",
-  "description": "Change Govee smart lights from Twitch Channel Point redemptions or manual swatches.",
+  "version": "1.1.0",
+  "description": "Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.",
   "author": "TheJoshJ",
+  "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/govee-lights",
+  "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/govee-lights/banner.png",
+  "tags": ["Lighting", "Twitch", "Automation"],
+  "changelog": "v1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
   "icon": {
     "type": "heroicon",
     "name": "LightBulbIcon"
@@ -25,22 +29,22 @@
     },
     {
       "key": "deviceMac",
-      "label": "Device ID / MAC",
+      "label": "Fallback Device ID / MAC (optional)",
       "type": "text",
-      "placeholder": "e.g. AA:BB:CC:DD:EE:FF:00:11"
+      "placeholder": "Or pick devices directly in the Devices tab"
     },
     {
       "key": "sku",
-      "label": "Device Model (SKU)",
+      "label": "Fallback Device Model / SKU (optional)",
       "type": "text",
       "placeholder": "e.g. H6159"
     },
     {
       "key": "rewardTitle",
-      "label": "Redemption Title",
+      "label": "Legacy Single Reward Title (optional)",
       "type": "text",
       "default": "Change Lights",
-      "placeholder": "Exact Twitch Channel Point reward title"
+      "placeholder": "Manage multi-reward rules directly in the Govee panel"
     }
   ]
 }

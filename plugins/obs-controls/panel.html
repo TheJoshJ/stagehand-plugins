@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Studio — Stagehand</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #131312;
+      --surface-2: #1c1c1a;
+      --border: #2a2a2a;
+      --fg: #faf9f5;
+      --muted: #8a8a85;
+      --accent: #c83232;
+      --accent-soft: rgba(200, 50, 50, 0.16);
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 12px;
+      user-select: none;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .status-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #525252;
+      flex-shrink: 0;
+    }
+    .dot.connected { background: var(--green); box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
+    .dot.connecting { background: var(--amber); }
+    .dot.auth_failed { background: var(--accent); }
+    .status-text {
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-row { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    button {
+      background: var(--surface-2);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+    }
+    button:hover:not(:disabled) { background: #262624; border-color: #3a3a37; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover:not(:disabled) { background: #b42a2a; }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: #fff; }
+    button.danger { border-color: rgba(200, 50, 50, 0.45); color: #fca5a5; }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 6px 12px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 6px 10px 8px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .tab:hover { background: transparent; color: var(--fg); }
+    .tab.active { color: var(--fg); border-bottom-color: var(--accent); background: transparent; }
+
+    .body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .banner-err {
+      background: rgba(200, 50, 50, 0.12);
+      border: 1px solid rgba(200, 50, 50, 0.35);
+      color: #fecaca;
+      border-radius: 8px;
+      padding: 9px 11px;
+      line-height: 1.45;
+      font-size: 11px;
+    }
+    .section-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .outputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 8px;
+    }
+    .output-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+    .output-btn .lbl { font-size: 11px; font-weight: 600; }
+    .output-btn .sub { font-size: 10px; color: var(--muted); }
+    .output-btn.live {
+      background: rgba(200, 50, 50, 0.16);
+      border-color: var(--accent);
+    }
+    .output-btn.live .sub { color: #fca5a5; }
+    .output-btn.ok {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .scene-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 7px;
+    }
+    .scene-btn {
+      padding: 10px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+    .scene-btn.current {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .mixer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mixer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .mixer-name {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mute-pill {
+      padding: 4px 9px;
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .mute-pill.muted {
+      background: rgba(200, 50, 50, 0.18);
+      border-color: var(--accent);
+      color: #fca5a5;
+    }
+    .mute-pill.unmuted {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 10px; color: var(--muted); font-weight: 500; }
+    input, select {
+      background: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #525252; }
+    .rule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .rule-info { min-width: 0; }
+    .rule-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rule-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .empty {
+      padding: 18px 12px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="status-wrap">
+        <span id="dot" class="dot"></span>
+        <span id="statusText" class="status-text">OBS Studio — Disconnected</span>
+      </div>
+      <div class="btn-row">
+        <button id="refreshBtn" title="Refresh OBS state">↻</button>
+        <button id="connBtn" class="primary">Connect</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="controls">Controls</button>
+      <button class="tab" data-tab="rewards">Channel Points</button>
+    </div>
+
+    <div id="content" class="body"></div>
+  </div>
+
+  <script>
+    const api = window.stagehandPlugin
+    let activeTab = 'controls'
+    let obs = null
+    let twitchRewards = []
+    let toastMsg = null
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+    }
+
+    function flash(msg) {
+      toastMsg = msg
+      render()
+      setTimeout(() => {
+        if (toastMsg === msg) {
+          toastMsg = null
+          render()
+        }
+      }, 2800)
+    }
+
+    function renderHeader() {
+      const dot = document.getElementById('dot')
+      const statusText = document.getElementById('statusText')
+      const connBtn = document.getElementById('connBtn')
+      const refreshBtn = document.getElementById('refreshBtn')
+
+      const st = obs?.status || 'disconnected'
+      dot.className = 'dot ' + st
+      const labelMap = {
+        connected: 'OBS Connected',
+        connecting: 'Connecting to OBS…',
+        auth_failed: 'OBS Auth Failed',
+        disconnected: 'OBS Disconnected'
+      }
+      statusText.textContent = labelMap[st] || 'OBS Disconnected'
+      connBtn.textContent = st === 'connected' || st === 'connecting' ? 'Disconnect' : 'Connect'
+      connBtn.className = st === 'connected' ? '' : 'primary'
+      refreshBtn.disabled = st !== 'connected'
+    }
+
+    function renderControls() {
+      const st = obs?.status || 'disconnected'
+      const parts = []
+      if (obs?.lastError && st !== 'connected') {
+        parts.push(`<div class="banner-err">${esc(obs.lastError)}<br/><span style="opacity:.8">Enable in OBS → Tools → WebSocket Server Settings (port 4455), then click the gear icon above to enter your password.</span></div>`)
+      }
+      if (toastMsg) {
+        parts.push(`<div class="card" style="padding:7px 10px;border-color:#3a3a37;font-size:11px">${esc(toastMsg)}</div>`)
+      }
+      if (st !== 'connected') {
+        parts.push(`<div class="empty">Not connected to OBS Studio (${esc(obs?.wsUrl || 'ws://127.0.0.1:4455')}).<br/>Launch OBS 28+ with WebSocket Server enabled and press <strong>Connect</strong>.</div>`)
+        return parts.join('')
+      }
+
+      // Outputs
+      parts.push(`
+        <div>
+          <div class="section-label">Outputs</div>
+          <div class="outputs">
+            <button class="output-btn ${obs.streaming ? 'live' : ''}" data-act="toggle-stream">
+              <span class="lbl">${obs.streaming ? '● Stop Stream' : 'Start Stream'}</span>
+              <span class="sub">${obs.streaming ? (obs.streamTimecode || 'LIVE') : 'Offline'}</span>
+            </button>
+            <button class="output-btn ${obs.recording ? 'live' : ''}" data-act="toggle-record">
+              <span class="lbl">${obs.recording ? (obs.recordingPaused ? '❚❚ Recording (Paused)' : '● Stop Record') : 'Start Record'}</span>
+              <span class="sub">${obs.recording ? (obs.recordTimecode || 'Recording') : 'Idle'}</span>
+            </button>
+            ${obs.replaySupported ? `
+              <button class="output-btn ${obs.replayActive ? 'ok' : ''}" data-act="${obs.replayActive ? 'save-replay' : 'toggle-replay'}">
+                <span class="lbl">${obs.replayActive ? '★ Save Replay' : 'Start Replay Buf'}</span>
+                <span class="sub">${obs.replayActive ? 'Buffer active' : 'Stopped'}</span>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `)
+
+      // Scenes
+      const sceneButtons = (obs.scenes || []).length
+        ? obs.scenes.map((name) => `
+            <button class="scene-btn ${name === obs.currentScene ? 'current' : ''}" data-scene="${esc(name)}">${esc(name)}</button>
+          `).join('')
+        : '<div class="empty">No scenes found in OBS.</div>'
+      parts.push(`
+        <div>
+          <div class="section-label">Scenes (${(obs.scenes || []).length})</div>
+          <div class="scene-grid">${sceneButtons}</div>
+        </div>
+      `)
+
+      // Audio Mixer
+      const mixerRows = (obs.inputs || []).length
+        ? obs.inputs.map((inp) => `
+            <div class="mixer-row">
+              <span class="mixer-name">${esc(inp.name)}</span>
+              <button class="mute-pill ${inp.muted ? 'muted' : 'unmuted'}" data-mute="${esc(inp.name)}">
+                ${inp.muted ? 'Muted' : 'Live'}
+              </button>
+            </div>
+          `).join('')
+        : '<div class="empty">No audio inputs detected.</div>'
+      parts.push(`
+        <div>
+          <div class="section-label">Audio Mixer</div>
+          <div class="mixer-list">${mixerRows}</div>
+        </div>
+      `)
+
+      return parts.join('')
+    }
+
+    function renderRewards() {
+      const rules = obs?.rules || []
+      const rewardOpts = twitchRewards.length
+        ? `<datalist id="twRewards">${twitchRewards.map((r) => `<option value="${esc(r.title)}"></option>`).join('')}</datalist>`
+        : ''
+      const sceneOpts = (obs?.scenes || []).map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('')
+      const inputOpts = (obs?.inputs || []).map((i) => `<option value="${esc(i.name)}">${esc(i.name)}</option>`).join('')
+
+      const rulesHtml = rules.length
+        ? rules.map((r) => {
+            const desc =
+              r.action === 'switch_scene'
+                ? `Switch to "${r.sceneName}"${r.revertAfterSec ? ` (revert after ${r.revertAfterSec}s)` : ''}`
+                : r.action === 'save_replay'
+                  ? 'Save Replay Buffer'
+                  : r.action === 'mute_input'
+                    ? `Mute "${r.inputName}"${r.revertAfterSec ? ` (unmute after ${r.revertAfterSec}s)` : ''}`
+                    : `Toggle mute "${r.inputName}"`
+            return `
+              <div class="rule-row">
+                <div class="rule-info">
+                  <div class="rule-title">${esc(r.rewardTitle)}</div>
+                  <div class="rule-meta">${esc(desc)}</div>
+                </div>
+                <div class="btn-row">
+                  <button data-test-rule="${esc(r.id)}">Test</button>
+                  <button class="danger" data-del-rule="${esc(r.id)}">Delete</button>
+                </div>
+              </div>
+            `
+          }).join('')
+        : '<div class="empty">No Channel Point rules yet. Add one below so viewers can switch scenes, trigger replays, or mute your mic!</div>'
+
+      return `
+        ${rewardOpts}
+        ${toastMsg ? `<div class="card" style="padding:7px 10px;border-color:#3a3a37;font-size:11px">${esc(toastMsg)}</div>` : ''}
+        <div>
+          <div class="section-label">Active Rules (${rules.length})</div>
+          <div class="mixer-list">${rulesHtml}</div>
+        </div>
+        <div class="card">
+          <div class="section-label" style="margin:0">Add Channel Point Rule</div>
+          <div class="form-grid">
+            <div class="field full">
+              <label>Twitch Reward Title</label>
+              <input id="rTitle" list="twRewards" placeholder="e.g. Zoom Cam, Clip That, Mute Mic" />
+            </div>
+            <div class="field">
+              <label>OBS Action</label>
+              <select id="rAction">
+                <option value="switch_scene">Switch Scene</option>
+                <option value="save_replay">Save Replay Buffer</option>
+                <option value="mute_input">Mute Audio Source</option>
+                <option value="toggle_mute">Toggle Audio Mute</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Auto-Revert (sec, 0 = off)</label>
+              <input id="rRevert" type="number" min="0" value="15" />
+            </div>
+            <div class="field full" id="rTargetWrap">
+              <label>Target Scene / Audio Input</label>
+              <select id="rTarget">${sceneOpts || '<option value="">Connect to OBS first…</option>'}</select>
+            </div>
+          </div>
+          <div class="btn-row" style="justify-content:flex-end">
+            <button id="loadRewardsBtn">Load Twitch Rewards</button>
+            <button id="addRuleBtn" class="primary">Add Rule</button>
+          </div>
+        </div>
+      `
+    }
+
+    function wireDynamicHandlers() {
+      const content = document.getElementById('content')
+      content.querySelectorAll('[data-scene]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          api.ipc.invoke('obs:set-scene', btn.getAttribute('data-scene')).catch((e) => flash(e.message))
+        })
+      })
+      content.querySelectorAll('[data-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.getAttribute('data-act')
+          api.ipc.invoke('obs:' + act).then(() => {
+            if (act === 'save-replay') flash('Replay buffer saved!')
+          }).catch((e) => flash(e.message))
+        })
+      })
+      content.querySelectorAll('[data-mute]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          api.ipc.invoke('obs:toggle-mute', btn.getAttribute('data-mute')).catch((e) => flash(e.message))
+        })
+      })
+      content.querySelectorAll('[data-del-rule]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-del-rule')
+          const next = (obs?.rules || []).filter((r) => r.id !== id)
+          await api.ipc.invoke('obs:save-rules', next)
+        })
+      })
+      content.querySelectorAll('[data-test-rule]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-test-rule')
+          const rule = (obs?.rules || []).find((r) => r.id === id)
+          if (!rule) return
+          try {
+            await api.ipc.invoke('obs:test-rule', rule)
+            flash(`Triggered "${rule.rewardTitle}"`)
+          } catch (e) {
+            flash(e.message)
+          }
+        })
+      })
+
+      const actionSel = document.getElementById('rAction')
+      const targetSel = document.getElementById('rTarget')
+      const targetWrap = document.getElementById('rTargetWrap')
+      if (actionSel && targetSel && targetWrap) {
+        const updateTargetOptions = () => {
+          const act = actionSel.value
+          if (act === 'save_replay') {
+            targetWrap.style.display = 'none'
+          } else if (act === 'switch_scene') {
+            targetWrap.style.display = 'flex'
+            targetSel.innerHTML = (obs?.scenes || []).length
+              ? obs.scenes.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('')
+              : '<option value="">Connect to OBS to list scenes</option>'
+          } else {
+            targetWrap.style.display = 'flex'
+            targetSel.innerHTML = (obs?.inputs || []).length
+              ? obs.inputs.map((i) => `<option value="${esc(i.name)}">${esc(i.name)}</option>`).join('')
+              : '<option value="">Connect to OBS to list audio inputs</option>'
+          }
+        }
+        actionSel.addEventListener('change', updateTargetOptions)
+        updateTargetOptions()
+      }
+
+      const loadRewardsBtn = document.getElementById('loadRewardsBtn')
+      if (loadRewardsBtn) {
+        loadRewardsBtn.addEventListener('click', async () => {
+          const res = await api.ipc.invoke('obs:get-twitch-rewards')
+          if (res?.ok && Array.isArray(res.rewards)) {
+            twitchRewards = res.rewards
+            flash(`Loaded ${res.rewards.length} Twitch rewards`)
+          } else {
+            flash(res?.error || 'Could not load Twitch rewards')
+          }
+        })
+      }
+
+      const addRuleBtn = document.getElementById('addRuleBtn')
+      if (addRuleBtn) {
+        addRuleBtn.addEventListener('click', async () => {
+          const rewardTitle = document.getElementById('rTitle')?.value?.trim()
+          const action = document.getElementById('rAction')?.value
+          const revertAfterSec = Math.max(0, Number(document.getElementById('rRevert')?.value) || 0)
+          const target = document.getElementById('rTarget')?.value
+          if (!rewardTitle) return flash('Enter a Twitch reward title')
+          if (action !== 'save_replay' && !target) return flash('Select a target scene or audio input')
+          const rule = {
+            id: 'r_' + Date.now(),
+            enabled: true,
+            rewardTitle,
+            action,
+            revertAfterSec,
+            ...(action === 'switch_scene' ? { sceneName: target } : {}),
+            ...(action === 'mute_input' || action === 'toggle_mute' ? { inputName: target } : {})
+          }
+          await api.ipc.invoke('obs:save-rules', [...(obs?.rules || []), rule])
+          flash(`Saved rule for "${rewardTitle}"`)
+        })
+      }
+    }
+
+    function render() {
+      renderHeader()
+      document.querySelectorAll('.tab').forEach((t) => {
+        t.classList.toggle('active', t.getAttribute('data-tab') === activeTab)
+      })
+      const content = document.getElementById('content')
+      content.innerHTML = activeTab === 'controls' ? renderControls() : renderRewards()
+      wireDynamicHandlers()
+    }
+
+    document.querySelectorAll('.tab').forEach((t) => {
+      t.addEventListener('click', () => {
+        activeTab = t.getAttribute('data-tab')
+        render()
+      })
+    })
+    document.getElementById('connBtn').addEventListener('click', () => {
+      const st = obs?.status || 'disconnected'
+      const ch = st === 'connected' || st === 'connecting' ? 'obs:disconnect' : 'obs:connect'
+      api.ipc.invoke(ch).catch((e) => flash(e.message))
+    })
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      api.ipc.invoke('obs:refresh').catch((e) => flash(e.message))
+    })
+
+    api.ipc.on('obs:state', (next) => {
+      obs = next
+      render()
+    })
+
+    api.ipc.invoke('obs:get-state').then((initial) => {
+      obs = initial
+      render()
+    })
+    api.ipc.invoke('obs:get-twitch-rewards').then((res) => {
+      if (res?.ok && Array.isArray(res.rewards)) {
+        twitchRewards = res.rewards
+      }
+    }).catch(() => {})
+  </script>
+</body>
+</html>

@@ -1,5 +1,5 @@
-// Sandboxed Govee Lights plugin worker for Stagehand
-// Runs with NO Node.js access; every external call goes through window.stagehandPlugin.
+// Sandboxed Govee Lights plugin worker for Stagehand (v1.1.0)
+// Runs in the background with NO Node.js access; every call goes through window.stagehandPlugin.
 
 const COLOR_MAP = {
   red: '#ef4444',
@@ -14,37 +14,192 @@ const COLOR_MAP = {
   blue: '#3b82f6',
   indigo: '#6366f1',
   purple: '#a855f7',
+  magenta: '#d946ef',
   pink: '#ec4899',
-  white: '#ffffff'
+  white: '#ffffff',
+  warm: '#ffd28a',
+  cool: '#cfe8ff'
+}
+
+const RANDOM_PALETTE = [
+  '#ef4444',
+  '#f97316',
+  '#eab308',
+  '#22c55e',
+  '#06b6d4',
+  '#3b82f6',
+  '#a855f7',
+  '#ec4899'
+]
+
+const MAX_RECENT = 12
+
+let rules = []
+let devices = [] // { device, sku, deviceName, selected }
+let steadyState = { color: '#ffffff', powerOn: true, brightness: 100 }
+let lastColor = '#ffffff'
+let recentTriggers = []
+let revertTimer = null
+let activeRevertUntil = null
+let initialized = false
+
+function makeId() {
+  return 'rule-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6)
+}
+
+function normalizeHex(hex) {
+  const clean = String(hex || '').trim().replace(/^#/, '')
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return null
+  return '#' + clean.toLowerCase()
 }
 
 function hexToRgbInt(hex) {
-  const clean = String(hex).trim().replace(/^#/, '')
-  if (!/^[0-9a-f]{6}$/i.test(clean)) return null
-  return parseInt(clean, 16)
+  const norm = normalizeHex(hex)
+  if (!norm) return null
+  return parseInt(norm.slice(1), 16)
 }
 
 function parseColorInput(text) {
   const raw = String(text || '').trim().toLowerCase()
+  if (!raw) return null
   if (COLOR_MAP[raw]) return COLOR_MAP[raw]
   const hexMatch = /#?[0-9a-f]{6}/i.exec(raw)
-  if (hexMatch) return hexMatch[0].startsWith('#') ? hexMatch[0] : `#${hexMatch[0]}`
+  if (hexMatch) return normalizeHex(hexMatch[0])
   for (const [name, hex] of Object.entries(COLOR_MAP)) {
     if (raw.includes(name)) return hex
   }
   return null
 }
 
-async function setGoveeColor(hex) {
-  const rgbInt = hexToRgbInt(hex)
-  if (rgbInt === null) throw new Error(`Invalid color: ${hex}`)
+function sanitizeRule(raw) {
+  const actionType = ['color', 'viewer-color', 'random', 'power', 'brightness'].includes(raw?.actionType)
+    ? raw.actionType
+    : 'color'
+  const revertRaw = Number(raw?.revertSeconds ?? 0)
+  const brightnessRaw = Number(raw?.brightness ?? 100)
+  return {
+    id: typeof raw?.id === 'string' && raw.id ? raw.id : makeId(),
+    enabled: raw?.enabled !== false,
+    rewardTitle: String(raw?.rewardTitle || '').trim(),
+    rewardId: typeof raw?.rewardId === 'string' && raw.rewardId ? raw.rewardId : undefined,
+    actionType,
+    color: normalizeHex(raw?.color) || '#c83232',
+    brightness: Number.isFinite(brightnessRaw) ? Math.max(1, Math.min(100, Math.round(brightnessRaw))) : 100,
+    powerOn: raw?.powerOn === true,
+    revertSeconds: Number.isFinite(revertRaw) && revertRaw > 0 ? Math.min(3600, Math.round(revertRaw)) : 0
+  }
+}
 
-  const settings = await window.stagehandPlugin.settings.getAll()
-  if (!settings.deviceMac || !settings.sku) {
-    throw new Error('Set Device ID (MAC) and Device Model (SKU) in plugin settings first.')
+async function ensureInitialized() {
+  if (initialized) return
+  initialized = true
+
+  const stored = (await window.stagehandPlugin.storage.getAll()) || {}
+  if (Array.isArray(stored.devices)) {
+    devices = stored.devices.filter((d) => d && d.device && d.sku)
+  }
+  if (stored.steadyState && typeof stored.steadyState === 'object') {
+    steadyState = {
+      color: normalizeHex(stored.steadyState.color) || '#ffffff',
+      powerOn: stored.steadyState.powerOn !== false,
+      brightness: Number(stored.steadyState.brightness) || 100
+    }
+  }
+  if (typeof stored.lastColor === 'string' && normalizeHex(stored.lastColor)) {
+    lastColor = normalizeHex(stored.lastColor)
+    if (!stored.steadyState) steadyState.color = lastColor
+  }
+  if (Array.isArray(stored.recentTriggers)) {
+    recentTriggers = stored.recentTriggers.slice(0, MAX_RECENT)
   }
 
-  // Note: {{secret:apiKey}} is substituted by the Electron main process ONLY for approved hosts.
+  if (Array.isArray(stored.rules)) {
+    rules = stored.rules.map(sanitizeRule).filter((r) => r.rewardTitle)
+  } else {
+    // Migrate legacy single rewardTitle setting on first run of v1.1.0
+    const settings = (await window.stagehandPlugin.settings.getAll()) || {}
+    const legacyTitle = String(settings.rewardTitle || '').trim()
+    if (legacyTitle) {
+      rules = [
+        sanitizeRule({
+          id: 'rule-legacy-default',
+          enabled: true,
+          rewardTitle: legacyTitle,
+          actionType: 'viewer-color',
+          color: '#c83232',
+          revertSeconds: 0
+        })
+      ]
+      await window.stagehandPlugin.storage.set('rules', rules)
+    }
+  }
+}
+
+async function persistRules() {
+  await window.stagehandPlugin.storage.set('rules', rules)
+}
+
+async function persistDevices() {
+  await window.stagehandPlugin.storage.set('devices', devices)
+}
+
+async function persistSteadyState() {
+  await window.stagehandPlugin.storage.set('steadyState', steadyState)
+  await window.stagehandPlugin.storage.set('lastColor', lastColor)
+}
+
+async function buildStateSnapshot() {
+  await ensureInitialized()
+  const settings = (await window.stagehandPlugin.settings.getAll()) || {}
+  const hasApiKey = await window.stagehandPlugin.secrets.has('apiKey')
+  const fallbackDevice =
+    settings.deviceMac && settings.sku
+      ? {
+          device: String(settings.deviceMac).trim(),
+          sku: String(settings.sku).trim(),
+          deviceName: `Configured (${settings.sku})`
+        }
+      : null
+  return {
+    rules,
+    devices,
+    fallbackDevice,
+    hasApiKey: Boolean(hasApiKey),
+    lastColor,
+    steadyState,
+    activeRevertUntil,
+    recentTriggers
+  }
+}
+
+async function emitState() {
+  try {
+    const snap = await buildStateSnapshot()
+    window.stagehandPlugin.ipc.emit('stateChanged', snap)
+  } catch {
+    // ignore if no panel open
+  }
+}
+
+async function resolveTargetDevices() {
+  await ensureInitialized()
+  const selected = devices.filter((d) => d.selected && d.device && d.sku)
+  if (selected.length > 0) return selected
+
+  const settings = (await window.stagehandPlugin.settings.getAll()) || {}
+  if (settings.deviceMac && settings.sku) {
+    return [
+      {
+        device: String(settings.deviceMac).trim(),
+        sku: String(settings.sku).trim(),
+        deviceName: String(settings.sku).trim()
+      }
+    ]
+  }
+  throw new Error('No Govee device selected. Open the Devices tab and click Fetch Devices (or set Device ID & SKU in Plugin Settings).')
+}
+
+async function sendCapabilityToDevice(target, capability) {
   const res = await window.stagehandPlugin.http.fetch(
     'https://openapi.api.govee.com/router/api/v1/device/control',
     {
@@ -54,30 +209,178 @@ async function setGoveeColor(hex) {
         'Govee-API-Key': '{{secret:apiKey}}'
       },
       body: JSON.stringify({
-        requestId: `${Date.now()}`,
+        requestId: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         payload: {
-          sku: settings.sku,
-          device: settings.deviceMac,
-          capability: {
-            type: 'devices.capabilities.color_setting',
-            instance: 'colorRgb',
-            value: rgbInt
-          }
+          sku: target.sku,
+          device: target.device,
+          capability
         }
       })
     }
   )
-
   if (!res.ok) {
-    throw new Error(`Govee API ${res.status}: ${res.bodyText.slice(0, 160)}`)
+    throw new Error(`Govee API ${res.status}: ${res.bodyText.slice(0, 140)}`)
   }
-
-  await window.stagehandPlugin.storage.set('lastColor', hex)
-  window.stagehandPlugin.log.info(`Set Govee lights to ${hex}`)
-  return { hex }
 }
 
-async function listDevices() {
+async function sendCapabilityAll(capability) {
+  const targets = await resolveTargetDevices()
+  const results = await Promise.allSettled(
+    targets.map((t) => sendCapabilityToDevice(t, capability))
+  )
+  const failed = results.filter((r) => r.status === 'rejected')
+  if (failed.length === results.length) {
+    const first = failed[0].reason
+    throw first instanceof Error ? first : new Error(String(first))
+  }
+  return targets.length
+}
+
+function clearRevertTimer() {
+  if (revertTimer) {
+    clearTimeout(revertTimer)
+    revertTimer = null
+  }
+  activeRevertUntil = null
+}
+
+async function applyColorRaw(hex, isPermanent) {
+  const rgbInt = hexToRgbInt(hex)
+  if (rgbInt === null) throw new Error(`Invalid color: ${hex}`)
+  const norm = normalizeHex(hex)
+  await sendCapabilityAll({
+    type: 'devices.capabilities.color_setting',
+    instance: 'colorRgb',
+    value: rgbInt
+  })
+  lastColor = norm
+  if (isPermanent) {
+    clearRevertTimer()
+    steadyState = { ...steadyState, color: norm, powerOn: true }
+    await persistSteadyState()
+  }
+  return norm
+}
+
+async function applyPowerRaw(on, isPermanent) {
+  await sendCapabilityAll({
+    type: 'devices.capabilities.on_off',
+    instance: 'powerSwitch',
+    value: on ? 1 : 0
+  })
+  if (isPermanent) {
+    clearRevertTimer()
+    steadyState = { ...steadyState, powerOn: Boolean(on) }
+    await persistSteadyState()
+  }
+}
+
+async function applyBrightnessRaw(value, isPermanent) {
+  const clamped = Math.max(1, Math.min(100, Math.round(Number(value) || 100)))
+  await sendCapabilityAll({
+    type: 'devices.capabilities.range',
+    instance: 'brightness',
+    value: clamped
+  })
+  if (isPermanent) {
+    clearRevertTimer()
+    steadyState = { ...steadyState, brightness: clamped, powerOn: true }
+    await persistSteadyState()
+  }
+  return clamped
+}
+
+function scheduleRevert(seconds, actionType) {
+  clearRevertTimer()
+  activeRevertUntil = Date.now() + seconds * 1000
+  revertTimer = setTimeout(async () => {
+    revertTimer = null
+    activeRevertUntil = null
+    try {
+      if (actionType === 'power') {
+        await applyPowerRaw(steadyState.powerOn !== false, false)
+        if (steadyState.powerOn !== false && steadyState.color) {
+          await applyColorRaw(steadyState.color, false)
+        }
+      } else if (actionType === 'brightness') {
+        await applyBrightnessRaw(steadyState.brightness || 100, false)
+      } else {
+        await applyColorRaw(steadyState.color || '#ffffff', false)
+      }
+      window.stagehandPlugin.log.info(`Reverted lights back to steady state (${steadyState.color})`)
+    } catch (err) {
+      window.stagehandPlugin.log.error(
+        `Auto-revert failed: ${err instanceof Error ? err.message : String(err)}`
+      )
+    } finally {
+      void emitState()
+    }
+  }, seconds * 1000)
+}
+
+async function recordTrigger(entry) {
+  recentTriggers = [entry, ...recentTriggers].slice(0, MAX_RECENT)
+  await window.stagehandPlugin.storage.set('recentTriggers', recentTriggers)
+  void emitState()
+}
+
+async function executeRule(rule, context) {
+  await ensureInitialized()
+  const isPermanent = !rule.revertSeconds || rule.revertSeconds <= 0
+  let summary = ''
+
+  if (rule.actionType === 'color') {
+    const hex = await applyColorRaw(rule.color, isPermanent)
+    summary = `Color ${hex}`
+  } else if (rule.actionType === 'viewer-color') {
+    const hex = parseColorInput(context.message)
+    if (!hex) {
+      const msg = `Unrecognized color input "${context.message || ''}"`
+      window.stagehandPlugin.log.warn(`${rule.rewardTitle} (${context.user}): ${msg}`)
+      await recordTrigger({
+        timestamp: Date.now(),
+        rewardTitle: rule.rewardTitle,
+        user: context.user,
+        summary: msg,
+        ok: false
+      })
+      return { ok: false, error: msg }
+    }
+    await applyColorRaw(hex, isPermanent)
+    summary = `Color ${hex}`
+  } else if (rule.actionType === 'random') {
+    const pool = RANDOM_PALETTE.filter((c) => c !== lastColor)
+    const picked = pool[Math.floor(Math.random() * pool.length)] || RANDOM_PALETTE[0]
+    await applyColorRaw(picked, isPermanent)
+    summary = `Random ${picked}`
+  } else if (rule.actionType === 'power') {
+    await applyPowerRaw(rule.powerOn, isPermanent)
+    summary = rule.powerOn ? 'Power On' : 'Power Off'
+  } else if (rule.actionType === 'brightness') {
+    const lvl = await applyBrightnessRaw(rule.brightness, isPermanent)
+    summary = `Brightness ${lvl}%`
+  }
+
+  if (!isPermanent) {
+    scheduleRevert(rule.revertSeconds, rule.actionType)
+    summary += ` (${rule.revertSeconds}s)`
+  }
+
+  window.stagehandPlugin.log.info(
+    `Triggered "${rule.rewardTitle}" by ${context.user} -> ${summary}`
+  )
+  await recordTrigger({
+    timestamp: Date.now(),
+    rewardTitle: rule.rewardTitle,
+    user: context.user,
+    summary,
+    ok: true
+  })
+  return { ok: true, summary }
+}
+
+async function fetchDevicesFromApi() {
+  await ensureInitialized()
   const res = await window.stagehandPlugin.http.fetch(
     'https://openapi.api.govee.com/router/api/v1/user/devices',
     {
@@ -90,38 +393,154 @@ async function listDevices() {
   if (!res.ok) {
     throw new Error(`Govee API ${res.status}: ${res.bodyText.slice(0, 160)}`)
   }
-  return JSON.parse(res.bodyText)
-}
+  const parsed = JSON.parse(res.bodyText)
+  const list = Array.isArray(parsed?.data) ? parsed.data : []
+  const settings = (await window.stagehandPlugin.settings.getAll()) || {}
+  const prevSelected = new Set(devices.filter((d) => d.selected).map((d) => d.device))
+  const hadAnySelected = prevSelected.size > 0
 
-// Listen for Twitch Channel Point redemptions
-window.stagehandPlugin.twitch.onEvent(async (evt) => {
-  if (!evt || evt.type !== 'redemption') return
-  const settings = await window.stagehandPlugin.settings.getAll()
-  const targetReward = String(settings.rewardTitle || 'Change Lights').trim().toLowerCase()
-  const rewardTitle = String(evt.meta?.rewardTitle || '').trim().toLowerCase()
-  if (rewardTitle !== targetReward) return
+  devices = list.map((d, idx) => {
+    const isSelected = hadAnySelected
+      ? prevSelected.has(d.device)
+      : settings.deviceMac
+        ? String(d.device).toLowerCase() === String(settings.deviceMac).trim().toLowerCase()
+        : idx === 0
+    return {
+      device: String(d.device),
+      sku: String(d.sku),
+      deviceName: String(d.deviceName || d.sku || 'Govee Light'),
+      selected: isSelected
+    }
+  })
 
-  const hex = parseColorInput(evt.message)
-  if (!hex) {
-    window.stagehandPlugin.log.warn(
-      `Redemption from ${evt.userDisplayName} had unrecognized color: "${evt.message || ''}"`
-    )
-    return
+  // Ensure at least one device is selected if any exist
+  if (devices.length > 0 && !devices.some((d) => d.selected)) {
+    devices[0].selected = true
   }
 
-  try {
-    await setGoveeColor(hex)
-    window.stagehandPlugin.log.info(`Redemption by ${evt.userDisplayName} -> ${hex}`)
-  } catch (err) {
-    window.stagehandPlugin.log.error(err instanceof Error ? err.message : String(err))
+  await persistDevices()
+  void emitState()
+  return devices
+}
+
+// Listen for Twitch Channel Point redemptions in the background
+window.stagehandPlugin.twitch.onEvent(async (evt) => {
+  if (!evt || evt.type !== 'redemption') return
+  await ensureInitialized()
+
+  const incomingTitle = String(evt.meta?.rewardTitle || '').trim().toLowerCase()
+  if (!incomingTitle) return
+
+  const matched = rules.filter(
+    (r) => r.enabled && r.rewardTitle.trim().toLowerCase() === incomingTitle
+  )
+  if (matched.length === 0) return
+
+  for (const rule of matched) {
+    try {
+      await executeRule(rule, {
+        user: evt.userDisplayName || evt.userName || 'Viewer',
+        message: evt.message || ''
+      })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      window.stagehandPlugin.log.error(`Rule "${rule.rewardTitle}" failed: ${msg}`)
+      await recordTrigger({
+        timestamp: Date.now(),
+        rewardTitle: rule.rewardTitle,
+        user: evt.userDisplayName || evt.userName || 'Viewer',
+        summary: msg,
+        ok: false
+      })
+    }
   }
 })
 
 // RPC handlers callable from panel.html
-window.stagehandPlugin.ipc.handle('setColor', async ({ hex }) => setGoveeColor(hex))
-window.stagehandPlugin.ipc.handle('listDevices', async () => listDevices())
-window.stagehandPlugin.ipc.handle('getLastColor', async () =>
-  window.stagehandPlugin.storage.get('lastColor')
-)
+window.stagehandPlugin.ipc.handle('getState', async () => buildStateSnapshot())
 
-window.stagehandPlugin.log.info('Govee Lights worker ready')
+window.stagehandPlugin.ipc.handle('saveRule', async (raw) => {
+  await ensureInitialized()
+  const next = sanitizeRule(raw)
+  if (!next.rewardTitle) throw new Error('Reward title is required.')
+  const idx = rules.findIndex((r) => r.id === next.id)
+  if (idx >= 0) {
+    rules[idx] = next
+  } else {
+    rules.push(next)
+  }
+  await persistRules()
+  void emitState()
+  return buildStateSnapshot()
+})
+
+window.stagehandPlugin.ipc.handle('deleteRule', async ({ id }) => {
+  await ensureInitialized()
+  rules = rules.filter((r) => r.id !== id)
+  await persistRules()
+  void emitState()
+  return buildStateSnapshot()
+})
+
+window.stagehandPlugin.ipc.handle('toggleRule', async ({ id, enabled }) => {
+  await ensureInitialized()
+  const hit = rules.find((r) => r.id === id)
+  if (hit) {
+    hit.enabled = Boolean(enabled)
+    await persistRules()
+    void emitState()
+  }
+  return buildStateSnapshot()
+})
+
+window.stagehandPlugin.ipc.handle('testRule', async ({ id, sampleMessage }) => {
+  await ensureInitialized()
+  const rule = rules.find((r) => r.id === id)
+  if (!rule) throw new Error('Rule not found.')
+  return executeRule(rule, {
+    user: 'Test',
+    message: sampleMessage || 'purple'
+  })
+})
+
+window.stagehandPlugin.ipc.handle('setColor', async ({ hex }) => {
+  const norm = await applyColorRaw(hex, true)
+  void emitState()
+  return { hex: norm }
+})
+
+window.stagehandPlugin.ipc.handle('setPower', async ({ on }) => {
+  await applyPowerRaw(Boolean(on), true)
+  void emitState()
+  return { on: Boolean(on) }
+})
+
+window.stagehandPlugin.ipc.handle('setBrightness', async ({ value }) => {
+  const lvl = await applyBrightnessRaw(value, true)
+  void emitState()
+  return { value: lvl }
+})
+
+window.stagehandPlugin.ipc.handle('fetchDevices', async () => fetchDevicesFromApi())
+
+window.stagehandPlugin.ipc.handle('toggleDevice', async ({ device, selected }) => {
+  await ensureInitialized()
+  const hit = devices.find((d) => d.device === device)
+  if (hit) {
+    hit.selected = Boolean(selected)
+    await persistDevices()
+    void emitState()
+  }
+  return buildStateSnapshot()
+})
+
+window.stagehandPlugin.ipc.handle('getTwitchRewards', async () => {
+  if (typeof window.stagehandPlugin.twitch.getRewards === 'function') {
+    return window.stagehandPlugin.twitch.getRewards()
+  }
+  return []
+})
+
+void ensureInitialized().then(() => {
+  window.stagehandPlugin.log.info('Govee Lights v1.1.0 worker ready')
+})

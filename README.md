@@ -1,23 +1,29 @@
 ﻿# Stagehand Plugins
 
-Official sandboxed plugins repository for **Stagehand**.
+Official sandboxed plugins repository for **[Stagehand](https://github.com/TheJoshJ/stagehand)**.
 
 ## Using in Stagehand
 
-Stagehand subscribes to `TheJoshJ/stagehand-plugins` by default. Open **Plugins → Browse** to install or update plugins with one click.
+Stagehand automatically includes `TheJoshJ/stagehand-plugins` as its built-in plugin storefront. Open **Plugins → Browse** to install or update plugins with one click.
 
-You can also add this (or any compatible public GitHub repo) under **Plugins → Sources**:
+Community plugin authors can host their own plugin collections using this same layout and share `owner/repo` for anyone to add under **Plugins → Sources**.
 
-```text
-TheJoshJ/stagehand-plugins
-```
+## Official Plugins
 
-## Included Plugins
+- **OBS Studio** (`plugins/obs-controls`) — Control OBS Studio 28+ via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.
+- **Govee Lights** (`plugins/govee-lights`) — Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.
+- **NTH Tracker** (`plugins/nth-tracker`) — Dark-mode overlay controls for Group Lives, Signs of Life, Boss Trackers, and OBS overlay links (`nth.distortion.me`).
 
-- **Govee Lights** (`plugins/govee-lights`): Control Govee smart lights from Twitch Channel Point redemptions or manual color swatches.
-- **NTH Tracker** (`plugins/nth-tracker`): Dark-mode overlay controls for Group Lives, Signs of Life, Boss Trackers, Wheel spins, and OBS overlay links.
+## Building Your Own Plugin
 
-## Adding a Plugin
+- **TypeScript SDK types:** [`sdk/stagehand-plugin.d.ts`](sdk/stagehand-plugin.d.ts)
+- **Starter Template:** [`templates/starter-plugin/`](templates/starter-plugin/)
 
-1. Create a folder under `plugins/<plugin-id>/` containing `plugin.json`, optional `plugin.js`, and optional `panel.html`.
-2. Push to `main` — GitHub Actions automatically zips each plugin, publishes it to the `plugins-latest` release, and regenerates `plugins.json` with SHA-256 checksums.
+### Publishing a Plugin
+
+1. Create a folder under `plugins/<plugin-id>/` containing:
+   - `plugin.json` (manifest with `id`, `name`, `version`, `description`, `permissions`, optional `tags`, `changelog`, `screenshots`)
+   - `plugin.js` (optional sandboxed background worker)
+   - `panel.html` (optional dockable panel UI)
+   - `banner.png` (optional 16:9 640×360 storefront cover graphic)
+2. Push to `main` — GitHub Actions automatically zips each plugin, uploads it to the `plugins-latest` GitHub Release, and regenerates `plugins.json` with SHA-256 checksums and storefront metadata.

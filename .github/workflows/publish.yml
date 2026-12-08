@@ -1,11 +1,13 @@
-# Drop this workflow into your public plugins monorepo (e.g. owner/stagehand-plugins/.github/workflows/publish.yml).
+# Automated publishing workflow for Stagehand plugin monorepos.
 # Expected repo structure:
 #   plugins/<plugin-id>/plugin.json
-#   plugins/<plugin-id>/plugin.js
-#   plugins/<plugin-id>/panel.html
+#   plugins/<plugin-id>/plugin.js        (optional)
+#   plugins/<plugin-id>/panel.html       (optional)
+#   plugins/<plugin-id>/banner.png       (optional, 16:9 recommended)
 #
-# On every push to main, this zips each plugin, publishes/updates the "plugins-latest" GitHub Release,
-# and writes a fresh plugins.json index at the root of the repo with SHA-256 checksums!
+# On every push to main affecting plugins/ or this workflow, this zips each plugin,
+# publishes/updates the "plugins-latest" GitHub Release, and writes a fresh plugins.json
+# index at the root of the repo with SHA-256 checksums and storefront metadata.
 
 name: Publish Plugins Feed
 
@@ -14,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'plugins/**'
+      - '.github/workflows/publish.yml'
   workflow_dispatch:
 
 permissions:
@@ -42,7 +45,9 @@ jobs:
 
             const repo = process.env.REPO;
             const pluginsRoot = path.resolve("plugins");
-            const dirs = fs.readdirSync(pluginsRoot, { withFileTypes: true }).filter((d) => d.isDirectory());
+            const dirs = fs.readdirSync(pluginsRoot, { withFileTypes: true })
+              .filter((d) => d.isDirectory())
+              .sort((a, b) => a.name.localeCompare(b.name));
             const entries = [];
 
             for (const dir of dirs) {
@@ -54,17 +59,37 @@ jobs:
               const zipPath = path.resolve("dist-zips", zipName);
               execSync(`cd "${pluginDir}" && zip -r "${zipPath}" .`, { stdio: "inherit" });
               const sha256 = crypto.createHash("sha256").update(fs.readFileSync(zipPath)).digest("hex");
-              entries.push({
+
+              let bannerUrl = manifest.bannerUrl;
+              if (!bannerUrl) {
+                for (const candidate of ["banner.png", "banner.webp", "banner.jpg"]) {
+                  if (fs.existsSync(path.join(pluginDir, candidate))) {
+                    bannerUrl = `https://raw.githubusercontent.com/${repo}/main/plugins/${dir.name}/${candidate}`;
+                    break;
+                  }
+                }
+              }
+
+              const entry = {
                 id: manifest.id,
                 name: manifest.name,
                 version: manifest.version,
                 description: manifest.description,
                 author: manifest.author,
+                homepage: manifest.homepage,
                 icon: manifest.icon,
+                bannerUrl,
+                tags: Array.isArray(manifest.tags) && manifest.tags.length > 0 ? manifest.tags : undefined,
+                screenshots: Array.isArray(manifest.screenshots) && manifest.screenshots.length > 0 ? manifest.screenshots : undefined,
+                changelog: typeof manifest.changelog === "string" && manifest.changelog.trim() ? manifest.changelog.trim() : undefined,
                 permissions: manifest.permissions || [],
                 downloadUrl: `https://github.com/${repo}/releases/download/plugins-latest/${zipName}`,
                 sha256
-              });
+              };
+              for (const k of Object.keys(entry)) {
+                if (entry[k] === undefined) delete entry[k];
+              }
+              entries.push(entry);
             }
 
             const feed = { name: repo.split("/")[1] || "Plugins", plugins: entries };

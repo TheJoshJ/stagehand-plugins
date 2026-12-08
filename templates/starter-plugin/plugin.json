@@ -1,0 +1,26 @@
+{
+  "id": "my-starter-plugin",
+  "name": "Starter Plugin",
+  "version": "0.1.0",
+  "description": "Minimal Stagehand plugin template with a background worker, persistent counter, and dark-mode panel.",
+  "author": "YourName",
+  "tags": ["Template", "Example"],
+  "changelog": "v0.1.0\n- Initial starter template",
+  "icon": {
+    "type": "heroicon",
+    "name": "SparklesIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "permissions": [
+    "twitch:events:read"
+  ],
+  "settings": [
+    {
+      "key": "greeting",
+      "label": "Greeting Banner",
+      "type": "text",
+      "default": "Hello from Stagehand!"
+    }
+  ]
+}
