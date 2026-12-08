@@ -4,37 +4,81 @@
     {
       "id": "govee-lights",
       "name": "Govee Lights",
-      "version": "1.0.0",
-      "description": "Change Govee smart lights from Twitch Channel Point redemptions or manual swatches.",
+      "version": "1.1.0",
+      "description": "Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.",
       "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/govee-lights",
       "icon": {
         "type": "heroicon",
         "name": "LightBulbIcon"
       },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/govee-lights/banner.png",
+      "tags": [
+        "Lighting",
+        "Twitch",
+        "Automation"
+      ],
+      "changelog": "v1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
       "permissions": [
         "twitch:events:read",
         "network:https://openapi.api.govee.com/*",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v1.0.0.zip",
-      "sha256": "4aeedfec648b5bac0d97d4004c33094d4f0394da17a29c8bcc80bf7daee4a20c"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v1.1.0.zip",
+      "sha256": "743bd3a5f42063ae0d4f2772439a57ef179405fc049e38525671c5b967e4fe8d"
     },
     {
       "id": "nth-tracker",
       "name": "NTH Tracker",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Native dark overlay controls for Group Lives, Signs of Life, Boss Trackers, and OBS links (nth.distortion.me).",
       "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/nth-tracker",
       "icon": {
         "type": "heroicon",
         "name": "HeartIcon"
       },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/nth-tracker/banner.png",
+      "tags": [
+        "RuneScape",
+        "Overlay",
+        "Tracker"
+      ],
+      "changelog": "v1.0.2\n- Added 16:9 marketplace banner and category tags\n\nv1.0.1\n- Native obsidian panel controls for Group Lives, Signs of Life, Boss Trackers, and OBS links",
       "permissions": [
         "network:https://nth.distortion.me/*",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/nth-tracker-v1.0.1.zip",
-      "sha256": "6e2ced940f4ab64567a87a1c6cc1cbd66b7b900b25c595521aecda814fe41244"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/nth-tracker-v1.0.2.zip",
+      "sha256": "ea11f9655b9d5f5cfa49439b38fd34ea0e798b528fed35cd0c327002a5eb4a24"
+    },
+    {
+      "id": "obs-controls",
+      "name": "OBS Studio",
+      "version": "1.0.0",
+      "description": "Control OBS Studio via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/obs-controls",
+      "icon": {
+        "type": "heroicon",
+        "name": "VideoCameraIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/obs-controls/banner.png",
+      "tags": [
+        "OBS",
+        "Controls",
+        "Streaming",
+        "Twitch"
+      ],
+      "changelog": "v1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
+      "permissions": [
+        "network:ws://127.0.0.1:4455/*",
+        "network:ws://localhost:4455/*",
+        "twitch:events:read",
+        "secrets"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v1.0.0.zip",
+      "sha256": "fcfb810326f735325cd1b005f475d3f47b61ac7636c629b085355961ea92faf5"
     }
   ]
 }
