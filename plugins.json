@@ -17,12 +17,12 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v1.0.0.zip",
-      "sha256": "7e6bd52642a7256e0b822d3a59d9b02688e9f26a10ddb27367650490c05c2e14"
+      "sha256": "4aeedfec648b5bac0d97d4004c33094d4f0394da17a29c8bcc80bf7daee4a20c"
     },
     {
       "id": "nth-tracker",
       "name": "NTH Tracker",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Native dark overlay controls for Group Lives, Signs of Life, Boss Trackers, and OBS links (nth.distortion.me).",
       "author": "TheJoshJ",
       "icon": {
@@ -33,8 +33,8 @@
         "network:https://nth.distortion.me/*",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/nth-tracker-v1.0.0.zip",
-      "sha256": "4428016c11268917538d5c31bc1589482c1c13573d6a79c0e2990f10c29c8fec"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/nth-tracker-v1.0.1.zip",
+      "sha256": "6e2ced940f4ab64567a87a1c6cc1cbd66b7b900b25c595521aecda814fe41244"
     }
   ]
 }
