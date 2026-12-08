@@ -25,7 +25,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v1.1.0.zip",
-      "sha256": "9c5cf3f19ef4d2b050fac58dedff72df54c781d261edf83a882e84b44cba0cb0"
+      "sha256": "260fdc83114d3577e93cebdc28f30f6108b783f6884682135e4eccbef469a282"
     },
     {
       "id": "obs-controls",
@@ -53,7 +53,32 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v1.0.0.zip",
-      "sha256": "fbb60c0976fb2f756ae9114d3b364a6f3e36268f47687ebec0c241e06c794f94"
+      "sha256": "c8456af4b23efd90f0718df4d157e9fb59d3ddd563a1e04646c22ffefdce9c96"
+    },
+    {
+      "id": "rs3-tracker",
+      "name": "RuneScape 3 Tracker",
+      "version": "1.0.0",
+      "description": "Hardcore Ironman lives tracker (3 hearts), all 49 RS3 Boss Collection Logs with authentic sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/rs3-tracker",
+      "icon": {
+        "type": "heroicon",
+        "name": "HeartIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/rs3-tracker/banner.png",
+      "tags": [
+        "RuneScape",
+        "Overlay",
+        "OBS",
+        "Tracker"
+      ],
+      "changelog": "v1.0.0\n- Hardcore Ironman lives tracker with 3 hearts and Sign of Life status\n- Complete collection logs for all 49 RuneScape 3 bosses with bundled item sprites and kill counts\n- Built-in local OBS Browser Sources with instant SSE updates: HCIM Lives, Dynamic Active Boss Log (auto-switches as you click), and Static Boss Logs",
+      "permissions": [
+        "overlay"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v1.0.0.zip",
+      "sha256": "f81e99201d70c795906b43e7a3978af8a77755e39d02fc09f1450ff163cc136d"
     }
   ]
 }
