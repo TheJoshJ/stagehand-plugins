@@ -221,7 +221,7 @@
     await persistAndBroadcast()
   })
 
-  // RPC handlers for panel.html
+  // RPC handlers for panel.html (live control) and setup.html (overlay studio)
   handle('getState', async () => {
     if (!overlayBaseUrl) {
       try {

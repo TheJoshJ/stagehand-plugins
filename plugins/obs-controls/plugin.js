@@ -33,6 +33,43 @@
     state.status = status
     state.lastError = lastError
     api.ipc.emit('obs:state', { ...state })
+    syncOutputPoll()
+  }
+
+  // OBS only sends output state-change events, not timecodes. While streaming or
+  // recording, poll once per second so the live deck shows a ticking timecode.
+  let outputPollTimer = null
+  let outputPollBusy = false
+
+  function syncOutputPoll() {
+    const want = status === 'connected' && (state.streaming || state.recording)
+    if (want && !outputPollTimer) {
+      outputPollTimer = setInterval(pollOutputs, 1000)
+    } else if (!want && outputPollTimer) {
+      clearInterval(outputPollTimer)
+      outputPollTimer = null
+    }
+  }
+
+  async function pollOutputs() {
+    if (outputPollBusy || status !== 'connected') return
+    outputPollBusy = true
+    try {
+      const [streamRes, recRes] = await Promise.all([
+        obsRequest('GetStreamStatus'),
+        obsRequest('GetRecordStatus')
+      ])
+      state.streaming = Boolean(streamRes?.outputActive)
+      state.streamTimecode = streamRes?.outputTimecode || ''
+      state.recording = Boolean(recRes?.outputActive)
+      state.recordingPaused = Boolean(recRes?.outputPaused)
+      state.recordTimecode = recRes?.outputTimecode || ''
+      broadcastState()
+    } catch {
+      // Transient; the next tick or a reconnect will catch up
+    } finally {
+      outputPollBusy = false
+    }
   }
 
   async function sha256Base64(input) {
@@ -411,13 +448,16 @@
   // Listen to Twitch Channel Point redemptions
   api.twitch.onEvent((event) => {
     if (!event || event.type !== 'redemption') return
-    const title = String(event.title || event.rewardTitle || '').trim().toLowerCase()
+    // Stagehand delivers the reward title in event.meta.rewardTitle
+    const title = String(event.meta?.rewardTitle || event.rewardTitle || event.title || '')
+      .trim()
+      .toLowerCase()
     if (!title) return
     const matching = state.rules.filter(
       (r) => r.enabled !== false && String(r.rewardTitle || '').trim().toLowerCase() === title
     )
     for (const rule of matching) {
-      executeRule(rule, `Twitch (${event.user || 'viewer'})`).catch((err) => {
+      executeRule(rule, `Twitch (${event.userDisplayName || event.userName || event.user || 'viewer'})`).catch((err) => {
         api.log.error(`Rule "${rule.rewardTitle}" failed:`, err instanceof Error ? err.message : String(err))
       })
     }
@@ -431,7 +471,7 @@
     }
   })
 
-  // RPC handlers for panel.html
+  // RPC handlers for panel.html and setup.html
   api.ipc.handle('obs:get-state', () => ({ ...state, status, lastError }))
   api.ipc.handle('obs:connect', async () => {
     await connectObs()
@@ -480,7 +520,8 @@
   })
   api.ipc.handle('obs:get-twitch-rewards', async () => {
     try {
-      return await api.twitch.getRewards()
+      const rewards = await api.twitch.getRewards()
+      return { ok: true, rewards: Array.isArray(rewards) ? rewards : [] }
     } catch (err) {
       return { ok: false, rewards: [], error: err instanceof Error ? err.message : String(err) }
     }

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RS3 Boss Log · OBS Overlay</title>
   <!--
-    Styled by the Overlays tab in Stagehand (saved config, pushed live over SSE).
+    Styled in the tracker's OBS Overlays & Setup window (saved config, pushed live over SSE).
     Optional query params override the saved config for this one source:
-      ?boss=<id>           lock to one boss (otherwise follows the boss selected in the panel)
+      ?boss=<id>           lock to one boss (otherwise follows the active boss selected in the panel)
       ?cols=6              exact column count (1 – 15)      ?rows=2     exact row count (1 – 8)
       ?layout=auto         balanced columns
       ?transparent=1       no card backdrop (?bg=1 forces it back on)
@@ -35,7 +35,7 @@
       // "/p/<plugin-id>" — keeps asset and event URLs correct regardless of trailing slashes.
       var m = /^\/p\/[^/]+/.exec(location.pathname)
       var BASE = m ? m[0] : '/p/rs3-tracker'
-      var VER = '1.2.0'
+      var VER = '2.0.0'
 
       function load(src, done) {
         var s = document.createElement('script')

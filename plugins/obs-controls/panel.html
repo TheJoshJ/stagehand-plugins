@@ -3,623 +3,533 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OBS Studio — Stagehand</title>
+  <title>OBS Studio</title>
   <style>
     :root {
-      --bg: #0a0a0a;
-      --surface: #131312;
-      --surface-2: #1c1c1a;
-      --border: #2a2a2a;
-      --fg: #faf9f5;
-      --muted: #8a8a85;
+      --canvas: #0c0c0b;
+      --surface: #151514;
+      --hover: #1e1e1d;
+      --hairline: #1f1f1e;
+      --border: #2a2a28;
+      --fg: #f5f4f0;
+      --muted: #8c8b85;
+      --faint: #5c5b56;
       --accent: #c83232;
-      --accent-soft: rgba(200, 50, 50, 0.16);
-      --green: #22c55e;
-      --amber: #f59e0b;
+      --accent-tint: #1d1414;
+      --live: #34d399;
+      --font: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
-      padding: 0;
       height: 100%;
-      background: var(--bg);
+      background: var(--canvas);
       color: var(--fg);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      font-size: 12px;
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
       user-select: none;
     }
-    .app {
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+    button {
+      font: inherit;
+      color: var(--fg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+    }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button:focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
+    .btn { height: 30px; padding: 0 14px; font-weight: 500; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: #b02b2b; }
+    .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn.ghost:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+    .icon-btn {
+      width: 26px; height: 26px; padding: 0;
+      background: transparent; border-color: transparent; color: var(--muted);
+    }
+    .icon-btn:hover:not(:disabled) { color: var(--fg); }
+
+    #app { height: 100%; display: flex; flex-direction: column; }
+
+    /* Disconnected */
+    .idle {
+      flex: 1;
       display: flex;
       flex-direction: column;
-      height: 100%;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 24px 16px;
+      text-align: center;
     }
-    .topbar {
+    .idle .glyph { color: var(--faint); margin-bottom: 6px; }
+    .idle .glyph svg.i { width: 22px; height: 22px; }
+    .idle .line { font-size: 13px; font-weight: 600; }
+    .idle .sub { color: var(--faint); font-size: 11.5px; max-width: 280px; overflow-wrap: anywhere; }
+    .idle .actions { display: flex; gap: 6px; margin-top: 12px; }
+
+    /* Connected */
+    .util {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .status-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #525252;
+      height: 34px;
+      padding: 0 8px 0 14px;
+      border-bottom: 1px solid var(--hairline);
       flex-shrink: 0;
     }
-    .dot.connected { background: var(--green); box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
-    .dot.connecting { background: var(--amber); }
-    .dot.auth_failed { background: var(--accent); }
-    .status-text {
-      font-weight: 600;
-      font-size: 12px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .btn-row { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    button {
-      background: var(--surface-2);
-      color: var(--fg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 11px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
-    }
-    button:hover:not(:disabled) { background: #262624; border-color: #3a3a37; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.primary:hover:not(:disabled) { background: #b42a2a; }
-    button.active { background: var(--accent-soft); border-color: var(--accent); color: #fff; }
-    button.danger { border-color: rgba(200, 50, 50, 0.45); color: #fca5a5; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--live); flex-shrink: 0; }
+    .util .label { color: var(--muted); font-size: 11.5px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .util .tools { display: flex; gap: 2px; }
 
-    .tabs {
+    .scroll { flex: 1; overflow-y: auto; }
+    section { padding: 12px 14px 14px; border-bottom: 1px solid var(--hairline); }
+    section:last-child { border-bottom: 0; }
+    .head {
       display: flex;
-      gap: 4px;
-      padding: 6px 12px 0;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .tab {
-      background: transparent;
-      border: none;
-      border-bottom: 2px solid transparent;
-      border-radius: 0;
-      padding: 6px 10px 8px;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 8px;
       color: var(--muted);
+      font-size: 11.5px;
       font-weight: 600;
     }
-    .tab:hover { background: transparent; color: var(--fg); }
-    .tab.active { color: var(--fg); border-bottom-color: var(--accent); background: transparent; }
+    .head .count { color: var(--faint); font-weight: 500; }
+    .none { color: var(--faint); font-size: 11.5px; padding: 2px 0; }
 
-    .body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .banner-err {
-      background: rgba(200, 50, 50, 0.12);
-      border: 1px solid rgba(200, 50, 50, 0.35);
-      color: #fecaca;
-      border-radius: 8px;
-      padding: 9px 11px;
-      line-height: 1.45;
-      font-size: 11px;
-    }
-    .section-label {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-    .outputs {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
-      gap: 8px;
-    }
-    .output-btn {
-      display: flex;
+    /* Outputs strip */
+    .outputs { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 6px; }
+    .out { position: relative; height: 50px; }
+    .out-main {
+      position: absolute;
+      inset: 0;
       flex-direction: column;
       align-items: flex-start;
+      justify-content: center;
       gap: 3px;
-      padding: 10px;
-      border-radius: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      padding: 0 10px;
       text-align: left;
     }
-    .output-btn .lbl { font-size: 11px; font-weight: 600; }
-    .output-btn .sub { font-size: 10px; color: var(--muted); }
-    .output-btn.live {
-      background: rgba(200, 50, 50, 0.16);
-      border-color: var(--accent);
+    .out-top { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; max-width: 100%; }
+    .out-top span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .out-sub { color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .out-main .ind { width: 6px; height: 6px; border-radius: 1px; background: var(--faint); flex-shrink: 0; }
+    .out.on .out-main { border-color: rgba(200, 50, 50, 0.55); }
+    .out.on .ind { background: var(--accent); }
+    .out.on .out-sub { color: var(--fg); }
+    .out.on.stream .out-main { border-color: var(--accent); background: var(--accent-tint); }
+    .out.paused .ind { background: var(--muted); }
+    .out.paused .out-sub { color: var(--muted); }
+    .out.buffer .out-main { border-color: rgba(52, 211, 153, 0.4); }
+    .out.buffer .ind { background: var(--live); }
+    .out.buffer .out-sub { color: var(--fg); font-weight: 600; }
+    .out.has-aux .out-top { padding-right: 22px; }
+    .out.on.arm .out-main { border-color: var(--accent); background: var(--accent); color: #fff; }
+    .out.arm .ind { background: #fff; }
+    .out.arm .out-sub { color: #fff; }
+    .out-aux {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      z-index: 1;
     }
-    .output-btn.live .sub { color: #fca5a5; }
-    .output-btn.ok {
-      background: rgba(34, 197, 94, 0.12);
-      border-color: rgba(34, 197, 94, 0.45);
+    .out-aux:hover:not(:disabled) { color: var(--fg); background: var(--hover); border-color: var(--border); }
+    .out-aux svg.i { width: 12px; height: 12px; }
+    @media (max-width: 360px) {
+      .out-main { padding: 0 8px; }
+      .out-main .out-top { gap: 5px; }
+      .out.has-aux .out-top { padding-right: 14px; }
+      .out-aux { top: 4px; right: 3px; width: 20px; height: 20px; }
     }
 
-    .scene-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-      gap: 7px;
-    }
-    .scene-btn {
-      padding: 10px 10px;
-      border-radius: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+    /* Scenes */
+    .scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .scene {
+      justify-content: flex-start;
+      height: 36px;
+      padding: 0 10px 0 12px;
+      border-color: var(--hairline);
       text-align: left;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
       font-weight: 500;
+      color: #d6d5d0;
     }
-    .scene-btn.current {
-      background: var(--accent);
-      border-color: var(--accent);
+    .scene span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .scene.current {
+      background: var(--accent-tint);
+      border-color: #3a2020;
+      box-shadow: inset 2px 0 0 var(--accent);
       color: #fff;
       font-weight: 600;
+      cursor: default;
     }
+    .scene.current:hover { background: var(--accent-tint); }
 
-    .mixer-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    /* Mixer */
     .mixer-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      gap: 10px;
+      height: 38px;
+      border-top: 1px solid var(--hairline);
     }
-    .mixer-name {
-      font-weight: 500;
+    .mixer-row:first-child { border-top: 0; }
+    .mixer-row .kind { color: var(--faint); display: flex; }
+    .mixer-row .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mixer-row.muted .name { color: var(--muted); }
+    .mute {
+      width: 76px;
+      height: 26px;
+      padding: 0 8px;
+      justify-content: flex-start;
+      font-size: 11.5px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .mute.live svg.i { color: var(--live); }
+    .mute.off { color: #f0a3a3; border-color: rgba(200, 50, 50, 0.5); background: var(--accent-tint); }
+    .mute.off:hover:not(:disabled) { background: #261818; }
+
+    /* Feedback line */
+    .note {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-top: 1px solid var(--hairline);
+      font-size: 11.5px;
+      color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .mute-pill {
-      padding: 4px 9px;
-      font-size: 10px;
-      font-weight: 600;
-      border-radius: 999px;
-      flex-shrink: 0;
-    }
-    .mute-pill.muted {
-      background: rgba(200, 50, 50, 0.18);
-      border-color: var(--accent);
-      color: #fca5a5;
-    }
-    .mute-pill.unmuted {
-      background: rgba(34, 197, 94, 0.12);
-      border-color: rgba(34, 197, 94, 0.4);
-      color: #86efac;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field.full { grid-column: 1 / -1; }
-    .field label { font-size: 10px; color: var(--muted); font-weight: 500; }
-    input, select {
-      background: var(--bg);
-      color: var(--fg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 11px;
-      outline: none;
-    }
-    input:focus, select:focus { border-color: #525252; }
-    .rule-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-    .rule-info { min-width: 0; }
-    .rule-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rule-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
-    .empty {
-      padding: 18px 12px;
-      text-align: center;
-      color: var(--muted);
-      border: 1px dashed var(--border);
-      border-radius: 8px;
-      line-height: 1.5;
-    }
+    .note.err { color: #f0a3a3; }
+    .note[hidden] { display: none; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="topbar">
-      <div class="status-wrap">
-        <span id="dot" class="dot"></span>
-        <span id="statusText" class="status-text">OBS Studio — Disconnected</span>
-      </div>
-      <div class="btn-row">
-        <button id="refreshBtn" title="Refresh OBS state">↻</button>
-        <button id="connBtn" class="primary">Connect</button>
-      </div>
-    </div>
-
-    <div class="tabs">
-      <button class="tab active" data-tab="controls">Controls</button>
-      <button class="tab" data-tab="rewards">Channel Points</button>
-    </div>
-
-    <div id="content" class="body"></div>
-  </div>
+  <div id="app"></div>
+  <div id="note" class="note" hidden></div>
 
   <script>
     const api = window.stagehandPlugin
-    let activeTab = 'controls'
-    let obs = null
-    let twitchRewards = []
-    let toastMsg = null
 
-    function esc(str) {
-      return String(str ?? '')
+    const ICONS = {
+      refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+      sliders: '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
+      plug: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+      lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+      pause: '<path d="M9 5v14"/><path d="M15 5v14"/>',
+      play: '<path d="M7 5v14l11-7z"/>',
+      stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+      mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+      micOff: '<path d="M2 2l20 20"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/>',
+      speaker: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
+      speakerOff: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/>'
+    }
+    function icon(name) {
+      return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'
+    }
+
+    function esc(v) {
+      return String(v ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
     }
 
-    function flash(msg) {
-      toastMsg = msg
-      render()
-      setTimeout(() => {
-        if (toastMsg === msg) {
-          toastMsg = null
-          render()
-        }
-      }, 2800)
+    // ipc.invoke resolves { ok, data?, error? }; unwrap it and throw on failure.
+    function unwrap(res) {
+      if (res && typeof res === 'object' && 'ok' in res) {
+        if (res.ok) return res.data
+        throw new Error(res.error || 'Request failed')
+      }
+      return res
+    }
+    async function call(channel, payload) {
+      return unwrap(await api.ipc.invoke(channel, payload))
     }
 
-    function renderHeader() {
-      const dot = document.getElementById('dot')
-      const statusText = document.getElementById('statusText')
-      const connBtn = document.getElementById('connBtn')
-      const refreshBtn = document.getElementById('refreshBtn')
+    let obs = null
+    let armed = null // 'stream' | 'record' while awaiting a confirm click
+    let armTimer = null
+    let noteTimer = null
+    const pending = new Set()
+    const cache = {}
 
-      const st = obs?.status || 'disconnected'
-      dot.className = 'dot ' + st
-      const labelMap = {
-        connected: 'OBS Connected',
-        connecting: 'Connecting to OBS…',
-        auth_failed: 'OBS Auth Failed',
-        disconnected: 'OBS Disconnected'
-      }
-      statusText.textContent = labelMap[st] || 'OBS Disconnected'
-      connBtn.textContent = st === 'connected' || st === 'connecting' ? 'Disconnect' : 'Connect'
-      connBtn.className = st === 'connected' ? '' : 'primary'
-      refreshBtn.disabled = st !== 'connected'
+    function note(msg, isErr) {
+      const el = document.getElementById('note')
+      el.textContent = msg
+      el.className = 'note' + (isErr ? ' err' : '')
+      el.hidden = false
+      clearTimeout(noteTimer)
+      noteTimer = setTimeout(() => { el.hidden = true }, isErr ? 4500 : 2200)
     }
 
-    function renderControls() {
-      const st = obs?.status || 'disconnected'
-      const parts = []
-      if (obs?.lastError && st !== 'connected') {
-        parts.push(`<div class="banner-err">${esc(obs.lastError)}<br/><span style="opacity:.8">Enable in OBS → Tools → WebSocket Server Settings (port 4455), then click the gear icon above to enter your password.</span></div>`)
-      }
-      if (toastMsg) {
-        parts.push(`<div class="card" style="padding:7px 10px;border-color:#3a3a37;font-size:11px">${esc(toastMsg)}</div>`)
-      }
-      if (st !== 'connected') {
-        parts.push(`<div class="empty">Not connected to OBS Studio (${esc(obs?.wsUrl || 'ws://127.0.0.1:4455')}).<br/>Launch OBS 28+ with WebSocket Server enabled and press <strong>Connect</strong>.</div>`)
-        return parts.join('')
-      }
+    function shortTc(tc) {
+      if (!tc) return ''
+      return String(tc).replace(/\.\d+$/, '')
+    }
 
-      // Outputs
-      parts.push(`
-        <div>
-          <div class="section-label">Outputs</div>
-          <div class="outputs">
-            <button class="output-btn ${obs.streaming ? 'live' : ''}" data-act="toggle-stream">
-              <span class="lbl">${obs.streaming ? '● Stop Stream' : 'Start Stream'}</span>
-              <span class="sub">${obs.streaming ? (obs.streamTimecode || 'LIVE') : 'Offline'}</span>
-            </button>
-            <button class="output-btn ${obs.recording ? 'live' : ''}" data-act="toggle-record">
-              <span class="lbl">${obs.recording ? (obs.recordingPaused ? '❚❚ Recording (Paused)' : '● Stop Record') : 'Start Record'}</span>
-              <span class="sub">${obs.recording ? (obs.recordTimecode || 'Recording') : 'Idle'}</span>
-            </button>
-            ${obs.replaySupported ? `
-              <button class="output-btn ${obs.replayActive ? 'ok' : ''}" data-act="${obs.replayActive ? 'save-replay' : 'toggle-replay'}">
-                <span class="lbl">${obs.replayActive ? '★ Save Replay' : 'Start Replay Buf'}</span>
-                <span class="sub">${obs.replayActive ? 'Buffer active' : 'Stopped'}</span>
-              </button>
-            ` : ''}
+    function isMicKind(kind) {
+      return /input_capture|wasapi_input|coreaudio_input|pulse_input|alsa_input|jack_input/.test(String(kind || ''))
+    }
+
+    function setRegion(el, key, html) {
+      if (cache[key] === html) return
+      cache[key] = html
+      el.innerHTML = html
+    }
+
+    function renderIdle(root) {
+      const st = obs ? obs.status : 'loading'
+      if (st === 'loading') {
+        setRegion(root, 'root', '')
+        return
+      }
+      const authFailed = st === 'auth_failed'
+      const connecting = st === 'connecting'
+      const line = authFailed
+        ? 'OBS password rejected'
+        : connecting
+          ? 'Connecting to OBS…'
+          : 'OBS Studio disconnected'
+      const sub = authFailed
+        ? 'Update the password in Plugin Settings.'
+        : (obs.lastError && !connecting ? obs.lastError : (obs.wsUrl || 'ws://127.0.0.1:4455'))
+      setRegion(root, 'root', `
+        <div class="idle">
+          <div class="glyph">${icon(authFailed ? 'lock' : 'plug')}</div>
+          <div class="line">${esc(line)}</div>
+          <div class="sub">${esc(sub)}</div>
+          <div class="actions">
+            <button class="btn primary" data-act="connect" ${connecting ? 'disabled' : ''}>${connecting ? 'Connecting…' : 'Connect'}</button>
+            <button class="btn ghost" data-act="setup">Setup…</button>
           </div>
         </div>
       `)
-
-      // Scenes
-      const sceneButtons = (obs.scenes || []).length
-        ? obs.scenes.map((name) => `
-            <button class="scene-btn ${name === obs.currentScene ? 'current' : ''}" data-scene="${esc(name)}">${esc(name)}</button>
-          `).join('')
-        : '<div class="empty">No scenes found in OBS.</div>'
-      parts.push(`
-        <div>
-          <div class="section-label">Scenes (${(obs.scenes || []).length})</div>
-          <div class="scene-grid">${sceneButtons}</div>
-        </div>
-      `)
-
-      // Audio Mixer
-      const mixerRows = (obs.inputs || []).length
-        ? obs.inputs.map((inp) => `
-            <div class="mixer-row">
-              <span class="mixer-name">${esc(inp.name)}</span>
-              <button class="mute-pill ${inp.muted ? 'muted' : 'unmuted'}" data-mute="${esc(inp.name)}">
-                ${inp.muted ? 'Muted' : 'Live'}
-              </button>
-            </div>
-          `).join('')
-        : '<div class="empty">No audio inputs detected.</div>'
-      parts.push(`
-        <div>
-          <div class="section-label">Audio Mixer</div>
-          <div class="mixer-list">${mixerRows}</div>
-        </div>
-      `)
-
-      return parts.join('')
     }
 
-    function renderRewards() {
-      const rules = obs?.rules || []
-      const rewardOpts = twitchRewards.length
-        ? `<datalist id="twRewards">${twitchRewards.map((r) => `<option value="${esc(r.title)}"></option>`).join('')}</datalist>`
-        : ''
-      const sceneOpts = (obs?.scenes || []).map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('')
-      const inputOpts = (obs?.inputs || []).map((i) => `<option value="${esc(i.name)}">${esc(i.name)}</option>`).join('')
+    function outputsHtml() {
+      const cells = []
+      const streamArm = armed === 'stream'
+      cells.push(`
+        <div class="out stream ${obs.streaming ? 'on' : ''} ${streamArm ? 'arm' : ''}">
+          <button class="out-main" data-act="stream" title="${obs.streaming ? 'Stop streaming' : 'Start streaming'}">
+            <span class="out-top"><i class="ind"></i><span>Stream</span></span>
+            <span class="out-sub">${streamArm ? 'Click to stop' : obs.streaming ? esc(shortTc(obs.streamTimecode) || 'Live') : 'Offline'}</span>
+          </button>
+        </div>`)
 
-      const rulesHtml = rules.length
-        ? rules.map((r) => {
-            const desc =
-              r.action === 'switch_scene'
-                ? `Switch to "${r.sceneName}"${r.revertAfterSec ? ` (revert after ${r.revertAfterSec}s)` : ''}`
-                : r.action === 'save_replay'
-                  ? 'Save Replay Buffer'
-                  : r.action === 'mute_input'
-                    ? `Mute "${r.inputName}"${r.revertAfterSec ? ` (unmute after ${r.revertAfterSec}s)` : ''}`
-                    : `Toggle mute "${r.inputName}"`
+      const recArm = armed === 'record'
+      const recCls = obs.recording ? (obs.recordingPaused ? 'on paused' : 'on') : ''
+      const recSub = recArm
+        ? 'Click to stop'
+        : obs.recording
+          ? [esc(shortTc(obs.recordTimecode)), obs.recordingPaused ? 'Paused' : ''].filter(Boolean).join(' · ') || 'Recording'
+          : 'Idle'
+      cells.push(`
+        <div class="out record ${recCls} ${recArm ? 'arm' : ''} ${obs.recording && !recArm ? 'has-aux' : ''}">
+          <button class="out-main" data-act="record" title="${obs.recording ? 'Stop recording' : 'Start recording'}">
+            <span class="out-top"><i class="ind"></i><span>Record</span></span>
+            <span class="out-sub">${recSub}</span>
+          </button>
+          ${obs.recording && !recArm ? `<button class="out-aux" data-act="record-pause" title="${obs.recordingPaused ? 'Resume recording' : 'Pause recording'}" aria-label="${obs.recordingPaused ? 'Resume recording' : 'Pause recording'}">${icon(obs.recordingPaused ? 'play' : 'pause')}</button>` : ''}
+        </div>`)
+
+      if (obs.replaySupported) {
+        cells.push(`
+          <div class="out replay ${obs.replayActive ? 'buffer has-aux' : ''}">
+            <button class="out-main" data-act="${obs.replayActive ? 'save-replay' : 'toggle-replay'}" title="${obs.replayActive ? 'Save replay' : 'Start replay buffer'}">
+              <span class="out-top"><i class="ind"></i><span>Replay</span></span>
+              <span class="out-sub">${obs.replayActive ? 'Save Replay' : 'Start Replay'}</span>
+            </button>
+            ${obs.replayActive ? `<button class="out-aux" data-act="toggle-replay" title="Stop replay buffer" aria-label="Stop replay buffer">${icon('stop')}</button>` : ''}
+          </div>`)
+      }
+      return `<div class="outputs" style="--cols:${cells.length}">${cells.join('')}</div>`
+    }
+
+    function scenesHtml() {
+      const scenes = obs.scenes || []
+      const tiles = scenes.length
+        ? '<div class="scenes">' + scenes.map((name) => {
+            const cur = name === obs.currentScene
+            return `<button class="scene ${cur ? 'current' : ''}" data-scene="${esc(name)}" title="${esc(name)}" ${cur ? 'aria-current="true"' : ''}><span>${esc(name)}</span></button>`
+          }).join('') + '</div>'
+        : '<div class="none">No scenes</div>'
+      return `<div class="head">Scenes <span class="count">${scenes.length}</span></div>${tiles}`
+    }
+
+    function mixerHtml() {
+      const inputs = obs.inputs || []
+      const rows = inputs.length
+        ? inputs.map((inp) => {
+            const mic = isMicKind(inp.kind)
+            const ico = inp.muted ? (mic ? 'micOff' : 'speakerOff') : (mic ? 'mic' : 'speaker')
             return `
-              <div class="rule-row">
-                <div class="rule-info">
-                  <div class="rule-title">${esc(r.rewardTitle)}</div>
-                  <div class="rule-meta">${esc(desc)}</div>
-                </div>
-                <div class="btn-row">
-                  <button data-test-rule="${esc(r.id)}">Test</button>
-                  <button class="danger" data-del-rule="${esc(r.id)}">Delete</button>
-                </div>
-              </div>
-            `
+              <div class="mixer-row ${inp.muted ? 'muted' : ''}">
+                <span class="name" title="${esc(inp.name)}">${esc(inp.name)}</span>
+                <button class="mute ${inp.muted ? 'off' : 'live'}" data-mute="${esc(inp.name)}" aria-pressed="${inp.muted ? 'true' : 'false'}" title="${inp.muted ? 'Unmute' : 'Mute'} ${esc(inp.name)}">
+                  ${icon(ico)}<span>${inp.muted ? 'Muted' : 'Live'}</span>
+                </button>
+              </div>`
           }).join('')
-        : '<div class="empty">No Channel Point rules yet. Add one below so viewers can switch scenes, trigger replays, or mute your mic!</div>'
-
-      return `
-        ${rewardOpts}
-        ${toastMsg ? `<div class="card" style="padding:7px 10px;border-color:#3a3a37;font-size:11px">${esc(toastMsg)}</div>` : ''}
-        <div>
-          <div class="section-label">Active Rules (${rules.length})</div>
-          <div class="mixer-list">${rulesHtml}</div>
-        </div>
-        <div class="card">
-          <div class="section-label" style="margin:0">Add Channel Point Rule</div>
-          <div class="form-grid">
-            <div class="field full">
-              <label>Twitch Reward Title</label>
-              <input id="rTitle" list="twRewards" placeholder="e.g. Zoom Cam, Clip That, Mute Mic" />
-            </div>
-            <div class="field">
-              <label>OBS Action</label>
-              <select id="rAction">
-                <option value="switch_scene">Switch Scene</option>
-                <option value="save_replay">Save Replay Buffer</option>
-                <option value="mute_input">Mute Audio Source</option>
-                <option value="toggle_mute">Toggle Audio Mute</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Auto-Revert (sec, 0 = off)</label>
-              <input id="rRevert" type="number" min="0" value="15" />
-            </div>
-            <div class="field full" id="rTargetWrap">
-              <label>Target Scene / Audio Input</label>
-              <select id="rTarget">${sceneOpts || '<option value="">Connect to OBS first…</option>'}</select>
-            </div>
-          </div>
-          <div class="btn-row" style="justify-content:flex-end">
-            <button id="loadRewardsBtn">Load Twitch Rewards</button>
-            <button id="addRuleBtn" class="primary">Add Rule</button>
-          </div>
-        </div>
-      `
+        : '<div class="none">No audio sources</div>'
+      return `<div class="head">Audio <span class="count">${inputs.length}</span></div><div>${rows}</div>`
     }
 
-    function wireDynamicHandlers() {
-      const content = document.getElementById('content')
-      content.querySelectorAll('[data-scene]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          api.ipc.invoke('obs:set-scene', btn.getAttribute('data-scene')).catch((e) => flash(e.message))
-        })
-      })
-      content.querySelectorAll('[data-act]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const act = btn.getAttribute('data-act')
-          api.ipc.invoke('obs:' + act).then(() => {
-            if (act === 'save-replay') flash('Replay buffer saved!')
-          }).catch((e) => flash(e.message))
-        })
-      })
-      content.querySelectorAll('[data-mute]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          api.ipc.invoke('obs:toggle-mute', btn.getAttribute('data-mute')).catch((e) => flash(e.message))
-        })
-      })
-      content.querySelectorAll('[data-del-rule]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const id = btn.getAttribute('data-del-rule')
-          const next = (obs?.rules || []).filter((r) => r.id !== id)
-          await api.ipc.invoke('obs:save-rules', next)
-        })
-      })
-      content.querySelectorAll('[data-test-rule]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const id = btn.getAttribute('data-test-rule')
-          const rule = (obs?.rules || []).find((r) => r.id === id)
-          if (!rule) return
-          try {
-            await api.ipc.invoke('obs:test-rule', rule)
-            flash(`Triggered "${rule.rewardTitle}"`)
-          } catch (e) {
-            flash(e.message)
-          }
-        })
-      })
-
-      const actionSel = document.getElementById('rAction')
-      const targetSel = document.getElementById('rTarget')
-      const targetWrap = document.getElementById('rTargetWrap')
-      if (actionSel && targetSel && targetWrap) {
-        const updateTargetOptions = () => {
-          const act = actionSel.value
-          if (act === 'save_replay') {
-            targetWrap.style.display = 'none'
-          } else if (act === 'switch_scene') {
-            targetWrap.style.display = 'flex'
-            targetSel.innerHTML = (obs?.scenes || []).length
-              ? obs.scenes.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('')
-              : '<option value="">Connect to OBS to list scenes</option>'
-          } else {
-            targetWrap.style.display = 'flex'
-            targetSel.innerHTML = (obs?.inputs || []).length
-              ? obs.inputs.map((i) => `<option value="${esc(i.name)}">${esc(i.name)}</option>`).join('')
-              : '<option value="">Connect to OBS to list audio inputs</option>'
-          }
-        }
-        actionSel.addEventListener('change', updateTargetOptions)
-        updateTargetOptions()
+    function renderLive(root) {
+      if (cache.layout !== 'live') {
+        cache.layout = 'live'
+        cache.root = null
+        cache.outputs = cache.scenes = cache.mixer = null
+        root.innerHTML = `
+          <div class="util">
+            <span class="dot"></span>
+            <span class="label">OBS connected</span>
+            <span class="tools">
+              <button class="icon-btn" data-act="refresh" title="Refresh" aria-label="Refresh">${icon('refresh')}</button>
+              <button class="icon-btn" data-act="setup" title="Setup" aria-label="Setup">${icon('sliders')}</button>
+            </span>
+          </div>
+          <div class="scroll">
+            <section id="rOutputs"></section>
+            <section id="rScenes"></section>
+            <section id="rMixer"></section>
+          </div>`
       }
-
-      const loadRewardsBtn = document.getElementById('loadRewardsBtn')
-      if (loadRewardsBtn) {
-        loadRewardsBtn.addEventListener('click', async () => {
-          const res = await api.ipc.invoke('obs:get-twitch-rewards')
-          if (res?.ok && Array.isArray(res.rewards)) {
-            twitchRewards = res.rewards
-            flash(`Loaded ${res.rewards.length} Twitch rewards`)
-          } else {
-            flash(res?.error || 'Could not load Twitch rewards')
-          }
-        })
-      }
-
-      const addRuleBtn = document.getElementById('addRuleBtn')
-      if (addRuleBtn) {
-        addRuleBtn.addEventListener('click', async () => {
-          const rewardTitle = document.getElementById('rTitle')?.value?.trim()
-          const action = document.getElementById('rAction')?.value
-          const revertAfterSec = Math.max(0, Number(document.getElementById('rRevert')?.value) || 0)
-          const target = document.getElementById('rTarget')?.value
-          if (!rewardTitle) return flash('Enter a Twitch reward title')
-          if (action !== 'save_replay' && !target) return flash('Select a target scene or audio input')
-          const rule = {
-            id: 'r_' + Date.now(),
-            enabled: true,
-            rewardTitle,
-            action,
-            revertAfterSec,
-            ...(action === 'switch_scene' ? { sceneName: target } : {}),
-            ...(action === 'mute_input' || action === 'toggle_mute' ? { inputName: target } : {})
-          }
-          await api.ipc.invoke('obs:save-rules', [...(obs?.rules || []), rule])
-          flash(`Saved rule for "${rewardTitle}"`)
-        })
-      }
+      setRegion(document.getElementById('rOutputs'), 'outputs', outputsHtml())
+      setRegion(document.getElementById('rScenes'), 'scenes', scenesHtml())
+      setRegion(document.getElementById('rMixer'), 'mixer', mixerHtml())
     }
 
     function render() {
-      renderHeader()
-      document.querySelectorAll('.tab').forEach((t) => {
-        t.classList.toggle('active', t.getAttribute('data-tab') === activeTab)
-      })
-      const content = document.getElementById('content')
-      content.innerHTML = activeTab === 'controls' ? renderControls() : renderRewards()
-      wireDynamicHandlers()
+      const root = document.getElementById('app')
+      if (obs && obs.status === 'connected') {
+        renderLive(root)
+      } else {
+        if (cache.layout !== 'idle') {
+          cache.layout = 'idle'
+          cache.root = null
+        }
+        renderIdle(root)
+      }
     }
 
-    document.querySelectorAll('.tab').forEach((t) => {
-      t.addEventListener('click', () => {
-        activeTab = t.getAttribute('data-tab')
-        render()
-      })
+    function disarm() {
+      armed = null
+      clearTimeout(armTimer)
+      render()
+    }
+    function arm(which) {
+      armed = which
+      clearTimeout(armTimer)
+      armTimer = setTimeout(disarm, 3000)
+      render()
+    }
+
+    async function run(key, fn, okMsg) {
+      if (pending.has(key)) return
+      pending.add(key)
+      try {
+        await fn()
+        if (okMsg) note(okMsg)
+      } catch (e) {
+        note(e && e.message ? e.message : String(e), true)
+      } finally {
+        pending.delete(key)
+      }
+    }
+
+    async function onAction(act) {
+      switch (act) {
+        case 'connect':
+          return run('connect', () => call('obs:connect'))
+        case 'setup':
+          return run('setup', async () => {
+            const res = await api.openSetup()
+            if (res && res.ok === false) throw new Error(res.error || 'Could not open Setup')
+          })
+        case 'refresh':
+          return run('refresh', () => call('obs:refresh'))
+        case 'stream':
+          if (obs.streaming && armed !== 'stream') return arm('stream')
+          disarm()
+          return run('stream', () => call('obs:toggle-stream'))
+        case 'record':
+          if (obs.recording && armed !== 'record') return arm('record')
+          disarm()
+          return run('record', () => call('obs:toggle-record'))
+        case 'record-pause':
+          return run('record-pause', () => call('obs:toggle-record-pause'))
+        case 'toggle-replay':
+          return run('toggle-replay', () => call('obs:toggle-replay'))
+        case 'save-replay':
+          return run('save-replay', () => call('obs:save-replay'), 'Replay saved')
+      }
+    }
+
+    document.getElementById('app').addEventListener('click', (ev) => {
+      const el = ev.target.closest('button')
+      if (!el || el.disabled) return
+      if (el.dataset.act) return onAction(el.dataset.act)
+      if (el.dataset.scene != null) {
+        const name = el.dataset.scene
+        if (obs && name === obs.currentScene) return
+        return run('scene', () => call('obs:set-scene', name))
+      }
+      if (el.dataset.mute != null) {
+        const name = el.dataset.mute
+        return run('mute:' + name, () => call('obs:toggle-mute', name))
+      }
     })
-    document.getElementById('connBtn').addEventListener('click', () => {
-      const st = obs?.status || 'disconnected'
-      const ch = st === 'connected' || st === 'connecting' ? 'obs:disconnect' : 'obs:connect'
-      api.ipc.invoke(ch).catch((e) => flash(e.message))
-    })
-    document.getElementById('refreshBtn').addEventListener('click', () => {
-      api.ipc.invoke('obs:refresh').catch((e) => flash(e.message))
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && armed) disarm()
     })
 
     api.ipc.on('obs:state', (next) => {
+      if (!next || typeof next !== 'object') return
       obs = next
-      render()
+      if (armed === 'stream' && !obs.streaming) disarm()
+      else if (armed === 'record' && !obs.recording) disarm()
+      else render()
     })
 
-    api.ipc.invoke('obs:get-state').then((initial) => {
-      obs = initial
-      render()
-    })
-    api.ipc.invoke('obs:get-twitch-rewards').then((res) => {
-      if (res?.ok && Array.isArray(res.rewards)) {
-        twitchRewards = res.rewards
-      }
-    }).catch(() => {})
+    call('obs:get-state')
+      .then((initial) => {
+        if (initial && typeof initial === 'object' && !obs) {
+          obs = initial
+          render()
+        }
+      })
+      .catch((e) => {
+        if (!obs) {
+          obs = { status: 'disconnected', lastError: e && e.message ? e.message : String(e) }
+          render()
+        }
+      })
   </script>
 </body>
 </html>

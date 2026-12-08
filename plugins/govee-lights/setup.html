@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Govee Lights Setup</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #0c0c0b;
+      --surface: #151514;
+      --hover: #1e1e1d;
+      --hairline: #1f1f1e;
+      --border: #2a2a28;
+      --border-hi: #3a3a37;
+      --fg: #f5f4f0;
+      --muted: #8c8b85;
+      --faint: #5c5b56;
+      --accent: #c83232;
+      --accent-hi: #d63c3c;
+      --danger-fg: #e07a72;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    [hidden] { display: none !important; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 1.5px solid var(--fg);
+      outline-offset: 1px;
+    }
+    svg.i {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      user-select: none;
+      transition: background 90ms, border-color 90ms, color 90ms;
+    }
+    .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--border-hi); }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn-ghost:hover:not(:disabled) { background: var(--hover); border-color: transparent; color: var(--fg); }
+    .btn-sm { height: 24px; padding: 0 7px; font-size: 11.5px; }
+    .icon-btn {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+    .icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+    .icon-btn.danger:hover:not(:disabled) { color: var(--danger-fg); }
+    .icon-btn.confirm { width: auto; padding: 0 7px; color: var(--danger-fg); border-color: rgba(200, 50, 50, 0.45); font-size: 11.5px; font-weight: 600; }
+
+    input[type='text'], input[type='number'], select {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      font-size: 12px;
+      outline: none;
+      min-width: 0;
+    }
+    input[type='text']:focus, input[type='number']:focus, select:focus { border-color: var(--border-hi); }
+    select { cursor: pointer; }
+    select option { background: var(--surface); }
+    input.invalid { border-color: var(--accent) !important; }
+    input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
+
+    .picker {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .picker::-webkit-color-swatch-wrapper { padding: 3px; }
+    .picker::-webkit-color-swatch { border: none; border-radius: 3px; }
+    .hex { width: 84px; text-transform: uppercase; letter-spacing: 0.02em; }
+
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      min-width: 0;
+      height: 20px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+      --p: 100%;
+    }
+    input[type='range']::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(to right, var(--fg) 0 var(--p), var(--border) var(--p) 100%);
+    }
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 16px;
+      margin-top: -6px;
+      border-radius: 3px;
+      background: var(--fg);
+      border: 2px solid var(--canvas);
+    }
+    input[type='range']:focus-visible { outline: none; }
+    input[type='range']:focus-visible::-webkit-slider-thumb { outline: 1.5px solid var(--fg); outline-offset: 1px; }
+    .readout { width: 38px; text-align: right; font-weight: 600; font-size: 12px; }
+
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .seg button {
+      height: 26px;
+      padding: 0 10px;
+      border: none;
+      border-left: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .seg button:first-child { border-left: none; }
+    .seg button:hover { color: var(--fg); background: var(--surface); }
+    .seg button.on { background: var(--hover); color: var(--fg); }
+    .seg button:focus-visible { outline-offset: -2px; }
+
+    .check {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      border-radius: 3px;
+      border: 1px solid var(--border-hi);
+      background: var(--canvas);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-content: center;
+    }
+    .check::after {
+      content: '';
+      width: 8px;
+      height: 4px;
+      border-left: 1.6px solid #fff;
+      border-bottom: 1.6px solid #fff;
+      transform: translateY(-1px) rotate(-45deg);
+      opacity: 0;
+    }
+    .check:checked { background: var(--accent); border-color: var(--accent); }
+    .check:checked::after { opacity: 1; }
+
+    .switch {
+      position: relative;
+      width: 26px;
+      height: 14px;
+      padding: 0;
+      border-radius: 3px;
+      border: 1px solid var(--border-hi);
+      background: var(--canvas);
+      flex-shrink: 0;
+      transition: background 100ms, border-color 100ms;
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--muted);
+      transition: transform 100ms, background 100ms;
+    }
+    .switch[aria-checked='true'] { background: var(--accent); border-color: var(--accent); }
+    .switch[aria-checked='true']::after { transform: translateX(12px); background: #fff; }
+
+    /* Layout */
+    .app { height: 100%; display: flex; flex-direction: column; }
+    .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 40% 60%; }
+    .col { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .col + .col { border-left: 1px solid var(--hairline); }
+    .scroll { flex: 1; min-height: 0; overflow-y: auto; }
+    .scroll::-webkit-scrollbar { width: 8px; }
+    .scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; border: 2px solid var(--canvas); }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 12px 0 16px;
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+    .sec-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+    .sec-head .count { color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .sec-head .grow { flex: 1; }
+
+    .note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--hairline);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .note svg.i { color: var(--danger-fg); }
+    .note.ok svg.i { color: var(--muted); }
+
+    /* Devices */
+    .device {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--hairline);
+      cursor: pointer;
+    }
+    .device:hover { background: var(--surface); }
+    .device .meta { flex: 1; min-width: 0; }
+    .device .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .device .sub {
+      color: var(--faint);
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    }
+    .blank { padding: 18px 16px; color: var(--muted); font-size: 12px; }
+    .blank strong { color: var(--fg); font-weight: 500; }
+
+    .defaults { padding: 14px 16px 16px; border-top: 1px solid var(--hairline); flex-shrink: 0; }
+    .defaults h3, .form h3 { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .frow { display: flex; align-items: center; gap: 8px; }
+    .frow + .frow { margin-top: 10px; }
+    .flabel { width: 74px; flex-shrink: 0; color: var(--muted); font-size: 12px; }
+
+    /* Rules */
+    .rule {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px 8px 16px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .rule:hover { background: var(--surface); }
+    .rule.editing { background: var(--surface); box-shadow: inset 2px 0 0 var(--accent); }
+    .rule.off .meta, .rule.off .glyph { opacity: 0.45; }
+    .glyph {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .glyph svg.i { width: 12px; height: 12px; }
+    .glyph.random { background: conic-gradient(#ef4444, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444); }
+    .rule .meta { flex: 1; min-width: 0; cursor: pointer; }
+    .rule .title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rule .sum { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rule .acts { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+    .form {
+      flex-shrink: 0;
+      border-top: 1px solid var(--hairline);
+      padding: 14px 16px 14px;
+    }
+    .form-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .form-head h3 { margin: 0; color: var(--fg); font-size: 12.5px; }
+    .form-head .editing-name { color: var(--muted); font-weight: 400; }
+    .param-hint { color: var(--muted); font-size: 12px; }
+    .mini-sw { display: flex; gap: 4px; margin-left: 4px; }
+    .mini-sw button {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .mini-sw button:hover { border-color: rgba(255, 255, 255, 0.45); }
+    .mini-sw button.on { box-shadow: 0 0 0 1.5px var(--canvas), 0 0 0 3px var(--fg); }
+    .form-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 14px; }
+    .sec-unit { color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 880px) {
+      .cols { grid-template-columns: 38% 62%; }
+      .flabel { width: 56px; }
+      .seg button { padding: 0 6px; }
+      .sec-head { padding: 0 8px 0 14px; }
+      .mini-sw button { width: 18px; height: 18px; }
+    }
+
+    .status {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 16px;
+      border-top: 1px solid var(--hairline);
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .status .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .status.err { color: var(--danger-fg); }
+    .status svg.i { width: 13px; height: 13px; }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 7.5A5 5 0 0 0 4.2 4.6L3 6" /><path d="M3 2.8V6h3.2" /><path d="M3 8.5a5 5 0 0 0 8.8 2.9L13 10" /><path d="M13 13.2V10H9.8" /></symbol>
+    <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" /></symbol>
+    <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" /></symbol>
+    <symbol id="i-pencil" viewBox="0 0 16 16"><path d="M10.5 3 13 5.5 6 12.5H3.5V10z" /></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" /></symbol>
+    <symbol id="i-alert" viewBox="0 0 16 16"><path d="M8 2.6 14 13.2H2z" /><path d="M8 6.6v3.1M8 11.4v.1" /></symbol>
+    <symbol id="i-key" viewBox="0 0 16 16"><circle cx="5.5" cy="10.5" r="2.8" /><path d="M7.5 8.5 13 3M11 5l1.5 1.5" /></symbol>
+    <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 2.2v5.3" /><path d="M4.7 4.3a5 5 0 1 0 6.6 0" /></symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6" /><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" /></symbol>
+    <symbol id="i-text" viewBox="0 0 16 16"><path d="M3 4h10M8 4v9" /></symbol>
+  </svg>
+
+  <div class="app">
+    <div class="cols">
+      <!-- Devices & Defaults -->
+      <section class="col">
+        <div class="sec-head">
+          <h2>Devices</h2>
+          <span class="count" id="deviceCount"></span>
+          <span class="grow"></span>
+          <button class="btn" id="refreshDevices"><svg class="i"><use href="#i-refresh" /></svg>Refresh devices</button>
+        </div>
+        <div class="note" id="keyNote" hidden>
+          <svg class="i"><use href="#i-key" /></svg>
+          <span>API key missing. Add it in Plugin Settings.</span>
+        </div>
+        <div class="scroll" id="deviceList"></div>
+        <div class="defaults">
+          <h3>Defaults (auto-revert target)</h3>
+          <div class="frow">
+            <span class="flabel">Color</span>
+            <input type="color" class="picker" id="defColor" value="#ffffff" aria-label="Default color" />
+            <input type="text" class="hex" id="defHex" maxlength="7" spellcheck="false" aria-label="Default hex" />
+          </div>
+          <div class="frow">
+            <span class="flabel">Brightness</span>
+            <input type="range" id="defBri" min="1" max="100" value="100" aria-label="Default brightness" />
+            <span class="readout" id="defBriVal">100%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Channel Point Rules -->
+      <section class="col">
+        <div class="sec-head">
+          <h2>Channel Point rules</h2>
+          <span class="count" id="ruleCount"></span>
+          <span class="grow"></span>
+          <button class="btn btn-ghost" id="newRule"><svg class="i"><use href="#i-plus" /></svg>New rule</button>
+        </div>
+        <div class="scroll" id="ruleList"></div>
+
+        <form class="form" id="ruleForm" autocomplete="off">
+          <div class="form-head">
+            <h3 id="formTitle">New rule</h3>
+          </div>
+          <div class="frow">
+            <span class="flabel">Reward</span>
+            <select id="rewardSelect" style="flex:1" aria-label="Twitch reward"></select>
+            <button type="button" class="btn" id="loadRewards"><svg class="i"><use href="#i-refresh" /></svg>Load Twitch rewards</button>
+          </div>
+          <div class="frow">
+            <span class="flabel">Title</span>
+            <input type="text" id="rewardTitle" style="flex:1" placeholder="Exact reward title" aria-label="Reward title" />
+          </div>
+          <div class="frow">
+            <span class="flabel">Action</span>
+            <div class="seg" id="actionSeg" role="radiogroup" aria-label="Action">
+              <button type="button" data-v="color">Color</button>
+              <button type="button" data-v="viewer-color">Viewer color</button>
+              <button type="button" data-v="random">Random</button>
+              <button type="button" data-v="brightness">Brightness</button>
+              <button type="button" data-v="power">Power</button>
+            </div>
+          </div>
+          <div class="frow" id="pColor">
+            <span class="flabel"></span>
+            <input type="color" class="picker" id="ruleColor" value="#c83232" aria-label="Rule color" />
+            <input type="text" class="hex" id="ruleHex" maxlength="7" spellcheck="false" aria-label="Rule hex" />
+            <div class="mini-sw" id="ruleSwatches"></div>
+          </div>
+          <div class="frow" id="pViewer" hidden>
+            <span class="flabel"></span>
+            <span class="param-hint">Color name or hex from the redemption message</span>
+          </div>
+          <div class="frow" id="pRandom" hidden>
+            <span class="flabel"></span>
+            <span class="param-hint">Picks a different vivid color each time</span>
+          </div>
+          <div class="frow" id="pBrightness" hidden>
+            <span class="flabel"></span>
+            <input type="range" id="ruleBri" min="1" max="100" value="50" aria-label="Rule brightness" />
+            <span class="readout" id="ruleBriVal">50%</span>
+          </div>
+          <div class="frow" id="pPower" hidden>
+            <span class="flabel"></span>
+            <div class="seg" id="powerSeg" role="radiogroup" aria-label="Power">
+              <button type="button" data-v="true">On</button>
+              <button type="button" data-v="false">Off</button>
+            </div>
+          </div>
+          <div class="frow">
+            <span class="flabel">Revert</span>
+            <div class="seg" id="revertSeg" role="radiogroup" aria-label="Auto-revert">
+              <button type="button" data-v="0">Stay</button>
+              <button type="button" data-v="10">10s</button>
+              <button type="button" data-v="30">30s</button>
+              <button type="button" data-v="60">60s</button>
+            </div>
+            <input type="number" id="revertSecs" min="0" max="3600" value="0" style="width:72px" aria-label="Revert seconds" />
+            <span class="sec-unit">sec</span>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" id="cancelEdit" hidden>Cancel</button>
+            <button type="submit" class="btn btn-primary" id="saveRule">Add rule</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="status" id="status">
+      <svg class="i" id="statusIcon" hidden><use href="#i-alert" /></svg>
+      <span class="txt" id="statusText"></span>
+    </div>
+  </div>
+
+  <script>
+    const api = window.stagehandPlugin
+    const PRESETS = ['#c83232', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7', '#ffffff']
+    const $ = (id) => document.getElementById(id)
+
+    let state = { rules: [], devices: [], fallbackDevice: null, hasApiKey: false, steadyState: null }
+    let rewards = []
+    let editingId = null
+    const form = { actionType: 'color', color: '#c83232', brightness: 50, powerOn: false, revertSeconds: 0 }
+    let pendingDelete = null // { id, timer }
+    let defBriDragging = false
+
+    async function call(channel, payload) {
+      const res = await api.ipc.invoke(channel, payload)
+      if (res && typeof res === 'object' && res.ok === false && !('data' in res)) {
+        throw new Error(res.error || 'Request failed')
+      }
+      return res && res.ok ? res.data : res
+    }
+    function normHex(v) {
+      const c = String(v || '').trim().replace(/^#/, '')
+      return /^[0-9a-f]{6}$/i.test(c) ? '#' + c.toLowerCase() : null
+    }
+    function errText(err) {
+      return err && err.message ? err.message : String(err)
+    }
+    function el(tag, cls, text) {
+      const n = document.createElement(tag)
+      if (cls) n.className = cls
+      if (text != null) n.textContent = text
+      return n
+    }
+    function icon(id) {
+      const ns = 'http://www.w3.org/2000/svg'
+      const svg = document.createElementNS(ns, 'svg')
+      svg.setAttribute('class', 'i')
+      const use = document.createElementNS(ns, 'use')
+      use.setAttribute('href', '#' + id)
+      svg.appendChild(use)
+      return svg
+    }
+    function setRangeFill(input, valEl) {
+      const n = Math.max(1, Math.min(100, Math.round(Number(input.value) || 1)))
+      input.style.setProperty('--p', ((n - 1) / 99) * 100 + '%')
+      if (valEl) valEl.textContent = n + '%'
+    }
+
+    let statusTimer = null
+    function setStatus(text, tone) {
+      $('status').className = 'status' + (tone === 'err' ? ' err' : '')
+      $('statusIcon').hidden = tone !== 'err'
+      $('statusText').textContent = text
+      clearTimeout(statusTimer)
+      if (tone !== 'err' && text) statusTimer = setTimeout(renderIdleStatus, 5000)
+    }
+    function renderIdleStatus() {
+      const last = Array.isArray(state.recentTriggers) ? state.recentTriggers[0] : null
+      if (last) {
+        $('status').className = 'status' + (last.ok ? '' : ' err')
+        $('statusIcon').hidden = Boolean(last.ok)
+        $('statusText').textContent = 'Last: ' + last.rewardTitle + ' · ' + last.user + ' · ' + last.summary
+      } else {
+        $('status').className = 'status'
+        $('statusIcon').hidden = true
+        $('statusText').textContent = ''
+      }
+    }
+
+    function applyState(next) {
+      if (!next || typeof next !== 'object' || !Array.isArray(next.rules)) return
+      state = next
+      render()
+    }
+
+    /* ---------- Devices ---------- */
+    function renderDevices() {
+      const list = $('deviceList')
+      list.textContent = ''
+      const devices = state.devices || []
+      const sel = devices.filter((d) => d.selected).length
+      $('deviceCount').textContent = devices.length ? sel + ' of ' + devices.length + ' selected' : ''
+      $('keyNote').hidden = Boolean(state.hasApiKey)
+
+      if (devices.length === 0) {
+        const b = el('div', 'blank')
+        if (state.fallbackDevice) {
+          b.append('Using fallback ', el('strong', '', state.fallbackDevice.sku), ' from Plugin Settings. Refresh to discover all lights.')
+        } else {
+          b.textContent = state.hasApiKey ? 'No devices loaded. Refresh to discover lights on your Govee account.' : 'Add an API key, then refresh.'
+        }
+        list.appendChild(b)
+        return
+      }
+      for (const d of devices) {
+        const row = el('label', 'device')
+        const cb = document.createElement('input')
+        cb.type = 'checkbox'
+        cb.className = 'check'
+        cb.checked = Boolean(d.selected)
+        cb.onchange = async () => {
+          try {
+            applyState(await call('toggleDevice', { device: d.device, selected: cb.checked }))
+          } catch (err) {
+            cb.checked = !cb.checked
+            setStatus(errText(err), 'err')
+          }
+        }
+        const meta = el('div', 'meta')
+        meta.append(el('div', 'name', d.deviceName || d.sku), el('div', 'sub', d.sku + ' · ' + d.device))
+        row.append(cb, meta)
+        list.appendChild(row)
+      }
+    }
+
+    $('refreshDevices').onclick = async () => {
+      const btn = $('refreshDevices')
+      btn.disabled = true
+      setStatus('Fetching devices from Govee…')
+      try {
+        const list = await call('fetchDevices')
+        applyState(await call('getState'))
+        const n = Array.isArray(list) ? list.length : 0
+        setStatus('Found ' + n + (n === 1 ? ' device' : ' devices'))
+      } catch (err) {
+        setStatus(errText(err), 'err')
+      } finally {
+        btn.disabled = false
+      }
+    }
+
+    /* ---------- Defaults ---------- */
+    function renderDefaults() {
+      const s = state.steadyState || {}
+      const c = normHex(s.color) || '#ffffff'
+      if (document.activeElement !== $('defHex')) {
+        $('defColor').value = c
+        $('defHex').value = c.toUpperCase()
+        $('defHex').classList.remove('invalid')
+      }
+      if (!defBriDragging) {
+        $('defBri').value = String(Number(s.brightness) || 100)
+        setRangeFill($('defBri'), $('defBriVal'))
+      }
+    }
+    async function saveDefaults(patch) {
+      try {
+        applyState(await call('setDefaults', patch))
+        setStatus('Defaults saved')
+      } catch (err) {
+        setStatus(errText(err), 'err')
+      }
+    }
+    $('defColor').addEventListener('input', () => {
+      $('defHex').value = $('defColor').value.toUpperCase()
+      $('defHex').classList.remove('invalid')
+    })
+    $('defColor').addEventListener('change', () => saveDefaults({ color: $('defColor').value }))
+    $('defHex').addEventListener('change', () => {
+      const n = normHex($('defHex').value)
+      $('defHex').classList.toggle('invalid', !n)
+      if (n) {
+        $('defColor').value = n
+        saveDefaults({ color: n })
+      }
+    })
+    $('defHex').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('defHex').blur() })
+    $('defBri').addEventListener('input', () => {
+      defBriDragging = true
+      setRangeFill($('defBri'), $('defBriVal'))
+    })
+    $('defBri').addEventListener('change', () => {
+      defBriDragging = false
+      saveDefaults({ brightness: Number($('defBri').value) })
+    })
+
+    /* ---------- Rules list ---------- */
+    function describe(r) {
+      let base = ''
+      if (r.actionType === 'color') base = 'Color ' + String(r.color).toUpperCase()
+      else if (r.actionType === 'viewer-color') base = 'Viewer color'
+      else if (r.actionType === 'random') base = 'Random color'
+      else if (r.actionType === 'power') base = r.powerOn ? 'Power on' : 'Power off'
+      else if (r.actionType === 'brightness') base = 'Brightness ' + r.brightness + '%'
+      return base + (r.revertSeconds > 0 ? ' · revert ' + r.revertSeconds + 's' : ' · stays')
+    }
+    function glyph(r) {
+      const g = el('span', 'glyph')
+      if (r.actionType === 'color') {
+        g.style.background = normHex(r.color) || '#c83232'
+      } else if (r.actionType === 'random') {
+        g.classList.add('random')
+      } else if (r.actionType === 'viewer-color') {
+        g.appendChild(icon('i-text'))
+      } else if (r.actionType === 'power') {
+        g.appendChild(icon('i-power'))
+      } else {
+        g.appendChild(icon('i-sun'))
+      }
+      return g
+    }
+
+    function renderRules() {
+      const list = $('ruleList')
+      list.textContent = ''
+      const rules = state.rules || []
+      const active = rules.filter((r) => r.enabled).length
+      $('ruleCount').textContent = rules.length ? active + ' of ' + rules.length + ' active' : ''
+      if (rules.length === 0) {
+        list.appendChild(el('div', 'blank', 'No rules yet. Pick a reward below and choose what the lights do.'))
+        return
+      }
+      for (const r of rules) {
+        const row = el('div', 'rule' + (r.enabled ? '' : ' off') + (r.id === editingId ? ' editing' : ''))
+        const meta = el('div', 'meta')
+        meta.title = 'Edit'
+        meta.append(el('div', 'title', r.rewardTitle), el('div', 'sum', describe(r)))
+        meta.onclick = () => startEdit(r)
+
+        const acts = el('div', 'acts')
+        const test = el('button', 'btn btn-sm')
+        test.type = 'button'
+        test.append(icon('i-play'), 'Test')
+        test.title = r.actionType === 'viewer-color' ? 'Test with "purple"' : 'Run this rule now'
+        test.onclick = async () => {
+          test.disabled = true
+          setStatus('Testing ' + r.rewardTitle + '…')
+          try {
+            const res = await call('testRule', { id: r.id, sampleMessage: 'purple' })
+            if (res && res.ok === false) setStatus(res.error || 'Test skipped', 'err')
+            else setStatus('Tested ' + r.rewardTitle + ' · ' + ((res && res.summary) || 'OK'))
+          } catch (err) {
+            setStatus(errText(err), 'err')
+          } finally {
+            test.disabled = false
+          }
+        }
+
+        const edit = el('button', 'icon-btn')
+        edit.type = 'button'
+        edit.title = 'Edit'
+        edit.setAttribute('aria-label', 'Edit ' + r.rewardTitle)
+        edit.appendChild(icon('i-pencil'))
+        edit.onclick = () => startEdit(r)
+
+        const sw = el('button', 'switch')
+        sw.type = 'button'
+        sw.setAttribute('role', 'switch')
+        sw.setAttribute('aria-checked', String(Boolean(r.enabled)))
+        sw.setAttribute('aria-label', (r.enabled ? 'Disable ' : 'Enable ') + r.rewardTitle)
+        sw.title = r.enabled ? 'Enabled' : 'Disabled'
+        sw.onclick = async () => {
+          try {
+            applyState(await call('toggleRule', { id: r.id, enabled: !r.enabled }))
+          } catch (err) {
+            setStatus(errText(err), 'err')
+          }
+        }
+
+        const del = el('button', 'icon-btn danger')
+        del.type = 'button'
+        del.title = 'Delete'
+        del.setAttribute('aria-label', 'Delete ' + r.rewardTitle)
+        if (pendingDelete && pendingDelete.id === r.id) {
+          del.classList.add('confirm')
+          del.textContent = 'Delete?'
+        } else {
+          del.appendChild(icon('i-trash'))
+        }
+        del.onclick = async () => {
+          if (!pendingDelete || pendingDelete.id !== r.id) {
+            if (pendingDelete) clearTimeout(pendingDelete.timer)
+            pendingDelete = { id: r.id, timer: setTimeout(() => { pendingDelete = null; renderRules() }, 3000) }
+            renderRules()
+            return
+          }
+          clearTimeout(pendingDelete.timer)
+          pendingDelete = null
+          try {
+            if (editingId === r.id) resetForm()
+            applyState(await call('deleteRule', { id: r.id }))
+            setStatus('Deleted ' + r.rewardTitle)
+          } catch (err) {
+            setStatus(errText(err), 'err')
+          }
+        }
+
+        acts.append(test, edit, sw, del)
+        row.append(glyph(r), meta, acts)
+        list.appendChild(row)
+      }
+    }
+
+    /* ---------- Rule form ---------- */
+    function syncSeg(id, value) {
+      document.querySelectorAll('#' + id + ' button').forEach((b) => {
+        const on = b.dataset.v === String(value)
+        b.classList.toggle('on', on)
+        b.setAttribute('aria-checked', String(on))
+        b.setAttribute('role', 'radio')
+      })
+    }
+    function renderForm() {
+      syncSeg('actionSeg', form.actionType)
+      $('pColor').hidden = form.actionType !== 'color'
+      $('pViewer').hidden = form.actionType !== 'viewer-color'
+      $('pRandom').hidden = form.actionType !== 'random'
+      $('pBrightness').hidden = form.actionType !== 'brightness'
+      $('pPower').hidden = form.actionType !== 'power'
+      $('ruleColor').value = form.color
+      if (document.activeElement !== $('ruleHex')) {
+        $('ruleHex').value = form.color.toUpperCase()
+        $('ruleHex').classList.remove('invalid')
+      }
+      document.querySelectorAll('#ruleSwatches button').forEach((b) => b.classList.toggle('on', b.dataset.hex === form.color))
+      $('ruleBri').value = String(form.brightness)
+      setRangeFill($('ruleBri'), $('ruleBriVal'))
+      syncSeg('powerSeg', form.powerOn)
+      syncSeg('revertSeg', form.revertSeconds)
+      if (document.activeElement !== $('revertSecs')) $('revertSecs').value = String(form.revertSeconds)
+
+      const editing = editingId ? (state.rules || []).find((r) => r.id === editingId) : null
+      const title = $('formTitle')
+      title.textContent = ''
+      if (editing) {
+        title.append('Edit rule ', el('span', 'editing-name', '· ' + editing.rewardTitle))
+      } else {
+        title.textContent = 'New rule'
+      }
+      $('saveRule').textContent = editing ? 'Save changes' : 'Add rule'
+      $('cancelEdit').hidden = !editing
+    }
+
+    function renderRewardSelect() {
+      const sel = $('rewardSelect')
+      const cur = $('rewardTitle').value.trim()
+      sel.textContent = ''
+      const first = el('option', '', rewards.length ? 'Choose a Twitch reward…' : 'No rewards loaded')
+      first.value = ''
+      sel.appendChild(first)
+      for (const r of rewards) {
+        const o = el('option', '', r.title + '  ·  ' + Number(r.cost || 0).toLocaleString() + ' pts')
+        o.value = r.title
+        sel.appendChild(o)
+      }
+      sel.value = rewards.some((r) => r.title === cur) ? cur : ''
+    }
+
+    async function loadRewards(silent) {
+      const btn = $('loadRewards')
+      btn.disabled = true
+      if (!silent) setStatus('Loading Twitch rewards…')
+      try {
+        const list = await call('getTwitchRewards')
+        rewards = Array.isArray(list) ? list : []
+        renderRewardSelect()
+        if (!silent) setStatus(rewards.length ? 'Loaded ' + rewards.length + (rewards.length === 1 ? ' reward' : ' rewards') : 'No Channel Point rewards found. You can still type a title.')
+      } catch (err) {
+        if (!silent) setStatus(errText(err), 'err')
+      } finally {
+        btn.disabled = false
+      }
+    }
+
+    function resetForm() {
+      editingId = null
+      $('rewardTitle').value = ''
+      $('rewardTitle').classList.remove('invalid')
+      Object.assign(form, { actionType: 'color', color: '#c83232', brightness: 50, powerOn: false, revertSeconds: 0 })
+      renderRewardSelect()
+      renderForm()
+      renderRules()
+    }
+
+    function startEdit(r) {
+      editingId = r.id
+      $('rewardTitle').value = r.rewardTitle
+      $('rewardTitle').classList.remove('invalid')
+      Object.assign(form, {
+        actionType: r.actionType,
+        color: normHex(r.color) || '#c83232',
+        brightness: Number(r.brightness) || 50,
+        powerOn: Boolean(r.powerOn),
+        revertSeconds: Number(r.revertSeconds) || 0
+      })
+      renderRewardSelect()
+      renderForm()
+      renderRules()
+      $('rewardTitle').focus()
+    }
+
+    for (const hex of PRESETS) {
+      const b = el('button')
+      b.type = 'button'
+      b.dataset.hex = hex
+      b.style.background = hex
+      b.title = hex.toUpperCase()
+      b.onclick = () => { form.color = hex; renderForm() }
+      $('ruleSwatches').appendChild(b)
+    }
+    document.querySelectorAll('#actionSeg button').forEach((b) => {
+      b.onclick = () => { form.actionType = b.dataset.v; renderForm() }
+    })
+    document.querySelectorAll('#powerSeg button').forEach((b) => {
+      b.onclick = () => { form.powerOn = b.dataset.v === 'true'; renderForm() }
+    })
+    document.querySelectorAll('#revertSeg button').forEach((b) => {
+      b.onclick = () => { form.revertSeconds = Number(b.dataset.v); renderForm() }
+    })
+    $('revertSecs').addEventListener('input', () => {
+      form.revertSeconds = Math.max(0, Math.min(3600, Math.round(Number($('revertSecs').value) || 0)))
+      syncSeg('revertSeg', form.revertSeconds)
+    })
+    $('ruleColor').addEventListener('input', () => { form.color = $('ruleColor').value.toLowerCase(); renderForm() })
+    $('ruleHex').addEventListener('input', () => {
+      const n = normHex($('ruleHex').value)
+      $('ruleHex').classList.toggle('invalid', !n && $('ruleHex').value.trim().length >= 6)
+      if (n) { form.color = n; renderForm() }
+    })
+    $('ruleHex').addEventListener('blur', () => renderForm())
+    $('ruleBri').addEventListener('input', () => { form.brightness = Number($('ruleBri').value); setRangeFill($('ruleBri'), $('ruleBriVal')) })
+    $('rewardSelect').onchange = () => {
+      const t = $('rewardSelect').value
+      if (!t) return
+      $('rewardTitle').value = t
+      $('rewardTitle').classList.remove('invalid')
+      const picked = rewards.find((r) => r.title === t)
+      if (picked && picked.userInputRequired && !editingId) {
+        form.actionType = 'viewer-color'
+        renderForm()
+      }
+    }
+    $('rewardTitle').addEventListener('input', () => {
+      $('rewardTitle').classList.remove('invalid')
+      const t = $('rewardTitle').value.trim()
+      $('rewardSelect').value = rewards.some((r) => r.title === t) ? t : ''
+    })
+    $('loadRewards').onclick = () => loadRewards(false)
+    $('newRule').onclick = () => { resetForm(); $('rewardTitle').focus() }
+    $('cancelEdit').onclick = () => resetForm()
+
+    $('ruleForm').addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const title = $('rewardTitle').value.trim()
+      if (!title) {
+        $('rewardTitle').classList.add('invalid')
+        $('rewardTitle').focus()
+        setStatus('Reward title is required', 'err')
+        return
+      }
+      const existing = editingId ? (state.rules || []).find((r) => r.id === editingId) : null
+      const matched = rewards.find((r) => r.title === title)
+      const btn = $('saveRule')
+      btn.disabled = true
+      try {
+        applyState(await call('saveRule', {
+          id: editingId || undefined,
+          enabled: existing ? existing.enabled !== false : true,
+          rewardTitle: title,
+          rewardId: matched ? matched.id : existing && existing.rewardTitle === title ? existing.rewardId : undefined,
+          actionType: form.actionType,
+          color: form.color,
+          brightness: form.brightness,
+          powerOn: form.powerOn,
+          revertSeconds: form.revertSeconds
+        }))
+        setStatus((existing ? 'Saved ' : 'Added ') + title)
+        resetForm()
+      } catch (err) {
+        setStatus(errText(err), 'err')
+      } finally {
+        btn.disabled = false
+      }
+    })
+
+    /* ---------- Root ---------- */
+    function render() {
+      if (editingId && !(state.rules || []).some((r) => r.id === editingId)) editingId = null
+      renderDevices()
+      renderDefaults()
+      renderRules()
+      renderForm()
+      if (!$('statusText').textContent) renderIdleStatus()
+    }
+
+    api.ipc.on('stateChanged', (next) => applyState(next))
+
+    renderRewardSelect()
+    renderForm()
+    ;(async () => {
+      try {
+        applyState(await call('getState'))
+        renderIdleStatus()
+      } catch (err) {
+        setStatus(errText(err), 'err')
+      }
+      loadRewards(true)
+    })()
+  </script>
+</body>
+</html>

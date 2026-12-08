@@ -2,7 +2,7 @@
  * RuneScape 3 Tracker — shared overlay renderer.
  *
  * One renderer, three hosts:
- *   - panel.html           Overlays tab live preview   (assetBase: '')
+ *   - setup.html           OBS Overlays & Setup preview (assetBase: '')
  *   - overlay/lives.html   OBS Browser Source          (assetBase: '/p/rs3-tracker/')
  *   - overlay/log.html     OBS Browser Source          (assetBase: '/p/rs3-tracker/')
  *
@@ -13,7 +13,7 @@
 ;(function (global) {
   'use strict'
 
-  var VERSION = '1.2.0'
+  var VERSION = '2.0.0'
 
   var ACCENT_PRESETS = [
     { value: '#f5b142', label: 'Gold' },

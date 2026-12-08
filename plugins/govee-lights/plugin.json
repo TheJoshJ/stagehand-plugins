@@ -1,7 +1,7 @@
 {
   "id": "govee-lights",
   "name": "Govee Lights",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/govee-lights",
@@ -14,6 +14,7 @@
   },
   "entry": "plugin.js",
   "ui": "panel.html",
+  "setupUi": "setup.html",
   "permissions": [
     "twitch:events:read",
     "network:https://openapi.api.govee.com/*",
@@ -31,7 +32,7 @@
       "key": "deviceMac",
       "label": "Fallback Device ID / MAC (optional)",
       "type": "text",
-      "placeholder": "Or pick devices directly in the Devices tab"
+      "placeholder": "Or pick devices in Setup"
     },
     {
       "key": "sku",
@@ -44,7 +45,7 @@
       "label": "Legacy Single Reward Title (optional)",
       "type": "text",
       "default": "Change Lights",
-      "placeholder": "Manage multi-reward rules directly in the Govee panel"
+      "placeholder": "Manage multi-reward rules in Setup"
     }
   ]
 }

@@ -187,6 +187,7 @@ export interface StagehandPluginApi {
   }
 
   openExternal: (url: string) => Promise<void>
+  openSetup: () => Promise<StagehandActionResult>
 }
 
 declare global {

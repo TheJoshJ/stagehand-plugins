@@ -1,4 +1,4 @@
-// Sandboxed Govee Lights plugin worker for Stagehand (v1.1.0)
+// Sandboxed Govee Lights plugin worker for Stagehand (v2.0.0)
 // Runs in the background with NO Node.js access; every call goes through window.stagehandPlugin.
 
 const COLOR_MAP = {
@@ -41,6 +41,9 @@ let lastColor = '#ffffff'
 let recentTriggers = []
 let revertTimer = null
 let activeRevertUntil = null
+let pendingRevertType = null
+let livePower = true
+let liveBrightness = 100
 let initialized = false
 
 function makeId() {
@@ -112,6 +115,8 @@ async function ensureInitialized() {
   if (Array.isArray(stored.recentTriggers)) {
     recentTriggers = stored.recentTriggers.slice(0, MAX_RECENT)
   }
+  livePower = steadyState.powerOn !== false
+  liveBrightness = steadyState.brightness || 100
 
   if (Array.isArray(stored.rules)) {
     rules = stored.rules.map(sanitizeRule).filter((r) => r.rewardTitle)
@@ -167,7 +172,9 @@ async function buildStateSnapshot() {
     hasApiKey: Boolean(hasApiKey),
     lastColor,
     steadyState,
+    live: { powerOn: livePower, brightness: liveBrightness, color: lastColor },
     activeRevertUntil,
+    revertActionType: activeRevertUntil ? pendingRevertType : null,
     recentTriggers
   }
 }
@@ -196,7 +203,7 @@ async function resolveTargetDevices() {
       }
     ]
   }
-  throw new Error('No Govee device selected. Open the Devices tab and click Fetch Devices (or set Device ID & SKU in Plugin Settings).')
+  throw new Error('No Govee device selected. Open Setup and refresh devices (or set Device ID & SKU in Plugin Settings).')
 }
 
 async function sendCapabilityToDevice(target, capability) {
@@ -242,6 +249,7 @@ function clearRevertTimer() {
     revertTimer = null
   }
   activeRevertUntil = null
+  pendingRevertType = null
 }
 
 async function applyColorRaw(hex, isPermanent) {
@@ -254,6 +262,7 @@ async function applyColorRaw(hex, isPermanent) {
     value: rgbInt
   })
   lastColor = norm
+  livePower = true
   if (isPermanent) {
     clearRevertTimer()
     steadyState = { ...steadyState, color: norm, powerOn: true }
@@ -268,6 +277,7 @@ async function applyPowerRaw(on, isPermanent) {
     instance: 'powerSwitch',
     value: on ? 1 : 0
   })
+  livePower = Boolean(on)
   if (isPermanent) {
     clearRevertTimer()
     steadyState = { ...steadyState, powerOn: Boolean(on) }
@@ -282,6 +292,8 @@ async function applyBrightnessRaw(value, isPermanent) {
     instance: 'brightness',
     value: clamped
   })
+  liveBrightness = clamped
+  livePower = true
   if (isPermanent) {
     clearRevertTimer()
     steadyState = { ...steadyState, brightness: clamped, powerOn: true }
@@ -290,30 +302,48 @@ async function applyBrightnessRaw(value, isPermanent) {
   return clamped
 }
 
+async function performRevert(actionType) {
+  try {
+    if (actionType === 'power') {
+      await applyPowerRaw(steadyState.powerOn !== false, false)
+      if (steadyState.powerOn !== false && steadyState.color) {
+        await applyColorRaw(steadyState.color, false)
+      }
+    } else if (actionType === 'brightness') {
+      await applyBrightnessRaw(steadyState.brightness || 100, false)
+    } else if (actionType === 'full') {
+      if (steadyState.powerOn === false) {
+        await applyPowerRaw(false, false)
+      } else {
+        await applyColorRaw(steadyState.color || '#ffffff', false)
+        await applyBrightnessRaw(steadyState.brightness || 100, false)
+      }
+    } else {
+      await applyColorRaw(steadyState.color || '#ffffff', false)
+    }
+    window.stagehandPlugin.log.info(`Reverted lights back to steady state (${steadyState.color})`)
+  } catch (err) {
+    window.stagehandPlugin.log.error(
+      `Auto-revert failed: ${err instanceof Error ? err.message : String(err)}`
+    )
+    throw err
+  } finally {
+    void emitState()
+  }
+}
+
 function scheduleRevert(seconds, actionType) {
   clearRevertTimer()
   activeRevertUntil = Date.now() + seconds * 1000
+  pendingRevertType = actionType
   revertTimer = setTimeout(async () => {
     revertTimer = null
     activeRevertUntil = null
+    pendingRevertType = null
     try {
-      if (actionType === 'power') {
-        await applyPowerRaw(steadyState.powerOn !== false, false)
-        if (steadyState.powerOn !== false && steadyState.color) {
-          await applyColorRaw(steadyState.color, false)
-        }
-      } else if (actionType === 'brightness') {
-        await applyBrightnessRaw(steadyState.brightness || 100, false)
-      } else {
-        await applyColorRaw(steadyState.color || '#ffffff', false)
-      }
-      window.stagehandPlugin.log.info(`Reverted lights back to steady state (${steadyState.color})`)
-    } catch (err) {
-      window.stagehandPlugin.log.error(
-        `Auto-revert failed: ${err instanceof Error ? err.message : String(err)}`
-      )
-    } finally {
-      void emitState()
+      await performRevert(actionType)
+    } catch {
+      // already logged
     }
   }, seconds * 1000)
 }
@@ -534,6 +564,28 @@ window.stagehandPlugin.ipc.handle('toggleDevice', async ({ device, selected }) =
   return buildStateSnapshot()
 })
 
+window.stagehandPlugin.ipc.handle('revertNow', async () => {
+  await ensureInitialized()
+  const type = activeRevertUntil ? pendingRevertType || 'color' : 'full'
+  clearRevertTimer()
+  await performRevert(type)
+  return buildStateSnapshot()
+})
+
+window.stagehandPlugin.ipc.handle('setDefaults', async (raw) => {
+  await ensureInitialized()
+  const next = { ...steadyState }
+  const color = normalizeHex(raw?.color)
+  if (color) next.color = color
+  const b = Number(raw?.brightness)
+  if (Number.isFinite(b) && b > 0) next.brightness = Math.max(1, Math.min(100, Math.round(b)))
+  if (typeof raw?.powerOn === 'boolean') next.powerOn = raw.powerOn
+  steadyState = next
+  await window.stagehandPlugin.storage.set('steadyState', steadyState)
+  void emitState()
+  return buildStateSnapshot()
+})
+
 window.stagehandPlugin.ipc.handle('getTwitchRewards', async () => {
   if (typeof window.stagehandPlugin.twitch.getRewards === 'function') {
     return window.stagehandPlugin.twitch.getRewards()
@@ -542,5 +594,5 @@ window.stagehandPlugin.ipc.handle('getTwitchRewards', async () => {
 })
 
 void ensureInitialized().then(() => {
-  window.stagehandPlugin.log.info('Govee Lights v1.1.0 worker ready')
+  window.stagehandPlugin.log.info('Govee Lights v2.0.0 worker ready')
 })

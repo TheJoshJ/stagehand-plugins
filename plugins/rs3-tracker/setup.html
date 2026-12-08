@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RuneScape 3 Tracker — OBS Overlays</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #0c0c0b;
+      --surface: #151514;
+      --hover: #1e1e1d;
+      --line: #1f1f1e;
+      --ctl: #2a2a28;
+      --ctl-strong: #383835;
+      --fg: #f5f4f0;
+      --muted: #8c8b85;
+      --faint: #5c5b56;
+      --accent: #c83232;
+      --accent-hover: #d43c3c;
+      --accent-text: #e46a6a;
+      --accent-soft: rgba(200, 50, 50, 0.12);
+      --gold: #d9a441;
+      --font: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    * { user-select: none; -webkit-user-select: none; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { overflow: hidden; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    svg { display: block; flex: none; }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--ctl); border-radius: 4px; border: 2px solid var(--canvas); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ctl-strong); }
+
+    :is(button, select, input, [tabindex]):focus-visible {
+      outline: 2px solid rgba(200, 50, 50, 0.6);
+      outline-offset: 1px;
+    }
+
+    /* ---------- Studio: two flat columns split by one hairline ---------- */
+    .studio {
+      display: grid;
+      grid-template-columns: minmax(300px, 44%) 1fr;
+      height: 100vh;
+    }
+    .studio.loading .left > *, .studio.loading .right > :not(.alert) { visibility: hidden; }
+    .left {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      min-height: 0;
+      padding: 20px;
+      border-right: 1px solid var(--line);
+    }
+    .right {
+      min-width: 0;
+      overflow-y: auto;
+      padding: 4px 24px 24px;
+    }
+
+    .alert {
+      margin: 16px 0 0;
+      padding: 0 0 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--accent-text);
+    }
+
+    /* ---------- Segmented controls ---------- */
+    .seg {
+      display: inline-flex;
+      padding: 2px;
+      gap: 2px;
+      border: 1px solid var(--ctl);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    .seg button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 24px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 100ms ease, color 100ms ease;
+    }
+    .seg button:hover { color: var(--fg); }
+    .seg button[aria-checked="true"] { background: var(--ctl); color: var(--fg); }
+    .seg button svg { width: 14px; height: 14px; }
+    .seg.block { display: flex; }
+    .seg.block button { flex: 1 1 0; }
+    .seg.lg button { height: 28px; }
+
+    /* ---------- Left column ---------- */
+    .source { display: flex; gap: 8px; align-items: center; }
+    .source .seg { flex: none; }
+    .select {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 30px;
+      padding: 0 28px 0 10px;
+      border: 1px solid var(--ctl);
+      border-radius: 6px;
+      background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c8b85' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 14px;
+      color: var(--fg);
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+    .select:hover { border-color: var(--ctl-strong); }
+    .select.following { color: var(--muted); }
+    .select option { background: var(--surface); color: var(--fg); }
+
+    .pv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+    .h { margin: 0; font-size: 13px; font-weight: 600; }
+    .pv-head .seg button { height: 22px; padding: 0 8px; font-size: 12px; }
+
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 160px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    .stage[data-bg="checker"] { background: repeating-conic-gradient(#1b1b1a 0 25%, #121211 0 50%) 0 0 / 16px 16px; }
+    .stage[data-bg="dark"] { background: #000; }
+    .stage[data-bg="light"] { background: #e8e7e2; border-color: #e8e7e2; }
+    .stage-scroll {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      overflow: hidden;
+    }
+    .stage-frame {
+      position: relative;
+      outline: 1px dashed rgba(255, 255, 255, 0.2);
+      outline-offset: 0;
+    }
+    .stage[data-bg="light"] .stage-frame { outline-color: rgba(0, 0, 0, 0.28); }
+    .stage-fit { display: inline-block; transform-origin: 0 0; }
+    .stage-fit > div { display: inline-block; vertical-align: top; }
+
+    .pv-foot { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin-top: -4px; }
+    .pv-foot b { color: var(--fg); font-weight: 600; }
+    .pv-foot .scaled { color: var(--faint); }
+
+    .urlbar { display: flex; gap: 6px; }
+    .url {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      border: 1px solid var(--ctl);
+      border-radius: 6px;
+      background: var(--surface);
+      font: 12px/1 var(--mono);
+      white-space: nowrap;
+      overflow: hidden;
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: text;
+    }
+    .url span { user-select: text; -webkit-user-select: text; }
+    .url .host { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); }
+    .url .path { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--ctl);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--fg);
+      font-weight: 600;
+      white-space: nowrap;
+      flex: none;
+      transition: background 100ms ease, border-color 100ms ease;
+    }
+    .btn:hover { background: var(--hover); border-color: var(--ctl-strong); }
+    .btn svg { width: 14px; height: 14px; }
+    .btn.primary { min-width: 82px; background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.icon { width: 32px; padding: 0; color: var(--muted); }
+    .btn.icon:hover { color: var(--fg); }
+
+    /* ---------- Right column: flat hairline sections ---------- */
+    .sec { padding: 16px 0; }
+    .sec + .sec { border-top: 1px solid var(--line); }
+    .sec > .h { margin-bottom: 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .sec > .h .aside { color: var(--faint); font-size: 12px; font-weight: 500; }
+
+    .ctl {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr) 52px;
+      align-items: center;
+      gap: 12px;
+      min-height: 32px;
+    }
+    .ctl.wide { grid-template-columns: 112px minmax(0, 1fr); }
+    .ctl + .ctl { margin-top: 4px; }
+    .ctl-lbl { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ctl-val { text-align: right; color: var(--fg); font-weight: 500; white-space: nowrap; }
+    .ctl-val .u { color: var(--faint); margin-left: 1px; font-weight: 400; }
+    .ctl.off { opacity: 0.38; pointer-events: none; }
+    .ctl .seg { justify-self: start; }
+
+    .rng {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 20px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+      --p: 50%;
+    }
+    .rng::-webkit-slider-runnable-track {
+      height: 2px;
+      border-radius: 1px;
+      background: linear-gradient(90deg, var(--accent) var(--p), var(--ctl) var(--p));
+    }
+    .rng::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      margin-top: -5px;
+      border: 0;
+      border-radius: 3px;
+      background: var(--fg);
+      transition: transform 100ms ease;
+    }
+    .rng:hover::-webkit-slider-thumb { transform: scale(1.12); }
+    .rng:focus-visible { outline-offset: 2px; }
+
+    .stepper {
+      display: inline-flex;
+      align-items: stretch;
+      height: 28px;
+      border: 1px solid var(--ctl);
+      border-radius: 4px;
+      background: var(--surface);
+      justify-self: start;
+    }
+    .stepper .st {
+      width: 28px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+    }
+    .stepper .st:first-child { border-radius: 3px 0 0 3px; }
+    .stepper .st:last-child { border-radius: 0 3px 3px 0; }
+    .stepper .st:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+    .stepper .st:disabled { opacity: 0.4; cursor: default; }
+    .stepper .st svg { width: 12px; height: 12px; }
+    .stepper .val {
+      min-width: 40px;
+      display: grid;
+      place-items: center;
+      border-left: 1px solid var(--ctl);
+      border-right: 1px solid var(--ctl);
+      font-weight: 600;
+    }
+    .grid-hint { color: var(--muted); }
+    .grid-hint b { color: var(--fg); font-weight: 600; }
+    .grid-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pre {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--ctl);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 500;
+      text-align: left;
+      white-space: nowrap;
+      transition: background 100ms ease, border-color 100ms ease, color 100ms ease;
+    }
+    .pre svg { width: 16px; height: 16px; color: var(--faint); }
+    .pre:hover { background: var(--hover); color: var(--fg); }
+    .pre[aria-pressed="true"] { border-color: rgba(200, 50, 50, 0.7); background: var(--accent-soft); color: var(--fg); }
+    .pre[aria-pressed="true"] svg { color: var(--accent-text); }
+
+    .checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; margin-bottom: 4px; }
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 30px;
+      color: var(--fg);
+      cursor: pointer;
+    }
+    .opt input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+    .opt .box {
+      width: 16px;
+      height: 16px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      border: 1px solid var(--ctl-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      color: transparent;
+      transition: background 100ms ease, border-color 100ms ease;
+    }
+    .opt .box svg { width: 11px; height: 11px; }
+    .opt input:checked + .box { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .opt input:focus-visible + .box { outline: 2px solid rgba(200, 50, 50, 0.6); outline-offset: 1px; }
+    .opt:hover .box { border-color: var(--muted); }
+    .opt.off { opacity: 0.38; pointer-events: none; }
+
+    .swatches { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sw-set { display: flex; gap: 6px; }
+    .sw {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 4px;
+      background: var(--c);
+    }
+    .sw:hover { border-color: rgba(255, 255, 255, 0.4); }
+    .sw[aria-checked="true"], .cpick.on .cp-chip { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 3px var(--fg); }
+    .cpick {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 26px;
+      margin-left: 4px;
+      padding: 0 8px 0 3px;
+      border: 1px solid var(--ctl);
+      border-radius: 4px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .cpick:hover { border-color: var(--ctl-strong); }
+    .cpick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+    .cp-chip { width: 18px; height: 18px; border-radius: 3px; background: var(--c); border: 1px solid rgba(255, 255, 255, 0.14); }
+    .cp-hex { font: 11.5px/1 var(--mono); color: var(--muted); }
+    .cpick.on .cp-hex { color: var(--fg); }
+
+    .reset-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .btn.reset { height: 28px; color: var(--muted); font-weight: 500; }
+    .btn.reset:hover { color: var(--fg); }
+    .btn.reset.armed { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      z-index: 60;
+      padding: 7px 12px;
+      border: 1px solid var(--ctl);
+      border-radius: 6px;
+      background: var(--hover);
+      color: var(--fg);
+      font-size: 12px;
+      transform: translate(-50%, 8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { color: var(--accent-text); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio loading" id="studio">
+    <aside class="left" aria-label="Preview">
+      <div class="seg block lg" id="targetSeg" role="radiogroup" aria-label="Overlay">
+        <button type="button" role="radio" data-v="log" aria-checked="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="4.5" height="4.5" rx=".8"/><rect x="9.75" y="4" width="4.5" height="4.5" rx=".8"/><rect x="15.5" y="4" width="4.5" height="4.5" rx=".8"/><rect x="4" y="9.75" width="4.5" height="4.5" rx=".8"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx=".8"/><rect x="15.5" y="9.75" width="4.5" height="4.5" rx=".8"/><rect x="4" y="15.5" width="4.5" height="4.5" rx=".8"/><rect x="9.75" y="15.5" width="4.5" height="4.5" rx=".8"/></svg>
+          <span>Boss Log</span>
+        </button>
+        <button type="button" role="radio" data-v="lives" aria-checked="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>
+          <span>HCIM Lives</span>
+        </button>
+      </div>
+
+      <div class="source" id="sourceRow">
+        <div class="seg" id="sourceSeg" role="radiogroup" aria-label="Boss log source">
+          <button type="button" role="radio" data-v="auto" aria-checked="true" title="Follows the boss selected in the panel">Active Boss</button>
+          <button type="button" role="radio" data-v="static" aria-checked="false" tabindex="-1" title="Always shows one boss">Static Boss</button>
+        </div>
+        <select class="select" id="staticSel" aria-label="Boss"></select>
+      </div>
+
+      <div class="pv-head">
+        <h2 class="h">Preview</h2>
+        <div class="seg" id="backdropSeg" role="radiogroup" aria-label="Preview backdrop">
+          <button type="button" role="radio" data-v="checker" aria-checked="true">Checker</button>
+          <button type="button" role="radio" data-v="dark" aria-checked="false" tabindex="-1">Dark</button>
+          <button type="button" role="radio" data-v="light" aria-checked="false" tabindex="-1">Light</button>
+        </div>
+      </div>
+      <div class="stage" id="stage" data-bg="checker">
+        <div class="stage-scroll" id="stageScroll">
+          <div class="stage-frame" id="stageFrame">
+            <div class="stage-fit" id="stageFit">
+              <div id="pvLog"></div>
+              <div id="pvLives" hidden></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pv-foot" title="OBS Browser Source width × height">
+        <span id="stageSize">–</span><span class="scaled" id="stageScaled"></span>
+      </div>
+
+      <div class="urlbar">
+        <div class="url" id="ovUrl" title=""></div>
+        <button class="btn primary" id="ovCopy" type="button" title="Copy Browser Source URL"></button>
+        <button class="btn icon" id="ovOpen" type="button" title="Open in browser" aria-label="Open overlay in browser"></button>
+      </div>
+    </aside>
+
+    <main class="right" id="right" aria-label="Customize">
+      <p class="alert" id="alert" role="alert" hidden></p>
+      <div id="controls"></div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/bosses.js?v=2.0.0"></script>
+  <script src="assets/overlay-renderer.js?v=2.0.0"></script>
+  <script>
+    ;(function () {
+      'use strict'
+
+      var api = window.stagehandPlugin
+      var ipc = api && api.ipc
+      var R = window.RS3OverlayRenderer
+      var BOSSES = Array.isArray(window.RS3_BOSSES) ? window.RS3_BOSSES : []
+      var BOSS_BY_ID = new Map(BOSSES.map(function (b) { return [b.id, b] }))
+      var DEFAULT_BASE = 'http://127.0.0.1:47291/p/rs3-tracker'
+      var UI_KEY = 'rs3.setupUi.v2'
+
+      function svg(body, sw) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.7) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>'
+      }
+      var I = {
+        minus: svg('<path d="M5 12h14"/>', 2),
+        plus: svg('<path d="M12 5v14M5 12h14"/>', 2),
+        check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.4),
+        copy: svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
+        open: svg('<path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>'),
+        reset: svg('<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5"/>'),
+        pAuto: svg('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 12h16M12 4v16"/>'),
+        pStrip: svg('<rect x="3" y="9" width="18" height="6" rx="1"/><path d="M9 9v6M15 9v6"/>'),
+        pRows: svg('<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v12M15 6v12"/>'),
+        pVert: svg('<rect x="9" y="3" width="6" height="18" rx="1"/><path d="M9 9h6M9 15h6"/>'),
+        pGot: svg('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M8.5 12.3l2.5 2.5 4.6-5"/>'),
+        pHeart: svg('<path d="M12 19s-7-4.3-7-9.4A3.9 3.9 0 0 1 12 7.3a3.9 3.9 0 0 1 7 2.3C19 14.7 12 19 12 19z"/>'),
+        pLabel: svg('<path d="M4 6h10"/><path d="M8.5 18s-4-2.4-4-5.3a2.2 2.2 0 0 1 4-1.3 2.2 2.2 0 0 1 4 1.3c0 2.9-4 5.3-4 5.3z"/><path d="M16 14h4"/>'),
+        pCard: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 12h4M15 12h2"/>'),
+        pCol: svg('<rect x="9" y="3" width="6" height="18" rx="1"/><path d="M12 7v0M12 12v0M12 17v0" stroke-width="3"/>')
+      }
+
+      // ---------- Utilities ----------
+      function $(id) { return document.getElementById(id) }
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+      }
+      function count(v) { var n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0 }
+      function errMsg(err) {
+        var m = err && err.message ? err.message : String(err)
+        return m.replace(/^Error invoking remote method '[^']+':\s*/, '').replace(/^Error:\s*/, '')
+      }
+      var toastTimer = null
+      function toast(msg, isError) {
+        var t = $('toast')
+        t.textContent = msg
+        t.classList.toggle('error', !!isError)
+        t.classList.add('show')
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(function () { t.classList.remove('show') }, isError ? 3600 : 1600)
+      }
+      function setAlert(msg) {
+        $('alert').textContent = msg || ''
+        $('alert').hidden = !msg
+      }
+      function copyText(text) {
+        function fallback() {
+          try {
+            var ta = document.createElement('textarea')
+            ta.value = text
+            ta.style.position = 'fixed'
+            ta.style.opacity = '0'
+            document.body.appendChild(ta)
+            ta.select()
+            var ok = document.execCommand('copy')
+            document.body.removeChild(ta)
+            return ok
+          } catch (e) { return false }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(function () { return true }, function () { return fallback() })
+        }
+        return Promise.resolve(fallback())
+      }
+
+      // ---------- State & RPC ----------
+      var state = null
+
+      function invoke(channel, payload) {
+        return ipc.invoke(channel, payload).then(function (res) {
+          if (res && typeof res === 'object' && 'ok' in res && !('bosses' in res)) {
+            if (!res.ok) throw new Error(res.error || 'Request failed')
+            return res.data
+          }
+          return res
+        })
+      }
+      function isSnapshot(s) { return !!(s && typeof s === 'object' && 'bosses' in s && 'lives' in s) }
+      function accept(s) {
+        if (!isSnapshot(s)) return
+        if (state && Number(s.updatedAt) < Number(state.updatedAt)) return
+        // Keep local edits while they are queued or in flight so sliders never snap back mid-drag.
+        if (state && cfgBusy() && state.overlayConfig) s.overlayConfig = state.overlayConfig
+        state = s
+        if (!state.bosses || typeof state.bosses !== 'object') state.bosses = {}
+        $('studio').classList.remove('loading')
+        renderSoon()
+      }
+
+      function currentBoss() {
+        return (state && BOSS_BY_ID.get(state.selectedBossId)) || BOSS_BY_ID.get('rasial') || BOSSES[0]
+      }
+      function progressOf(boss) {
+        var e = state && state.bosses ? state.bosses[boss.id] : null
+        var drops = (e && e.drops) || {}
+        var got = 0
+        for (var i = 0; i < boss.drops.length; i++) if (count(drops[boss.drops[i].id]) > 0) got++
+        return { got: got, total: boss.drops.length }
+      }
+
+      var ui = (function () {
+        var d = { target: 'log', source: 'auto', staticBoss: '', backdrop: 'checker' }
+        try {
+          var o = JSON.parse(localStorage.getItem(UI_KEY) || '{}') || {}
+          if (o.target === 'lives') d.target = 'lives'
+          if (o.source === 'static') d.source = 'static'
+          if (typeof o.staticBoss === 'string' && BOSS_BY_ID.has(o.staticBoss)) d.staticBoss = o.staticBoss
+          if (o.backdrop === 'dark' || o.backdrop === 'light') d.backdrop = o.backdrop
+        } catch (e) {}
+        return d
+      })()
+      function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)) } catch (e) {} }
+
+      function staticPick() {
+        if (ui.staticBoss && BOSS_BY_ID.has(ui.staticBoss)) return ui.staticBoss
+        var b = currentBoss()
+        return b ? b.id : 'rasial'
+      }
+      function previewBoss() {
+        return ui.source === 'static' ? BOSS_BY_ID.get(staticPick()) || currentBoss() : currentBoss()
+      }
+
+      // ---------- URLs ----------
+      function base() {
+        var b = state && typeof state.overlayBaseUrl === 'string' && /^https?:\/\//i.test(state.overlayBaseUrl) ? state.overlayBaseUrl : DEFAULT_BASE
+        return b.replace(/\/+$/, '')
+      }
+      function currentUrl() {
+        if (ui.target === 'lives') return base() + '/lives'
+        return ui.source === 'static' ? base() + '/log?boss=' + encodeURIComponent(staticPick()) : base() + '/log'
+      }
+
+      // ---------- Overlay config: optimistic edits, throttled pushes ----------
+      var cfgPending = {}
+      var cfgTimer = null
+      var cfgInflight = 0
+      var cfgLastSent = 0
+      var cfgFailed = false
+      var CFG_THROTTLE = 80
+
+      function cfgBusy() { return !!cfgTimer || cfgInflight > 0 }
+      function overlayCfg(t) { return R.mergeOverlayConfig(t, state && state.overlayConfig && state.overlayConfig[t]) }
+
+      function setCfg(t, patch, immediate) {
+        if (!state) return
+        var clean = R.sanitizePatch(t, patch)
+        var cur = overlayCfg(t)
+        var changed = Object.keys(clean).some(function (k) { return cur[k] !== clean[k] })
+        if (!changed) { if (immediate) scheduleFlush(true); return }
+        state.overlayConfig = Object.assign({}, state.overlayConfig || {})
+        state.overlayConfig[t] = Object.assign(cur, clean)
+        cfgPending[t] = Object.assign(cfgPending[t] || {}, clean)
+        renderSoon()
+        scheduleFlush(immediate)
+      }
+      // Leading + trailing throttle: OBS follows a slider drag at ~12 fps while the preview runs at 60.
+      function scheduleFlush(immediate) {
+        if (immediate) {
+          if (cfgTimer) clearTimeout(cfgTimer)
+          cfgTimer = null
+          flush()
+          return
+        }
+        if (cfgTimer) return
+        cfgTimer = setTimeout(function () { cfgTimer = null; flush() }, Math.max(0, CFG_THROTTLE - (Date.now() - cfgLastSent)))
+      }
+      function flush() {
+        var targets = Object.keys(cfgPending)
+        if (!targets.length) return
+        cfgLastSent = Date.now()
+        targets.forEach(function (t) {
+          var patch = cfgPending[t]
+          delete cfgPending[t]
+          send('updateOverlayConfig', { target: t, patch: patch })
+        })
+      }
+      function send(channel, payload) {
+        if (!ipc) return
+        cfgInflight++
+        invoke(channel, payload)
+          .then(function () { setAlert('') })
+          .catch(function (err) {
+            cfgFailed = true
+            setAlert('Couldn’t save overlay settings — ' + errMsg(err))
+          })
+          .then(function () {
+            cfgInflight = Math.max(0, cfgInflight - 1)
+            if (cfgBusy() || !cfgFailed) return
+            cfgFailed = false
+            invoke('getState').then(function (s) {
+              if (isSnapshot(s) && state) { state.overlayConfig = s.overlayConfig; renderSoon() }
+            }, function () {})
+          })
+      }
+
+      // ---------- Segmented controls ----------
+      function setSeg(el, value) {
+        Array.prototype.forEach.call(el.querySelectorAll('button[data-v]'), function (b) {
+          var on = b.dataset.v === String(value)
+          b.setAttribute('aria-checked', on ? 'true' : 'false')
+          b.tabIndex = on ? 0 : -1
+        })
+      }
+      function bindSeg(el, onPick) {
+        el.addEventListener('click', function (e) {
+          var b = e.target.closest('button[data-v]')
+          if (b && el.contains(b)) onPick(b.dataset.v)
+        })
+        el.addEventListener('keydown', function (e) {
+          var keys = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
+          if (e.altKey || !(e.key in keys)) return
+          var btns = Array.prototype.slice.call(el.querySelectorAll('button[data-v]'))
+          var i = btns.indexOf(document.activeElement)
+          if (i < 0) return
+          e.preventDefault()
+          var n = btns[(i + keys[e.key] + btns.length) % btns.length]
+          onPick(n.dataset.v)
+          n.focus()
+        })
+      }
+      function segHtml(opts, label) {
+        return '<div class="seg" role="radiogroup" aria-label="' + esc(label) + '">' + opts.map(function (o) {
+          return '<button type="button" role="radio" data-v="' + esc(o[0]) + '" aria-checked="false" tabindex="-1">' + esc(o[1]) + '</button>'
+        }).join('') + '</div>'
+      }
+
+      // ---------- Control definitions ----------
+      function fmtPx(v) { return v + '<span class="u">px</span>' }
+      function fmtPct(v) { return v + '<span class="u">%</span>' }
+      function fmtScale(v) { return v.toFixed(2) + '<span class="u">×</span>' }
+      function isCard(c) { return c.background === 'card' }
+      function matches(patch) {
+        return function (c) { return Object.keys(patch).every(function (k) { return c[k] === patch[k] }) }
+      }
+
+      var PRESETS = {
+        log: [
+          { id: 'auto', label: 'Auto', icon: 'pAuto', title: 'Balanced grid', patch: { layoutMode: 'auto' } },
+          { id: 'strip', label: 'Strip', icon: 'pStrip', title: 'Every drop in one row', patch: { layoutMode: 'rows', rows: 1 } },
+          { id: 'rows2', label: '2 Rows', icon: 'pRows', title: 'Two even rows', patch: { layoutMode: 'rows', rows: 2 } },
+          { id: 'vertical', label: 'Vertical', icon: 'pVert', title: 'One column for a sidebar', patch: { layoutMode: 'columns', columns: 1 } },
+          { id: 'obtained', label: 'Obtained only', icon: 'pGot', title: 'Hide drops you don’t have yet', toggle: true,
+            patch: { missingStyle: 'hidden' }, off: { missingStyle: 'dim' } }
+        ],
+        lives: [
+          { id: 'minimal', label: 'Hearts', icon: 'pHeart', title: 'Hearts only', patch: { direction: 'row', showLabel: false, showCount: false, background: 'none' } },
+          { id: 'labeled', label: 'Labeled', icon: 'pLabel', title: 'Hearts with label', patch: { direction: 'row', showLabel: true, showCount: false, background: 'none' } },
+          { id: 'card', label: 'Card', icon: 'pCard', title: 'Label, hearts and 3 / 3 on a card', patch: { direction: 'row', showLabel: true, showCount: true, background: 'card' } },
+          { id: 'column', label: 'Vertical', icon: 'pCol', title: 'Stacked hearts', patch: { direction: 'column', showLabel: false, showCount: false } }
+        ]
+      }
+      PRESETS.log.concat(PRESETS.lives).forEach(function (p) { p.on = matches(p.patch) })
+
+      var SECTIONS = {
+        log: [
+          { title: 'Presets', items: [{ t: 'presets' }] },
+          { title: 'Layout', aside: 'grid', items: [
+            { t: 'seg', k: 'layoutMode', label: 'Arrange', opts: [['auto', 'Auto'], ['columns', 'Columns'], ['rows', 'Rows']] },
+            { t: 'grid' },
+            { t: 'range', k: 'slotSize', label: 'Slot size', fmt: fmtPx },
+            { t: 'range', k: 'gap', label: 'Gap', fmt: fmtPx },
+            { t: 'range', k: 'scale', label: 'Scale', fmt: fmtScale }
+          ] },
+          { title: 'Display', items: [
+            { t: 'checks', items: [
+              { k: 'showHeader', label: 'Boss name' },
+              { k: 'useShortName', label: 'Short name', on: function (c) { return c.showHeader } },
+              { k: 'showKc', label: 'Kill count' },
+              { k: 'showProgress', label: 'Progress' },
+              { k: 'showCounts', label: 'Duplicate counts' },
+              { k: 'showItemNames', label: 'Item names' }
+            ] }
+          ] },
+          { title: 'Appearance', items: [
+            { t: 'seg', k: 'background', label: 'Backdrop', opts: [['card', 'Card'], ['none', 'Transparent']] },
+            { t: 'swatch', k: 'bgColor', label: 'Card color', presets: R ? R.CARD_PRESETS : [], on: isCard },
+            { t: 'range', k: 'bgOpacity', label: 'Opacity', fmt: fmtPct, on: isCard },
+            { t: 'range', k: 'borderRadius', label: 'Radius', fmt: fmtPx, on: isCard },
+            { t: 'seg', k: 'missingStyle', label: 'Unobtained style', opts: [['dim', 'Dim'], ['silhouette', 'Silhouette'], ['hidden', 'Hidden']] },
+            { t: 'range', k: 'missingOpacity', label: 'Unobtained', fmt: fmtPct, on: function (c) { return c.missingStyle !== 'hidden' } },
+            { t: 'swatch', k: 'accentColor', label: 'Accent', presets: R ? R.ACCENT_PRESETS : [] },
+            { t: 'reset' }
+          ] }
+        ],
+        lives: [
+          { title: 'Presets', items: [{ t: 'presets' }] },
+          { title: 'Layout', items: [
+            { t: 'seg', k: 'direction', label: 'Direction', opts: [['row', 'Row'], ['column', 'Column']] },
+            { t: 'range', k: 'heartSize', label: 'Heart size', fmt: fmtPx },
+            { t: 'range', k: 'gap', label: 'Gap', fmt: fmtPx },
+            { t: 'range', k: 'scale', label: 'Scale', fmt: fmtScale }
+          ] },
+          { title: 'Display', items: [
+            { t: 'checks', items: [
+              { k: 'showLabel', label: 'Label' },
+              { k: 'showCount', label: 'Count (3 / 3)' }
+            ] },
+            { t: 'range', k: 'emptyOpacity', label: 'Empty hearts', fmt: fmtPct }
+          ] },
+          { title: 'Appearance', items: [
+            { t: 'seg', k: 'background', label: 'Backdrop', opts: [['card', 'Card'], ['none', 'Transparent']] },
+            { t: 'swatch', k: 'bgColor', label: 'Card color', presets: R ? R.CARD_PRESETS : [], on: isCard },
+            { t: 'range', k: 'bgOpacity', label: 'Opacity', fmt: fmtPct, on: isCard },
+            { t: 'range', k: 'borderRadius', label: 'Radius', fmt: fmtPx, on: isCard },
+            { t: 'reset' }
+          ] }
+        ]
+      }
+
+      var builtFor = null
+      var updaters = []
+
+      function buildControls(t) {
+        var host = $('controls')
+        host.textContent = ''
+        updaters = []
+        disarmReset()
+        SECTIONS[t].forEach(function (sec) {
+          var el = document.createElement('section')
+          el.className = 'sec'
+          el.innerHTML = '<h2 class="h"><span>' + esc(sec.title) + '</span><span class="aside" data-aside></span></h2>'
+          sec.items.forEach(function (def) { el.appendChild(buildControl(t, def, el)) })
+          host.appendChild(el)
+        })
+        builtFor = t
+      }
+
+      function setOff(node, off) {
+        node.classList.toggle('off', !!off)
+        Array.prototype.forEach.call(node.querySelectorAll('input, button'), function (x) { x.disabled = !!off })
+      }
+
+      var resetBtn = null
+      var resetArmed = false
+      var resetTimer = null
+      function disarmReset() {
+        resetArmed = false
+        clearTimeout(resetTimer)
+        if (!resetBtn) return
+        resetBtn.classList.remove('armed')
+        resetBtn.innerHTML = I.reset + '<span>Reset defaults</span>'
+      }
+
+      function buildControl(t, def, sec) {
+        var row = document.createElement('div')
+        var schema = R.SCHEMA[t]
+        var id = 'ctl-' + t + '-' + (def.k || def.t)
+
+        if (def.t === 'range') {
+          var sp = schema[def.k]
+          row.className = 'ctl'
+          row.innerHTML = '<label class="ctl-lbl" for="' + id + '">' + esc(def.label) + '</label>' +
+            '<input class="rng" id="' + id + '" type="range" min="' + sp.min + '" max="' + sp.max + '" step="' + sp.step + '" />' +
+            '<span class="ctl-val" aria-hidden="true"></span>'
+          var input = row.querySelector('input')
+          var val = row.querySelector('.ctl-val')
+          var paint = function (v) {
+            input.style.setProperty('--p', ((v - sp.min) / (sp.max - sp.min) * 100).toFixed(2) + '%')
+            val.innerHTML = def.fmt(v)
+            input.setAttribute('aria-valuetext', val.textContent)
+          }
+          input.addEventListener('input', function () {
+            var v = parseFloat(input.value)
+            paint(v)
+            var p = {}; p[def.k] = v
+            setCfg(t, p, false)
+          })
+          input.addEventListener('change', function () { scheduleFlush(true) })
+          updaters.push(function (c) {
+            if (String(input.value) !== String(c[def.k])) input.value = c[def.k]
+            paint(c[def.k])
+            setOff(row, def.on && !def.on(c))
+          })
+          return row
+        }
+
+        if (def.t === 'seg') {
+          row.className = 'ctl wide'
+          row.innerHTML = '<span class="ctl-lbl">' + esc(def.label) + '</span>' + segHtml(def.opts, def.label)
+          var seg = row.querySelector('.seg')
+          bindSeg(seg, function (v) { var p = {}; p[def.k] = v; setCfg(t, p, true) })
+          updaters.push(function (c) { setSeg(seg, c[def.k]) })
+          return row
+        }
+
+        if (def.t === 'checks') {
+          row.className = 'checks'
+          row.innerHTML = def.items.map(function (it) {
+            return '<label class="opt" data-k="' + esc(it.k) + '"><input type="checkbox" /><span class="box">' + I.check + '</span><span>' + esc(it.label) + '</span></label>'
+          }).join('')
+          def.items.forEach(function (it) {
+            var lab = row.querySelector('[data-k="' + it.k + '"]')
+            var cb = lab.querySelector('input')
+            cb.addEventListener('change', function () { var p = {}; p[it.k] = cb.checked; setCfg(t, p, true) })
+            updaters.push(function (c) {
+              cb.checked = !!c[it.k]
+              var off = it.on && !it.on(c)
+              lab.classList.toggle('off', !!off)
+              cb.disabled = !!off
+            })
+          })
+          return row
+        }
+
+        if (def.t === 'presets') {
+          row.className = 'presets'
+          var list = PRESETS[t]
+          row.innerHTML = list.map(function (pr) {
+            return '<button class="pre" type="button" data-p="' + pr.id + '" aria-pressed="false" title="' + esc(pr.title) + '">' + I[pr.icon] + '<span>' + esc(pr.label) + '</span></button>'
+          }).join('')
+          row.addEventListener('click', function (e) {
+            var b = e.target.closest('.pre')
+            if (!b) return
+            var pr = list.filter(function (x) { return x.id === b.dataset.p })[0]
+            if (!pr) return
+            setCfg(t, pr.toggle && pr.on(overlayCfg(t)) ? pr.off : pr.patch, true)
+          })
+          var btns = Array.prototype.slice.call(row.querySelectorAll('.pre'))
+          updaters.push(function (c) {
+            btns.forEach(function (b, i) { b.setAttribute('aria-pressed', list[i].on(c) ? 'true' : 'false') })
+          })
+          return row
+        }
+
+        if (def.t === 'swatch') {
+          var key = def.k
+          var lower = def.label.toLowerCase()
+          row.className = 'ctl wide'
+          row.innerHTML = '<span class="ctl-lbl">' + esc(def.label) + '</span><div class="swatches">' +
+            '<div class="sw-set" role="radiogroup" aria-label="' + esc(def.label) + '">' +
+            def.presets.map(function (a) {
+              return '<button class="sw" type="button" role="radio" data-v="' + a.value + '" style="--c:' + a.value + '" title="' + esc(a.label) + '" aria-label="' + esc(a.label) + '"></button>'
+            }).join('') + '</div>' +
+            '<label class="cpick" title="Custom ' + esc(lower) + '"><input type="color" aria-label="Custom ' + esc(lower) + '" />' +
+            '<i class="cp-chip" aria-hidden="true"></i><span class="cp-hex" aria-hidden="true"></span></label></div>'
+          var set = row.querySelector('.sw-set')
+          var pick = row.querySelector('.cpick')
+          var colorIn = pick.querySelector('input')
+          var chip = pick.querySelector('.cp-chip')
+          var hex = pick.querySelector('.cp-hex')
+          var paintPick = function (v) { chip.style.setProperty('--c', v); hex.textContent = v }
+          bindSeg(set, function (v) { var p = {}; p[key] = v; setCfg(t, p, true) })
+          colorIn.addEventListener('input', function () {
+            var v = String(colorIn.value).toLowerCase()
+            paintPick(v)
+            var p = {}; p[key] = v
+            setCfg(t, p, false)
+          })
+          colorIn.addEventListener('change', function () { scheduleFlush(true) })
+          updaters.push(function (c) {
+            var v = c[key]
+            var preset = def.presets.some(function (a) { return a.value === v })
+            setSeg(set, v)
+            if (!preset && set.firstElementChild) set.firstElementChild.tabIndex = 0
+            pick.classList.toggle('on', !preset)
+            if (String(colorIn.value).toLowerCase() !== v) colorIn.value = v
+            paintPick(v)
+            setOff(row, def.on && !def.on(c))
+          })
+          return row
+        }
+
+        if (def.t === 'grid') {
+          row.className = 'ctl wide'
+          row.innerHTML = '<span class="ctl-lbl"></span><div class="grid-cell">' +
+            '<div class="stepper"><button class="st" type="button" data-d="-1">' + I.minus + '</button><span class="val"></span><button class="st" type="button" data-d="1">' + I.plus + '</button></div>' +
+            '<span class="grid-hint"></span></div>'
+          var lbl = row.querySelector('.ctl-lbl')
+          var stepper = row.querySelector('.stepper')
+          var readout = stepper.querySelector('.val')
+          var hint = row.querySelector('.grid-hint')
+          var dec = stepper.querySelector('[data-d="-1"]')
+          var inc = stepper.querySelector('[data-d="1"]')
+          stepper.addEventListener('click', function (e) {
+            var b = e.target.closest('.st')
+            if (!b || b.disabled) return
+            var c = overlayCfg(t)
+            var k = c.layoutMode === 'rows' ? 'rows' : 'columns'
+            var p = {}; p[k] = c[k] + Number(b.dataset.d)
+            setCfg(t, p, true)
+          })
+          var aside = sec.querySelector('[data-aside]')
+          updaters.push(function (c) {
+            var boss = previewBoss()
+            var pr = boss ? progressOf(boss) : { got: 0, total: 0 }
+            var visible = c.missingStyle === 'hidden' ? pr.got : pr.total
+            var cols = R.columnsFor(c, visible)
+            var rows = visible ? Math.ceil(visible / cols) : 0
+            var mode = c.layoutMode
+            stepper.hidden = mode === 'auto'
+            if (mode === 'auto') {
+              lbl.textContent = 'Grid'
+              hint.innerHTML = 'Balanced · <b>' + cols + '</b> per row'
+            } else {
+              var k = mode === 'rows' ? 'rows' : 'columns'
+              var sp2 = R.SCHEMA.log[k]
+              lbl.textContent = mode === 'rows' ? 'Rows' : 'Columns'
+              readout.textContent = String(c[k])
+              dec.disabled = c[k] <= sp2.min
+              inc.disabled = c[k] >= sp2.max
+              dec.setAttribute('aria-label', 'Fewer ' + k)
+              inc.setAttribute('aria-label', 'More ' + k)
+              hint.innerHTML = mode === 'rows' ? '<b>' + cols + '</b> per row' : '<b>' + rows + '</b> row' + (rows === 1 ? '' : 's')
+            }
+            aside.textContent = visible ? cols + ' × ' + rows : ''
+          })
+          return row
+        }
+
+        if (def.t === 'reset') {
+          row.className = 'reset-row'
+          row.innerHTML = '<button class="btn reset" type="button"></button>'
+          resetBtn = row.querySelector('button')
+          disarmReset()
+          resetBtn.addEventListener('click', function () {
+            if (!state) return
+            if (!resetArmed) {
+              resetArmed = true
+              resetBtn.classList.add('armed')
+              resetBtn.innerHTML = I.reset + '<span>Click again to reset</span>'
+              clearTimeout(resetTimer)
+              resetTimer = setTimeout(disarmReset, 3000)
+              return
+            }
+            var tg = ui.target
+            disarmReset()
+            delete cfgPending[tg]
+            state.overlayConfig = Object.assign({}, state.overlayConfig || {})
+            state.overlayConfig[tg] = R.mergeOverlayConfig(tg)
+            renderSoon()
+            send('resetOverlayConfig', { target: tg })
+            toast((tg === 'lives' ? 'HCIM Lives' : 'Boss Log') + ' reset to defaults')
+          })
+          return row
+        }
+        return row
+      }
+
+      // ---------- Left column ----------
+      $('staticSel').innerHTML = BOSSES.map(function (b) {
+        return '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>'
+      }).join('')
+
+      var COPY_IDLE = I.copy + '<span>Copy</span>'
+      var COPY_DONE = I.check + '<span>Copied</span>'
+      $('ovCopy').innerHTML = COPY_IDLE
+      $('ovOpen').innerHTML = I.open
+      if (!api || typeof api.openExternal !== 'function') $('ovOpen').hidden = true
+
+      var raf = 0
+      function renderSoon() {
+        if (raf) return
+        raf = requestAnimationFrame(function () { raf = 0; render() })
+      }
+
+      function render() {
+        if (!state || !R) return
+        var t = ui.target
+        setSeg($('targetSeg'), t)
+        $('sourceRow').hidden = t !== 'log'
+        setSeg($('sourceSeg'), ui.source)
+        var sel = $('staticSel')
+        var cb = currentBoss()
+        sel.value = ui.source === 'static' ? staticPick() : (cb ? cb.id : '')
+        sel.classList.toggle('following', ui.source !== 'static')
+        sel.title = ui.source === 'static' ? 'Static boss' : 'Following the active boss — pick one to lock it'
+        setSeg($('backdropSeg'), ui.backdrop)
+        $('stage').dataset.bg = ui.backdrop
+
+        var cfg = overlayCfg(t)
+        if (builtFor !== t) buildControls(t)
+        updaters.forEach(function (fn) { fn(cfg) })
+
+        $('pvLives').hidden = t !== 'lives'
+        $('pvLog').hidden = t !== 'log'
+        if (t === 'lives') {
+          R.renderLivesOverlay($('pvLives'), { state: state, config: cfg, assetBase: '' })
+        } else {
+          var boss = previewBoss()
+          R.renderLogOverlay($('pvLog'), { state: state, config: cfg, boss: boss, bossId: boss && boss.id, assetBase: '' })
+        }
+
+        var url = currentUrl()
+        var m = /^(https?:\/\/)([^/]+)(.*)$/.exec(url)
+        $('ovUrl').innerHTML = m ? '<span class="host">' + esc(m[2]) + '</span><span class="path">' + esc(m[3]) + '</span>' : '<span class="path">' + esc(url) + '</span>'
+        $('ovUrl').title = url
+        updateStage()
+      }
+
+      // Overlays larger than the stage are scaled to fit; the readout always shows the true OBS size.
+      var stageScale = 1
+      function updateStage() {
+        var fit = $('stageFit')
+        var frame = $('stageFrame')
+        var sc = $('stageScroll')
+        var fr = fit.getBoundingClientRect()
+        if (!fr.width || !fr.height) return
+        var natW = fr.width / stageScale
+        var natH = fr.height / stageScale
+        var cs = getComputedStyle(sc)
+        var availW = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+        var availH = sc.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+        var s = Math.min(1, availW > 0 ? availW / natW : 1, availH > 0 ? availH / natH : 1)
+        s = s < 1 ? Math.max(0.2, Math.floor(s * 1000) / 1000) : 1
+        if (s !== stageScale) {
+          stageScale = s
+          fit.style.transform = s < 1 ? 'scale(' + s + ')' : ''
+        }
+        frame.style.width = s < 1 ? (natW * s).toFixed(2) + 'px' : ''
+        frame.style.height = s < 1 ? (natH * s).toFixed(2) + 'px' : ''
+        $('stageSize').innerHTML = '<b>' + Math.ceil(natW - 0.01) + ' × ' + Math.ceil(natH - 0.01) + '</b> px'
+        $('stageScaled').textContent = s < 1 ? '· preview at ' + Math.round(s * 100) + '%' : ''
+      }
+      if (typeof ResizeObserver === 'function') {
+        var ro = new ResizeObserver(function () { updateStage() })
+        ro.observe($('stageFit'))
+        ro.observe($('stageScroll'))
+      }
+
+      bindSeg($('targetSeg'), function (v) {
+        if (v === ui.target) return
+        ui.target = v
+        saveUi()
+        $('right').scrollTop = 0
+        render()
+      })
+      bindSeg($('sourceSeg'), function (v) {
+        if (v === ui.source) return
+        if (v === 'static' && !ui.staticBoss) ui.staticBoss = staticPick()
+        ui.source = v
+        saveUi()
+        render()
+      })
+      $('staticSel').addEventListener('change', function (e) {
+        ui.staticBoss = e.target.value
+        ui.source = 'static'
+        saveUi()
+        render()
+      })
+      bindSeg($('backdropSeg'), function (v) {
+        ui.backdrop = v
+        saveUi()
+        render()
+      })
+      $('ovCopy').addEventListener('click', function () {
+        var btn = $('ovCopy')
+        copyText(currentUrl()).then(function (ok) {
+          if (!ok) return toast('Couldn’t copy URL', true)
+          btn.innerHTML = COPY_DONE
+          clearTimeout(btn._t)
+          btn._t = setTimeout(function () { btn.innerHTML = COPY_IDLE }, 1400)
+        })
+      })
+      $('ovOpen').addEventListener('click', function () {
+        Promise.resolve(api.openExternal(currentUrl())).catch(function (err) { toast(errMsg(err), true) })
+      })
+      window.addEventListener('resize', updateStage)
+
+      // ---------- Boot ----------
+      if (!R) { setAlert('Overlay renderer failed to load.'); return }
+      if (!ipc) { setAlert('Plugin bridge unavailable — reopen Setup from the panel.'); return }
+      ipc.on('state', function (next) { accept(next) })
+      invoke('getState')
+        .then(accept)
+        .catch(function (err) { setAlert('Couldn’t load overlay settings — ' + errMsg(err)) })
+    })()
+  </script>
+</body>
+</html>

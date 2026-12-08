@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RS3 HCIM Lives · OBS Overlay</title>
   <!--
-    Styled by the Overlays tab in Stagehand (saved config, pushed live over SSE).
+    Styled in the tracker's OBS Overlays & Setup window (saved config, pushed live over SSE).
     Optional query params override the saved config for this one source:
       ?bg=1 | ?bg=0        card backdrop on / off       (?transparent=1 also removes it)
       ?label=0             hide the label               ?count=1   show "3 / 3"
@@ -29,7 +29,7 @@
       // "/p/<plugin-id>" — keeps asset and event URLs correct regardless of trailing slashes.
       var m = /^\/p\/[^/]+/.exec(location.pathname)
       var BASE = m ? m[0] : '/p/rs3-tracker'
-      var VER = '1.2.0'
+      var VER = '2.0.0'
 
       function load(src, done) {
         var s = document.createElement('script')

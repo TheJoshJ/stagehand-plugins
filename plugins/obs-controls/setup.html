@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Studio Setup</title>
+  <style>
+    :root {
+      --canvas: #0c0c0b;
+      --surface: #151514;
+      --hover: #1e1e1d;
+      --hairline: #1f1f1e;
+      --border: #2a2a28;
+      --fg: #f5f4f0;
+      --muted: #8c8b85;
+      --faint: #5c5b56;
+      --accent: #c83232;
+      --accent-tint: #1d1414;
+      --live: #34d399;
+      --amber: #d9a441;
+      --font: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; border: 3px solid var(--canvas); }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+    button, input, select { font: inherit; color: inherit; }
+    button {
+      color: var(--fg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      height: 30px;
+      padding: 0 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+    }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover:not(:disabled) { background: #b02b2b; }
+    button.quiet { background: transparent; border-color: transparent; color: var(--muted); }
+    button.quiet:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+    button.icon { width: 30px; padding: 0; }
+    button.danger:hover:not(:disabled) { color: #f0a3a3; }
+    button.confirm { background: var(--accent); border-color: var(--accent); color: #fff; width: auto; padding: 0 10px; }
+
+    input, select {
+      height: 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0 10px;
+      color: var(--fg);
+      outline: none;
+      min-width: 0;
+      width: 100%;
+    }
+    input:focus, select:focus { border-color: #45443f; }
+    input::placeholder { color: var(--faint); }
+    select:disabled, input:disabled { color: var(--faint); cursor: default; }
+    select option { background: var(--surface); color: var(--fg); }
+
+    .shell { display: grid; grid-template-columns: 38fr 62fr; height: 100%; }
+
+    /* Connection column */
+    .conn {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--hairline);
+      min-width: 0;
+      overflow-y: auto;
+    }
+    .block { padding: 20px 24px; border-bottom: 1px solid var(--hairline); }
+    .title { font-size: 13.5px; font-weight: 600; margin: 0 0 14px; }
+    .status { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
+    .dot.connected { background: var(--live); }
+    .dot.connecting { background: var(--amber); }
+    .dot.auth_failed { background: var(--accent); }
+    .err { color: #e48f8f; font-size: 12px; margin-top: 6px; overflow-wrap: anywhere; }
+    .url {
+      margin-top: 14px;
+      padding: 8px 10px;
+      border: 1px solid var(--hairline);
+      border-radius: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row { display: flex; gap: 6px; margin-top: 12px; }
+
+    dl { margin: 0; display: grid; grid-template-columns: auto 1fr; }
+    dt, dd { margin: 0; padding: 7px 0; border-top: 1px solid var(--hairline); }
+    dl > :nth-child(1), dl > :nth-child(2) { border-top: 0; padding-top: 0; }
+    dt { color: var(--muted); padding-right: 16px; }
+    dd { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    dd.dim { color: var(--faint); }
+    dd .live { color: var(--live); }
+    dd .rec { color: #e48f8f; }
+
+    .foot { margin-top: auto; padding: 16px 24px 20px; color: var(--faint); font-size: 12px; }
+    .foot .last { color: var(--muted); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Rules column */
+    .rules { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .rules-head { display: flex; align-items: baseline; gap: 8px; padding: 20px 24px 12px; }
+    .rules-head .title { margin: 0; }
+    .count { color: var(--faint); font-weight: 500; }
+    .list { flex: 1; overflow-y: auto; padding: 0 24px; min-height: 0; }
+    .rule {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--hairline);
+    }
+    .rule:last-child { border-bottom: 1px solid var(--hairline); }
+    .rule .info { flex: 1; min-width: 0; }
+    .rule .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rule .what { color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rule .fired { color: var(--live); }
+    .rule .acts { display: flex; gap: 4px; flex-shrink: 0; }
+    .empty { color: var(--faint); padding: 12px 0; border-top: 1px solid var(--hairline); }
+
+    form.add { border-top: 1px solid var(--hairline); padding: 16px 24px 20px; flex-shrink: 0; }
+    .add-head { color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 112px; gap: 10px 10px; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field label { color: var(--muted); font-size: 11.5px; }
+    .field.span { grid-column: 1 / -1; }
+    .inline { display: flex; gap: 6px; }
+    .submit { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+    .msg { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg.bad { color: #e48f8f; }
+    .msg.good { color: var(--live); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="conn">
+      <div class="block">
+        <h1 class="title">OBS WebSocket</h1>
+        <div id="conn"></div>
+        <div class="row">
+          <button id="connBtn" class="primary" type="button">Connect</button>
+          <button id="refreshBtn" type="button" disabled></button>
+        </div>
+      </div>
+      <div class="block">
+        <dl id="summary"></dl>
+      </div>
+      <div class="foot">
+        <div id="last" class="last" hidden></div>
+        Change the URL or password in Plugin Settings.
+      </div>
+    </aside>
+
+    <main class="rules">
+      <div class="rules-head">
+        <h2 class="title">Channel Point Automation</h2>
+        <span id="ruleCount" class="count"></span>
+      </div>
+      <div id="list" class="list"></div>
+
+      <form id="addForm" class="add" autocomplete="off">
+        <div class="add-head">Add rule</div>
+        <div class="grid">
+          <div class="field span">
+            <label for="rTitle">Reward title</label>
+            <div class="inline">
+              <input id="rTitle" list="twRewards" placeholder="Exact Channel Point reward name" spellcheck="false" />
+              <button id="loadRewardsBtn" type="button"></button>
+            </div>
+            <datalist id="twRewards"></datalist>
+          </div>
+          <div class="field">
+            <label for="rAction">Action</label>
+            <select id="rAction">
+              <option value="switch_scene">Switch scene</option>
+              <option value="save_replay">Save replay</option>
+              <option value="mute_input">Mute audio source</option>
+              <option value="toggle_mute">Toggle audio mute</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rTarget" id="rTargetLabel">Scene</label>
+            <select id="rTarget"></select>
+          </div>
+          <div class="field">
+            <label for="rRevert">Auto-revert (sec)</label>
+            <input id="rRevert" type="number" min="0" step="1" value="15" title="0 = off" />
+          </div>
+        </div>
+        <div class="submit">
+          <span id="msg" class="msg"></span>
+          <button id="addRuleBtn" class="primary" type="submit">Add Rule</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    const api = window.stagehandPlugin
+
+    const ICONS = {
+      refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+      download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+      zap: '<path d="M13 2 4 14h8l-1 8 9-12h-8l1-8z"/>',
+      trash: '<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>'
+    }
+    function icon(name) {
+      return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'
+    }
+
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+    }
+
+    // ipc.invoke resolves { ok, data?, error? }; unwrap it and throw on failure.
+    function unwrap(res) {
+      if (res && typeof res === 'object' && 'ok' in res) {
+        if (res.ok) return res.data
+        throw new Error(res.error || 'Request failed')
+      }
+      return res
+    }
+    async function call(channel, payload) {
+      return unwrap(await api.ipc.invoke(channel, payload))
+    }
+    function errText(e) {
+      return e && e.message ? e.message : String(e)
+    }
+
+    const $ = (id) => document.getElementById(id)
+    let obs = null
+    let twitchRewards = []
+    let armedDelete = null
+    let armTimer = null
+    let msgTimer = null
+    const cache = {}
+
+    function setHtml(el, key, html) {
+      if (cache[key] === html) return
+      cache[key] = html
+      el.innerHTML = html
+    }
+
+    function say(text, tone) {
+      const el = $('msg')
+      el.textContent = text
+      el.className = 'msg' + (tone ? ' ' + tone : '')
+      clearTimeout(msgTimer)
+      msgTimer = setTimeout(() => { el.textContent = '' }, tone === 'bad' ? 5000 : 3000)
+    }
+
+    function ago(ts) {
+      const s = Math.max(0, Math.round((Date.now() - ts) / 1000))
+      if (s < 60) return s + 's ago'
+      const m = Math.round(s / 60)
+      if (m < 60) return m + 'm ago'
+      return Math.round(m / 60) + 'h ago'
+    }
+
+    function describe(r) {
+      const back = Number(r.revertAfterSec) || 0
+      if (r.action === 'switch_scene') return `Switch to “${r.sceneName}”` + (back ? ` · back after ${back}s` : '')
+      if (r.action === 'save_replay') return 'Save replay'
+      if (r.action === 'mute_input') return `Mute “${r.inputName}”` + (back ? ` · unmute after ${back}s` : '')
+      if (r.action === 'toggle_mute') return `Toggle mute “${r.inputName}”`
+      return 'Incomplete rule'
+    }
+
+    const STATUS_LABEL = {
+      connected: 'Connected',
+      connecting: 'Connecting…',
+      auth_failed: 'Password rejected',
+      disconnected: 'Disconnected'
+    }
+
+    function renderConn() {
+      const st = obs ? obs.status : 'disconnected'
+      const connected = st === 'connected'
+      setHtml($('conn'), 'conn', `
+        <div class="status"><span class="dot ${esc(st)}"></span>${esc(obs ? STATUS_LABEL[st] || 'Disconnected' : 'Loading…')}</div>
+        ${obs && obs.lastError && !connected ? `<div class="err">${esc(obs.lastError)}</div>` : ''}
+        <div class="url" title="${esc(obs && obs.wsUrl)}">${esc((obs && obs.wsUrl) || 'ws://127.0.0.1:4455')}</div>
+      `)
+
+      const connBtn = $('connBtn')
+      const busy = st === 'connecting'
+      connBtn.textContent = connected || busy ? 'Disconnect' : 'Connect'
+      connBtn.className = connected || busy ? '' : 'primary'
+      connBtn.disabled = !obs
+      $('refreshBtn').disabled = !connected
+
+      const dash = '<dd class="dim">—</dd>'
+      const rows = connected
+        ? `
+          <dt>Program scene</dt><dd title="${esc(obs.currentScene)}">${esc(obs.currentScene || '—')}</dd>
+          <dt>Scenes</dt><dd>${(obs.scenes || []).length}</dd>
+          <dt>Audio sources</dt><dd>${(obs.inputs || []).length}</dd>
+          <dt>Stream</dt><dd>${obs.streaming ? '<span class="rec">Live</span>' : 'Offline'}</dd>
+          <dt>Recording</dt><dd>${obs.recording ? (obs.recordingPaused ? 'Paused' : '<span class="rec">Recording</span>') : 'Idle'}</dd>
+          <dt>Replay buffer</dt><dd>${obs.replaySupported ? (obs.replayActive ? '<span class="live">Active</span>' : 'Off') : 'Not configured'}</dd>`
+        : `
+          <dt>Program scene</dt>${dash}
+          <dt>Scenes</dt>${dash}
+          <dt>Audio sources</dt>${dash}
+          <dt>Stream</dt>${dash}
+          <dt>Recording</dt>${dash}
+          <dt>Replay buffer</dt>${dash}`
+      setHtml($('summary'), 'summary', rows)
+
+      const last = $('last')
+      if (obs && obs.lastTriggered && obs.lastTriggered.at) {
+        const lt = obs.lastTriggered
+        last.textContent = `Last fired: ${lt.rewardTitle} · ${lt.source} · ${ago(lt.at)}`
+        last.hidden = false
+      } else {
+        last.hidden = true
+      }
+    }
+
+    function renderRules() {
+      const rules = (obs && obs.rules) || []
+      const connected = obs && obs.status === 'connected'
+      $('ruleCount').textContent = rules.length ? String(rules.length) : ''
+      const lt = obs && obs.lastTriggered
+      const html = rules.length
+        ? rules.map((r) => {
+            const fired = lt && lt.ruleId === r.id && Date.now() - lt.at < 60000
+            const confirming = armedDelete === r.id
+            return `
+              <div class="rule">
+                <div class="info">
+                  <div class="name" title="${esc(r.rewardTitle)}">${esc(r.rewardTitle)}</div>
+                  <div class="what">${esc(describe(r))}${fired ? ` · <span class="fired">fired ${esc(ago(lt.at))}</span>` : ''}</div>
+                </div>
+                <div class="acts">
+                  <button type="button" class="quiet" data-test="${esc(r.id)}" ${connected ? '' : 'disabled'} title="${connected ? 'Run this action now' : 'Connect to OBS to test'}">${icon('zap')}Test</button>
+                  ${confirming
+                    ? `<button type="button" class="confirm" data-del="${esc(r.id)}">Delete</button>`
+                    : `<button type="button" class="quiet icon danger" data-del="${esc(r.id)}" title="Delete rule" aria-label="Delete rule ${esc(r.rewardTitle)}">${icon('trash')}</button>`}
+                </div>
+              </div>`
+          }).join('')
+        : '<div class="empty">No rules yet.</div>'
+      setHtml($('list'), 'list', html)
+    }
+
+    function fillTargets() {
+      const action = $('rAction').value
+      const target = $('rTarget')
+      const revert = $('rRevert')
+      const label = $('rTargetLabel')
+      const prev = target.value
+      let items = []
+      let emptyText = ''
+      if (action === 'switch_scene') {
+        label.textContent = 'Scene'
+        items = (obs && obs.scenes) || []
+        emptyText = 'Connect OBS to list scenes'
+      } else if (action === 'save_replay') {
+        label.textContent = 'Target'
+        emptyText = 'Not needed'
+      } else {
+        label.textContent = 'Audio source'
+        items = ((obs && obs.inputs) || []).map((i) => i.name)
+        emptyText = 'Connect OBS to list sources'
+      }
+      const html = items.length
+        ? items.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+        : `<option value="">${esc(emptyText)}</option>`
+      if (cache.targets !== action + '|' + html) {
+        cache.targets = action + '|' + html
+        target.innerHTML = html
+        if (prev && items.includes(prev)) target.value = prev
+      }
+      target.disabled = action === 'save_replay' || !items.length
+      revert.disabled = !(action === 'switch_scene' || action === 'mute_input')
+    }
+
+    function renderRewards() {
+      $('twRewards').innerHTML = twitchRewards
+        .map((r) => `<option value="${esc(r.title)}">${r.cost ? esc(r.cost) + ' pts' : ''}</option>`)
+        .join('')
+      const btn = $('loadRewardsBtn')
+      btn.innerHTML = icon('download') + '<span>' + (twitchRewards.length ? 'Reload rewards' : 'Load Twitch Rewards') + '</span>'
+    }
+
+    function render() {
+      renderConn()
+      renderRules()
+      fillTargets()
+    }
+
+    async function loadRewards(silent) {
+      const btn = $('loadRewardsBtn')
+      btn.disabled = true
+      try {
+        const d = await call('obs:get-twitch-rewards')
+        const list = Array.isArray(d) ? d : d && Array.isArray(d.rewards) ? d.rewards : null
+        if (!list || (d && d.ok === false)) throw new Error((d && d.error) || 'Could not load Twitch rewards')
+        twitchRewards = list.filter((r) => r && r.title)
+        renderRewards()
+        if (!silent) say(`${twitchRewards.length} reward${twitchRewards.length === 1 ? '' : 's'} loaded`, 'good')
+      } catch (e) {
+        if (!silent) say(errText(e), 'bad')
+      } finally {
+        btn.disabled = false
+      }
+    }
+
+    // Connection controls
+    $('refreshBtn').innerHTML = icon('refresh') + '<span>Refresh</span>'
+    $('connBtn').addEventListener('click', async () => {
+      const st = obs ? obs.status : 'disconnected'
+      const ch = st === 'connected' || st === 'connecting' ? 'obs:disconnect' : 'obs:connect'
+      $('connBtn').disabled = true
+      try {
+        await call(ch)
+      } catch (e) {
+        say(errText(e), 'bad')
+      } finally {
+        $('connBtn').disabled = !obs
+      }
+    })
+    $('refreshBtn').addEventListener('click', async () => {
+      try {
+        await call('obs:refresh')
+      } catch (e) {
+        say(errText(e), 'bad')
+      }
+    })
+
+    // Rule list actions (delegated so re-renders never drop handlers)
+    $('list').addEventListener('click', async (ev) => {
+      const btn = ev.target.closest('button')
+      if (!btn || btn.disabled) return
+      const rules = (obs && obs.rules) || []
+      if (btn.dataset.del) {
+        const id = btn.dataset.del
+        if (armedDelete !== id) {
+          armedDelete = id
+          clearTimeout(armTimer)
+          armTimer = setTimeout(() => { armedDelete = null; renderRules() }, 3000)
+          renderRules()
+          return
+        }
+        armedDelete = null
+        clearTimeout(armTimer)
+        try {
+          await call('obs:save-rules', rules.filter((r) => r.id !== id))
+        } catch (e) {
+          say(errText(e), 'bad')
+          renderRules()
+        }
+        return
+      }
+      if (btn.dataset.test) {
+        const rule = rules.find((r) => r.id === btn.dataset.test)
+        if (!rule) return
+        btn.disabled = true
+        try {
+          await call('obs:test-rule', rule)
+          say(`Ran “${rule.rewardTitle}”`, 'good')
+        } catch (e) {
+          say(errText(e), 'bad')
+        } finally {
+          btn.disabled = false
+        }
+      }
+    })
+
+    // Add rule form
+    $('rAction').addEventListener('change', fillTargets)
+    $('loadRewardsBtn').addEventListener('click', () => loadRewards(false))
+    $('addForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault()
+      const rewardTitle = $('rTitle').value.trim()
+      const action = $('rAction').value
+      const target = $('rTarget').value
+      const revertAfterSec = Math.max(0, Math.floor(Number($('rRevert').value) || 0))
+      if (!rewardTitle) {
+        say('Enter a reward title', 'bad')
+        $('rTitle').focus()
+        return
+      }
+      if (action !== 'save_replay' && !target) {
+        say(action === 'switch_scene' ? 'Pick a scene' : 'Pick an audio source', 'bad')
+        return
+      }
+      const rule = {
+        id: 'r_' + Date.now(),
+        enabled: true,
+        rewardTitle,
+        action,
+        revertAfterSec,
+        ...(action === 'switch_scene' ? { sceneName: target } : {}),
+        ...(action === 'mute_input' || action === 'toggle_mute' ? { inputName: target } : {})
+      }
+      const btn = $('addRuleBtn')
+      btn.disabled = true
+      try {
+        await call('obs:save-rules', [...((obs && obs.rules) || []), rule])
+        $('rTitle').value = ''
+        say(`Added “${rewardTitle}”`, 'good')
+      } catch (e) {
+        say(errText(e), 'bad')
+      } finally {
+        btn.disabled = false
+      }
+    })
+
+    api.ipc.on('obs:state', (next) => {
+      if (!next || typeof next !== 'object') return
+      obs = next
+      render()
+    })
+
+    // Keep relative times ("fired 12s ago") fresh
+    setInterval(() => {
+      if (obs && obs.lastTriggered) {
+        renderConn()
+        renderRules()
+      }
+    }, 15000)
+
+    renderRewards()
+    render()
+    call('obs:get-state')
+      .then((initial) => {
+        if (initial && typeof initial === 'object' && !obs) {
+          obs = initial
+          render()
+        }
+      })
+      .catch((e) => say(errText(e), 'bad'))
+    loadRewards(true)
+  </script>
+</body>
+</html>
