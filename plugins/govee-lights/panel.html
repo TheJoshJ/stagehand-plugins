@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Govee Lights</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0a;
+      --card: #1a1a1a;
+      --border: #2a2a2a;
+      --fg: #faf9f5;
+      --muted: #b7b5a9;
+      --primary: #c83232;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+    }
+    h1 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+    p { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .swatch {
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: transform 100ms ease, border-color 100ms ease;
+    }
+    .swatch:hover { transform: scale(1.03); border-color: rgba(255, 255, 255, 0.45); }
+    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    button.btn {
+      background: var(--card);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.btn:hover { background: #242422; }
+    #status {
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      min-height: 34px;
+      user-select: text;
+    }
+    #devices {
+      margin-top: 10px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      user-select: text;
+    }
+  </style>
+</head>
+<body>
+  <h1>Govee Lights</h1>
+  <p>Click a color or redeem Channel Points to change room lighting.</p>
+
+  <div class="grid" id="swatches"></div>
+
+  <div class="row">
+    <input type="color" id="customColor" value="#c83232" style="width:40px;height:32px;background:none;border:none;cursor:pointer;" />
+    <button class="btn" id="applyCustom">Apply Color</button>
+    <button class="btn" id="discoverBtn" style="margin-left:auto;">Fetch Devices</button>
+  </div>
+
+  <div id="status">Ready. Configure Govee API Key, Device ID, and SKU in Plugins → Govee Lights.</div>
+  <div id="devices"></div>
+
+  <script>
+    const PRESETS = ['#c83232', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7', '#ffffff']
+    const swatchesEl = document.getElementById('swatches')
+    const statusEl = document.getElementById('status')
+    const devicesEl = document.getElementById('devices')
+    const colorInput = document.getElementById('customColor')
+
+    async function applyHex(hex) {
+      statusEl.textContent = 'Sending ' + hex + ' to Govee...'
+      const res = await window.stagehandPlugin.ipc.invoke('setColor', { hex })
+      if (res.ok) {
+        statusEl.textContent = 'Lights set to ' + hex
+      } else {
+        statusEl.textContent = 'Error: ' + (res.error || 'Unknown error')
+      }
+    }
+
+    for (const hex of PRESETS) {
+      const btn = document.createElement('button')
+      btn.className = 'swatch'
+      btn.style.background = hex
+      btn.title = hex
+      btn.onclick = () => applyHex(hex)
+      swatchesEl.appendChild(btn)
+    }
+
+    document.getElementById('applyCustom').onclick = () => applyHex(colorInput.value)
+
+    document.getElementById('discoverBtn').onclick = async () => {
+      statusEl.textContent = 'Fetching Govee devices...'
+      const res = await window.stagehandPlugin.ipc.invoke('listDevices')
+      if (res.ok) {
+        const list = res.data?.data || []
+        statusEl.textContent = 'Found ' + list.length + ' device(s).'
+        devicesEl.textContent = list
+          .map((d) => `${d.deviceName || 'Device'} | SKU: ${d.sku} | MAC: ${d.device}`)
+          .join('\n')
+      } else {
+        statusEl.textContent = 'Error: ' + (res.error || 'Failed to fetch devices')
+      }
+    }
+  </script>
+</body>
+</html>

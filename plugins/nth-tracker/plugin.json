@@ -1,0 +1,32 @@
+{
+  "id": "nth-tracker",
+  "name": "NTH Tracker",
+  "version": "1.0.0",
+  "description": "Native dark overlay controls for Group Lives, Signs of Life, Boss Trackers, and OBS links (nth.distortion.me).",
+  "author": "TheJoshJ",
+  "icon": {
+    "type": "heroicon",
+    "name": "HeartIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "permissions": [
+    "network:https://nth.distortion.me/*",
+    "secrets"
+  ],
+  "settings": [
+    {
+      "key": "apiKey",
+      "label": "API Key",
+      "type": "secret",
+      "placeholder": "Required to edit lives, kill counts, and drops",
+      "required": true
+    },
+    {
+      "key": "pollIntervalSec",
+      "label": "Sync interval (seconds)",
+      "type": "number",
+      "default": 4
+    }
+  ]
+}

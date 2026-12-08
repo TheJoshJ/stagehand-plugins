@@ -1,0 +1,46 @@
+{
+  "id": "govee-lights",
+  "name": "Govee Lights",
+  "version": "1.0.0",
+  "description": "Change Govee smart lights from Twitch Channel Point redemptions or manual swatches.",
+  "author": "TheJoshJ",
+  "icon": {
+    "type": "heroicon",
+    "name": "LightBulbIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "permissions": [
+    "twitch:events:read",
+    "network:https://openapi.api.govee.com/*",
+    "secrets"
+  ],
+  "settings": [
+    {
+      "key": "apiKey",
+      "label": "Govee API Key",
+      "type": "secret",
+      "placeholder": "From Govee Home App -> Settings -> Apply for API Key",
+      "required": true
+    },
+    {
+      "key": "deviceMac",
+      "label": "Device ID / MAC",
+      "type": "text",
+      "placeholder": "e.g. AA:BB:CC:DD:EE:FF:00:11"
+    },
+    {
+      "key": "sku",
+      "label": "Device Model (SKU)",
+      "type": "text",
+      "placeholder": "e.g. H6159"
+    },
+    {
+      "key": "rewardTitle",
+      "label": "Redemption Title",
+      "type": "text",
+      "default": "Change Lights",
+      "placeholder": "Exact Twitch Channel Point reward title"
+    }
+  ]
+}

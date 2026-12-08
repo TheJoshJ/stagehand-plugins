@@ -1,0 +1,86 @@
+# Drop this workflow into your public plugins monorepo (e.g. owner/stagehand-plugins/.github/workflows/publish.yml).
+# Expected repo structure:
+#   plugins/<plugin-id>/plugin.json
+#   plugins/<plugin-id>/plugin.js
+#   plugins/<plugin-id>/panel.html
+#
+# On every push to main, this zips each plugin, publishes/updates the "plugins-latest" GitHub Release,
+# and writes a fresh plugins.json index at the root of the repo with SHA-256 checksums!
+
+name: Publish Plugins Feed
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Package plugins and generate plugins.json
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p dist-zips
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const crypto = require("crypto");
+            const { execSync } = require("child_process");
+
+            const repo = process.env.REPO;
+            const pluginsRoot = path.resolve("plugins");
+            const dirs = fs.readdirSync(pluginsRoot, { withFileTypes: true }).filter((d) => d.isDirectory());
+            const entries = [];
+
+            for (const dir of dirs) {
+              const pluginDir = path.join(pluginsRoot, dir.name);
+              const manifestPath = path.join(pluginDir, "plugin.json");
+              if (!fs.existsSync(manifestPath)) continue;
+              const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+              const zipName = `${manifest.id}-v${manifest.version}.zip`;
+              const zipPath = path.resolve("dist-zips", zipName);
+              execSync(`cd "${pluginDir}" && zip -r "${zipPath}" .`, { stdio: "inherit" });
+              const sha256 = crypto.createHash("sha256").update(fs.readFileSync(zipPath)).digest("hex");
+              entries.push({
+                id: manifest.id,
+                name: manifest.name,
+                version: manifest.version,
+                description: manifest.description,
+                author: manifest.author,
+                icon: manifest.icon,
+                permissions: manifest.permissions || [],
+                downloadUrl: `https://github.com/${repo}/releases/download/plugins-latest/${zipName}`,
+                sha256
+              });
+            }
+
+            const feed = { name: repo.split("/")[1] || "Plugins", plugins: entries };
+            fs.writeFileSync("plugins.json", JSON.stringify(feed, null, 2) + "\n");
+          '
+
+      - name: Upload plugin zips to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view plugins-latest >/dev/null 2>&1 || gh release create plugins-latest --title "Plugins Latest" --notes "Automated plugin builds"
+          gh release upload plugins-latest dist-zips/*.zip --clobber
+
+      - name: Commit updated plugins.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add plugins.json
+          git diff --cached --quiet || (git commit -m "chore: update plugins.json" && git push)

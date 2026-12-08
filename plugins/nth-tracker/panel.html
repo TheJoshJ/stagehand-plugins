@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NTH Tracker</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --card: #1a1a1a;
+      --card-hover: #202020;
+      --border: #2a2a2a;
+      --border-strong: #3a3a38;
+      --fg: #faf9f5;
+      --muted: #b7b5a9;
+      --faint: #7d7b73;
+      --primary: #c83232;
+      --primary-soft: rgba(200, 50, 50, 0.14);
+      --primary-line: rgba(200, 50, 50, 0.38);
+      --primary-text: #f1a7a2;
+      --emerald: #34d399;
+      --amber: #f5b142;
+      --popover: #1c1c1b;
+      --radius: 0.5rem;
+      --radius-sm: calc(var(--radius) - 2px);
+      --font: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    * { user-select: none; -webkit-user-select: none; }
+    input.num { user-select: text; -webkit-user-select: text; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { overflow-x: hidden; overflow-y: auto; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3a3a38; }
+
+    button { font: inherit; color: inherit; }
+    img.px { image-rendering: pixelated; }
+
+    .wrap {
+      padding: 0 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* ---------- Status strip ---------- */
+    .strip {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 40px;
+      margin: 0 -12px;
+      padding: 0 8px 0 12px;
+      background: rgba(10, 10, 10, 0.92);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+    }
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex: none;
+      background: var(--amber);
+      box-shadow: 0 0 0 3px rgba(245, 177, 66, 0.12);
+      transition: background 150ms ease, box-shadow 150ms ease;
+    }
+    .dot[data-tone="live"] { background: var(--emerald); box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.12); }
+    .dot[data-tone="error"] { background: var(--primary); box-shadow: 0 0 0 3px rgba(200, 50, 50, 0.16); }
+    .dot[data-tone="busy"] { animation: pulse 1.1s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+    .status-text { white-space: nowrap; color: var(--fg); font-weight: 500; }
+    .status-text[data-tone="error"] { color: var(--primary-text); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .status-note {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      color: var(--faint);
+    }
+    .status-note::before { content: '·'; margin-right: 8px; color: var(--border-strong); }
+
+    .actions { display: flex; align-items: center; gap: 2px; flex: none; }
+    .ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .ghost:hover { background: var(--card); color: var(--fg); }
+    .ghost[aria-expanded="true"] { background: var(--card); color: var(--fg); border-color: var(--border); }
+    .ghost:focus-visible, .tab:focus-visible, .step:focus-visible, .mini:focus-visible, .menu-item:focus-visible {
+      outline: 2px solid rgba(200, 50, 50, 0.55);
+      outline-offset: 1px;
+    }
+    .ghost svg { width: 15px; height: 15px; flex: none; }
+    .ghost.icon-only { width: 28px; padding: 0; justify-content: center; }
+    .ghost.spinning svg { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 380px) { .ghost .lbl { display: none; } .ghost:not(.icon-only) { width: 28px; padding: 0; justify-content: center; } }
+
+    /* ---------- Popovers ---------- */
+    .pop {
+      position: absolute;
+      top: 38px;
+      right: 8px;
+      z-index: 30;
+      width: min(340px, calc(100vw - 16px));
+      background: var(--popover);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+      padding: 4px;
+      display: none;
+    }
+    .pop.open { display: block; animation: popin 120ms ease-out; }
+    @keyframes popin { from { opacity: 0; transform: translateY(-3px); } }
+    .pop.narrow { width: min(210px, calc(100vw - 16px)); }
+    .pop-head {
+      padding: 7px 8px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 32px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      text-align: left;
+      font-size: 13px;
+      color: var(--fg);
+      cursor: pointer;
+    }
+    .menu-item:hover { background: rgba(255, 255, 255, 0.05); }
+    .menu-item:disabled { color: var(--faint); cursor: default; background: transparent; }
+    .menu-item svg { width: 15px; height: 15px; color: var(--muted); flex: none; }
+    .menu-item .kbd { margin-left: auto; font-size: 11px; color: var(--faint); }
+    .menu-item.danger { color: var(--muted); }
+    .menu-item.danger.armed { color: var(--primary-text); background: var(--primary-soft); }
+    .menu-item.danger.armed svg { color: var(--primary-text); }
+    .sep { height: 1px; margin: 4px 0; background: var(--border); }
+
+    .obs-list { max-height: min(380px, calc(100vh - 60px)); overflow-y: auto; }
+    .obs-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 4px 6px 8px;
+      border-radius: var(--radius-sm);
+    }
+    .obs-row:hover { background: rgba(255, 255, 255, 0.04); }
+    .obs-meta { min-width: 0; flex: 1 1 auto; }
+    .obs-label { font-size: 13px; font-weight: 500; color: var(--fg); }
+    .obs-url {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--faint);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 26px;
+      min-width: 26px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      flex: none;
+      transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+    .mini:hover { color: var(--fg); border-color: var(--border-strong); background: var(--card-hover); }
+    .mini svg { width: 13px; height: 13px; }
+    .mini.icon { padding: 0; width: 26px; }
+    .mini.done { color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); }
+    .mini .copy-lbl { min-width: 38px; text-align: center; }
+
+    /* ---------- Cards ---------- */
+    .grid-top {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(176px, 100%), 1fr));
+      gap: 8px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px 12px;
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .aside { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .lives-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .hearts { display: flex; flex-wrap: wrap; gap: 4px; min-height: 26px; align-items: center; }
+    .hearts img { width: 26px; height: 26px; display: block; transition: opacity 150ms ease; }
+    .hearts img.empty { opacity: 0.55; }
+
+    .sol-rows { display: flex; flex-direction: column; gap: 6px; }
+    .sol-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .who { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; }
+    .who img { width: 20px; height: 20px; flex: none; }
+
+    /* ---------- Counter ---------- */
+    .counter {
+      display: inline-flex;
+      align-items: stretch;
+      height: 28px;
+      flex: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 120ms ease;
+    }
+    .counter:focus-within { border-color: var(--primary-line); }
+    .step {
+      width: 28px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 100ms ease, color 100ms ease;
+    }
+    .step svg { width: 13px; height: 13px; }
+    .step:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); color: var(--fg); }
+    .step:active:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+    .step:disabled { color: #4a4945; cursor: default; pointer-events: none; }
+    .num {
+      width: 44px;
+      border: 0;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-radius: 0;
+      padding: 0 2px;
+      margin: 0;
+      background: transparent;
+      color: var(--fg);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      outline: none;
+      cursor: text;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .num:focus { background: rgba(255, 255, 255, 0.04); }
+    .num[readonly] { cursor: default; }
+    .counter.lg { height: 32px; }
+    .counter.lg .step { width: 32px; }
+    .counter.lg .num { width: 58px; font-size: 15px; }
+    .counter.pending .num { color: var(--muted); }
+    .counter.flash { animation: flash 500ms ease-out; }
+    @keyframes flash { 0% { border-color: var(--primary); } 100% { border-color: var(--border); } }
+    .counter.locked { cursor: not-allowed; }
+    .counter.locked .num { color: var(--muted); }
+
+    /* ---------- Boss tracker ---------- */
+    .boss { padding: 0; overflow: hidden; }
+    .tabs {
+      display: flex;
+      gap: 2px;
+      padding: 0 6px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      position: relative;
+      flex: none;
+      height: 38px;
+      padding: 0 10px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 120ms ease;
+    }
+    .tab:hover { color: var(--fg); }
+    .tab::after {
+      content: '';
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: transparent;
+      transition: background 120ms ease;
+    }
+    .tab[aria-selected="true"] { color: var(--fg); }
+    .tab[aria-selected="true"]::after { background: var(--primary); }
+
+    .boss-body { padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+    .boss-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .boss-name { font-size: 14px; font-weight: 600; color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .kills { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .kill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 8px 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      min-width: 0;
+    }
+    .kill .slot { display: flex; min-width: 0; }
+    .kill .who-lbl { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
+    @media (max-width: 400px) {
+      .kill { flex-direction: column; align-items: stretch; gap: 6px; }
+      .kill .counter { flex: 1 1 auto; }
+      .kill .counter .num { flex: 1 1 0; width: 0; min-width: 0; }
+    }
+
+    .drops-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .drops { display: flex; flex-direction: column; }
+    .drop {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 4px 6px 2px;
+      border-top: 1px solid rgba(42, 42, 42, 0.6);
+      min-width: 0;
+    }
+    .drop:first-child { border-top: 0; }
+    .drop-img {
+      width: 32px;
+      height: 32px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .drop-img img { width: 28px; height: 28px; object-fit: contain; display: block; transition: opacity 150ms ease, filter 150ms ease; }
+    .drop-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 13.5px;
+      color: var(--fg);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-height: 1.3;
+      transition: color 150ms ease;
+    }
+    .drop.zero .drop-name { color: var(--faint); }
+    .drop.zero .drop-img img { opacity: 0.45; filter: grayscale(0.5); }
+    .drop.got .drop-img { border-color: var(--primary-line); background: rgba(200, 50, 50, 0.07); }
+    .drop.got .counter { border-color: var(--primary-line); }
+    .drop.got .num { color: var(--primary-text); background: var(--primary-soft); }
+    .drop.got .counter.pending .num { color: var(--muted); }
+
+    .empty-note { padding: 18px 0 8px; text-align: center; color: var(--faint); font-size: 12.5px; }
+    .skeleton .num { color: var(--faint); }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      z-index: 40;
+      max-width: calc(100vw - 24px);
+      transform: translate(-50%, 8px);
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--popover);
+      color: var(--fg);
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { border-color: var(--primary-line); color: var(--primary-text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="strip">
+      <div class="status" id="status" title="">
+        <span class="dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">Connecting</span>
+        <span class="status-note" id="statusNote" hidden>Read-only · Add API key in Plugins</span>
+      </div>
+      <div class="actions">
+        <button class="ghost" id="wheelBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="wheelPop" title="Dueling wheel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></svg>
+          <span class="lbl">Wheel</span>
+        </button>
+        <button class="ghost" id="obsBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="obsPop" title="OBS overlay links">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>
+          <span class="lbl">OBS</span>
+        </button>
+        <button class="ghost icon-only" id="refreshBtn" type="button" title="Refresh now" aria-label="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.8-4.2L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.8 4.2L20 16"/><path d="M20 20v-4h-4"/></svg>
+        </button>
+      </div>
+
+      <div class="pop narrow" id="wheelPop" role="menu">
+        <div class="pop-head">Dueling wheel</div>
+        <button class="menu-item" type="button" role="menuitem" data-spin="ryan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12-7.5z"/></svg>
+          Spin Ryan
+        </button>
+        <button class="menu-item" type="button" role="menuitem" data-spin="pup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12-7.5z"/></svg>
+          Spin PUP
+        </button>
+        <div class="sep"></div>
+        <button class="menu-item danger" type="button" role="menuitem" id="resetWheelBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5"/></svg>
+          <span id="resetLbl">Reset round</span>
+        </button>
+      </div>
+
+      <div class="pop" id="obsPop" role="menu">
+        <div class="pop-head">OBS browser sources</div>
+        <div class="obs-list" id="obsList"></div>
+      </div>
+    </header>
+
+    <section class="grid-top">
+      <div class="card" id="livesCard">
+        <div class="card-head">
+          <span class="eyebrow">Group lives</span>
+          <span class="aside" id="livesAside"></span>
+        </div>
+        <div class="lives-body">
+          <div class="hearts" id="hearts"></div>
+          <div id="livesCounterSlot"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="eyebrow">Signs of life</span>
+        </div>
+        <div class="sol-rows">
+          <div class="sol-row">
+            <span class="who"><img class="px" src="assets/SignOfLife.png" alt="" />PUP</span>
+            <span id="solPupSlot"></span>
+          </div>
+          <div class="sol-row">
+            <span class="who"><img class="px" src="assets/SignOfLife.png" alt="" />Ryan</span>
+            <span id="solRyanSlot"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card boss">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Boss"></div>
+      <div class="boss-body">
+        <div class="boss-title">
+          <span class="boss-name" id="bossName"></span>
+          <span class="aside" id="killsTotal"></span>
+        </div>
+        <div>
+          <div class="drops-head"><span class="eyebrow">Kill count</span></div>
+          <div class="kills">
+            <div class="kill"><span class="who-lbl">PUP</span><span class="slot" id="killPupSlot"></span></div>
+            <div class="kill"><span class="who-lbl">RYAN</span><span class="slot" id="killRyanSlot"></span></div>
+          </div>
+        </div>
+        <div>
+          <div class="drops-head">
+            <span class="eyebrow">Tracked drops</span>
+            <span class="aside" id="dropsAside"></span>
+          </div>
+          <div class="drops" id="drops"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    ;(function () {
+      'use strict'
+
+      var api = window.stagehandPlugin
+      var ipc = api && api.ipc
+
+      var ICON_MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>'
+      var ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+      var ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>'
+      var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+      var ICON_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></svg>'
+
+      var LOCKED_MSG = 'Read-only. Add your NTH API key in Plugins → NTH Tracker.'
+
+      // ---------- State ----------
+      var snap = null
+      var selectedBossId = null
+      var renderedBossId = null
+      var renderedObsKey = ''
+      var savingCount = 0
+      var refreshing = false
+      var localError = null
+      var localErrorTimer = null
+
+      // Per-counter optimistic values while requests are in flight: key -> { value, inflight }
+      var pending = {}
+      // Counter registry: key -> controller
+      var counters = {}
+
+      function $(id) { return document.getElementById(id) }
+
+      function el(tag, cls, text) {
+        var n = document.createElement(tag)
+        if (cls) n.className = cls
+        if (text != null) n.textContent = text
+        return n
+      }
+
+      function toInt(v) {
+        var n = Number(v)
+        return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0
+      }
+
+      function errMsg(err) {
+        var m = err && err.message ? err.message : String(err)
+        // Strip Electron's IPC wrapper prefix
+        return m.replace(/^Error invoking remote method '[^']+':\s*/, '').replace(/^Error:\s*/, '')
+      }
+
+      // ---------- Toast ----------
+      var toastTimer = null
+      function toast(msg, isError) {
+        var t = $('toast')
+        t.textContent = msg
+        t.classList.toggle('error', !!isError)
+        t.classList.add('show')
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(function () { t.classList.remove('show') }, isError ? 3600 : 1800)
+      }
+
+      function setLocalError(msg) {
+        localError = msg
+        clearTimeout(localErrorTimer)
+        localErrorTimer = setTimeout(function () { localError = null; renderStatus() }, 5000)
+        renderStatus()
+      }
+
+      // ---------- Counter component ----------
+      // opts: { key, large, getValue(), getMax(), send(payload) }
+      function createCounter(opts) {
+        var root = el('span', 'counter' + (opts.large ? ' lg' : ''))
+        var dec = el('button', 'step')
+        dec.type = 'button'
+        dec.setAttribute('aria-label', 'Decrease')
+        dec.innerHTML = ICON_MINUS
+        var input = el('input', 'num')
+        input.type = 'text'
+        input.inputMode = 'numeric'
+        input.autocomplete = 'off'
+        input.spellcheck = false
+        input.setAttribute('aria-label', opts.label || 'Value')
+        var inc = el('button', 'step')
+        inc.type = 'button'
+        inc.setAttribute('aria-label', 'Increase')
+        inc.innerHTML = ICON_PLUS
+        root.appendChild(dec)
+        root.appendChild(input)
+        root.appendChild(inc)
+
+        var editing = false
+        var editStart = null
+
+        function shown() {
+          var p = pending[opts.key]
+          if (p) return p.value
+          return opts.getValue()
+        }
+
+        function locked() { return !(snap && snap.hasApiKey) }
+
+        function sync() {
+          var v = shown()
+          var known = v != null
+          var max = opts.getMax ? opts.getMax() : null
+          var isLocked = locked()
+          root.classList.toggle('locked', isLocked)
+          root.classList.toggle('pending', !!pending[opts.key])
+          root.classList.toggle('skeleton', !known)
+          if (!editing) input.value = known ? String(v) : '–'
+          input.readOnly = isLocked || !known
+          dec.disabled = isLocked || !known || v <= 0
+          inc.disabled = isLocked || !known || (max != null && v >= max)
+          root.title = isLocked ? LOCKED_MSG : ''
+        }
+
+        function step(delta) {
+          var v = shown()
+          if (v == null || locked()) return
+          var max = opts.getMax ? opts.getMax() : null
+          var next = v + delta
+          if (next < 0 || (max != null && next > max)) return
+          run(next, { action: delta > 0 ? 'increment' : 'decrement', amount: 1 })
+        }
+
+        function run(next, payload) {
+          var key = opts.key
+          var p = pending[key] || (pending[key] = { value: next, inflight: 0 })
+          p.value = next
+          p.inflight++
+          savingCount++
+          sync()
+          renderStatus()
+          opts.onLocal && opts.onLocal(next)
+          Promise.resolve()
+            .then(function () { return opts.send(payload) })
+            .then(function (res) {
+              if (res && typeof res === 'object' && 'status' in res) applySnapshot(res, true)
+            })
+            .catch(function (err) {
+              var m = errMsg(err)
+              setLocalError(m)
+              toast(m, true)
+              root.classList.remove('flash')
+              void root.offsetWidth
+              root.classList.add('flash')
+              // Roll back to server truth for this key
+              if (pending[key]) pending[key].failed = true
+            })
+            .then(function () {
+              savingCount = Math.max(0, savingCount - 1)
+              var cur = pending[key]
+              if (cur) {
+                cur.inflight--
+                if (cur.inflight <= 0) delete pending[key]
+              }
+              renderAll()
+            })
+        }
+
+        function commit() {
+          if (!editing) return
+          editing = false
+          var raw = input.value.trim()
+          var v = shown()
+          if (raw === '' || !/^\d+$/.test(raw) || v == null) { sync(); return }
+          var next = parseInt(raw, 10)
+          var max = opts.getMax ? opts.getMax() : null
+          if (max != null && next > max) next = max
+          if (next === v) { sync(); return }
+          run(next, { action: 'set', value: next })
+        }
+
+        dec.addEventListener('click', function () { step(-1) })
+        inc.addEventListener('click', function () { step(1) })
+
+        input.addEventListener('focus', function () {
+          if (input.readOnly) {
+            if (locked()) toast(LOCKED_MSG)
+            input.blur()
+            return
+          }
+          editing = true
+          editStart = input.value
+          requestAnimationFrame(function () { input.select() })
+        })
+        input.addEventListener('input', function () {
+          var cleaned = input.value.replace(/[^\d]/g, '').slice(0, 7)
+          if (cleaned !== input.value) input.value = cleaned
+        })
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); input.blur() }
+          else if (e.key === 'Escape') {
+            e.preventDefault()
+            e.stopPropagation()
+            editing = false
+            input.value = editStart
+            input.blur()
+            sync()
+          } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault()
+            editing = false
+            input.blur()
+            step(e.key === 'ArrowUp' ? 1 : -1)
+            sync()
+          }
+        })
+        input.addEventListener('blur', commit)
+
+        root.addEventListener('click', function (e) {
+          if (locked() && e.target !== input) toast(LOCKED_MSG)
+        })
+
+        var ctl = { root: root, sync: sync, key: opts.key }
+        counters[opts.key] = ctl
+        sync()
+        return ctl
+      }
+
+      function mount(slotId, ctl) {
+        var slot = $(slotId)
+        slot.textContent = ''
+        slot.appendChild(ctl.root)
+      }
+
+      // ---------- Data accessors ----------
+      function lives() { return snap && snap.lives }
+      function bossDefs() { return (snap && snap.bossDefinitions) || {} }
+      function bossState(id) { return snap && snap.bosses ? snap.bosses[id] : null }
+
+      // ---------- Static counters ----------
+      mount('livesCounterSlot', createCounter({
+        key: 'lives',
+        label: 'Group lives',
+        getValue: function () { var l = lives(); return l ? toInt(l.lives) : null },
+        getMax: function () { var l = lives(); return l && l.maxLives != null ? toInt(l.maxLives) : null },
+        send: function (p) { return ipc.invoke('updateLives', p) },
+        onLocal: function () { renderHearts() }
+      }))
+
+      ;['pup', 'ryan'].forEach(function (tracker) {
+        mount(tracker === 'pup' ? 'solPupSlot' : 'solRyanSlot', createCounter({
+          key: 'sol:' + tracker,
+          label: (tracker === 'pup' ? 'PUP' : 'Ryan') + ' signs of life',
+          getValue: function () {
+            var l = lives()
+            return l && l.signsOfLife ? toInt(l.signsOfLife[tracker]) : null
+          },
+          send: function (p) {
+            return ipc.invoke('updateSignOfLife', {
+              tracker: tracker, action: p.action, amount: p.amount, value: p.value
+            })
+          }
+        }))
+      })
+
+      // Kill counters are rebuilt per boss so pending keys stay boss-scoped
+      function buildKillCounters(bossId) {
+        ;['pup', 'ryan'].forEach(function (tracker) {
+          delete counters['kill:' + bossId + ':' + tracker]
+          mount(tracker === 'pup' ? 'killPupSlot' : 'killRyanSlot', createCounter({
+            key: 'kill:' + bossId + ':' + tracker,
+            large: true,
+            label: (tracker === 'pup' ? 'PUP' : 'Ryan') + ' kills',
+            getValue: function () {
+              var b = bossState(bossId)
+              return b && b.kills ? toInt(b.kills[tracker]) : null
+            },
+            send: function (p) {
+              return ipc.invoke('updateBossKills', {
+                bossId: bossId, tracker: tracker, action: p.action, amount: p.amount, value: p.value
+              })
+            },
+            onLocal: function () { renderBossSummary() }
+          }))
+        })
+      }
+
+      function buildDrops(bossId) {
+        var host = $('drops')
+        host.textContent = ''
+        Object.keys(counters).forEach(function (k) { if (k.indexOf('drop:') === 0 || k.indexOf('kill:') === 0) delete counters[k] })
+        var def = bossDefs()[bossId]
+        if (!def || !def.drops || !def.drops.length) {
+          host.appendChild(el('div', 'empty-note', 'No tracked drops for this boss.'))
+          return
+        }
+        def.drops.forEach(function (drop) {
+          var row = el('div', 'drop zero')
+          row.dataset.dropId = drop.id
+          var imgWrap = el('span', 'drop-img')
+          var img = el('img')
+          img.src = drop.image
+          img.alt = ''
+          img.loading = 'lazy'
+          img.decoding = 'async'
+          imgWrap.appendChild(img)
+          var name = el('span', 'drop-name', drop.name)
+          name.title = drop.name
+          var ctl = createCounter({
+            key: 'drop:' + bossId + ':' + drop.id,
+            label: drop.name + ' count',
+            getValue: function () {
+              var b = bossState(bossId)
+              return b && b.drops ? toInt(b.drops[drop.id]) : null
+            },
+            send: function (p) {
+              return ipc.invoke('updateBossDrop', {
+                bossId: bossId, dropId: drop.id, action: p.action, amount: p.amount, value: p.value
+              })
+            },
+            onLocal: function () { renderBossSummary() }
+          })
+          row.appendChild(imgWrap)
+          row.appendChild(name)
+          row.appendChild(ctl.root)
+          host.appendChild(row)
+        })
+      }
+
+      // ---------- Renderers ----------
+      function renderStatus() {
+        var dot = $('statusDot')
+        var text = $('statusText')
+        var note = $('statusNote')
+        var tone, label
+        var err = localError || (snap && snap.status === 'error' ? snap.error || 'Connection error' : null)
+        if (savingCount > 0) { tone = 'busy'; label = 'Saving…' }
+        else if (err) { tone = 'error'; label = err }
+        else if (!snap || snap.status === 'connecting') { tone = 'busy'; label = 'Connecting' }
+        else if (refreshing) { tone = 'busy'; label = 'Syncing' }
+        else { tone = 'live'; label = 'Live' }
+        dot.dataset.tone = tone
+        text.dataset.tone = tone
+        text.textContent = label
+        note.hidden = !(snap && !snap.hasApiKey) || tone === 'error'
+        var sub = snap && snap.lastSyncAt ? 'Last sync ' + new Date(snap.lastSyncAt).toLocaleTimeString() : ''
+        $('status').title = tone === 'error' ? label + (sub ? '\n' + sub : '') : sub
+        $('refreshBtn').classList.toggle('spinning', refreshing)
+      }
+
+      function renderHearts() {
+        var host = $('hearts')
+        var l = lives()
+        var c = counters.lives
+        var cur = pending.lives ? pending.lives.value : (l ? toInt(l.lives) : 0)
+        var max = l ? Math.max(toInt(l.maxLives), cur) : 0
+        if (host.childElementCount !== max) {
+          host.textContent = ''
+          for (var i = 0; i < max; i++) {
+            var img = el('img', 'px')
+            img.alt = ''
+            img.width = 26
+            img.height = 26
+            host.appendChild(img)
+          }
+        }
+        for (var j = 0; j < host.children.length; j++) {
+          var full = j < cur
+          var node = host.children[j]
+          var src = full ? 'assets/FullHeart.png' : 'assets/EmptyHeart.png'
+          if (node.getAttribute('src') !== src) node.setAttribute('src', src)
+          node.classList.toggle('empty', !full)
+        }
+        $('livesAside').textContent = l ? cur + ' / ' + toInt(l.maxLives) : ''
+        if (c) c.sync()
+      }
+
+      function renderTabs() {
+        var host = $('tabs')
+        var order = (snap && snap.bossOrder) || []
+        var defs = bossDefs()
+        if (host.dataset.key !== order.join(',')) {
+          host.textContent = ''
+          order.forEach(function (id) {
+            var d = defs[id]
+            if (!d) return
+            var b = el('button', 'tab', d.shortName || d.name || id)
+            b.type = 'button'
+            b.setAttribute('role', 'tab')
+            b.dataset.boss = id
+            b.addEventListener('click', function () { selectBoss(id) })
+            host.appendChild(b)
+          })
+          host.dataset.key = order.join(',')
+        }
+        host.onkeydown = function (e) {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+          var ids = Array.prototype.map.call(host.children, function (b) { return b.dataset.boss })
+          var i = ids.indexOf(selectedBossId)
+          var n = ids[(i + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length]
+          if (!n) return
+          e.preventDefault()
+          selectBoss(n)
+          var t = host.querySelector('[data-boss="' + n + '"]')
+          if (t) t.focus()
+        }
+        Array.prototype.forEach.call(host.children, function (b) {
+          var on = b.dataset.boss === selectedBossId
+          b.setAttribute('aria-selected', on ? 'true' : 'false')
+          b.tabIndex = on ? 0 : -1
+        })
+      }
+
+      function renderBossSummary() {
+        var id = selectedBossId
+        var def = bossDefs()[id]
+        $('bossName').textContent = def ? def.name : ''
+        var killKeys = ['pup', 'ryan']
+        var b = bossState(id)
+        var total = 0
+        var known = !!(b && b.kills)
+        killKeys.forEach(function (t) {
+          var p = pending['kill:' + id + ':' + t]
+          total += p ? p.value : (known ? toInt(b.kills[t]) : 0)
+        })
+        $('killsTotal').textContent = known ? total.toLocaleString() + ' total kills' : ''
+
+        var got = 0
+        var count = 0
+        var drops = def && def.drops ? def.drops : []
+        var rows = $('drops').children
+        drops.forEach(function (d, i) {
+          var p = pending['drop:' + id + ':' + d.id]
+          var v = p ? p.value : (b && b.drops ? toInt(b.drops[d.id]) : 0)
+          if (v > 0) got++
+          count += v
+          var row = rows[i]
+          if (row && row.dataset.dropId === d.id) {
+            row.classList.toggle('zero', v === 0)
+            row.classList.toggle('got', v > 0)
+          }
+        })
+        $('dropsAside').textContent = b && b.drops ? got + ' / ' + drops.length + ' obtained' : (b ? '' : 'Loading…')
+      }
+
+      function renderObs() {
+        var pages = (snap && snap.obsPages) || []
+        var key = pages.map(function (p) { return p.url }).join('|')
+        if (key === renderedObsKey) return
+        renderedObsKey = key
+        var host = $('obsList')
+        host.textContent = ''
+        pages.forEach(function (p) {
+          var row = el('div', 'obs-row')
+          var meta = el('div', 'obs-meta')
+          meta.appendChild(el('div', 'obs-label', p.label))
+          var url = el('div', 'obs-url', p.url.replace(/^https?:\/\//, ''))
+          url.title = p.hint ? p.hint + '\n' + p.url : p.url
+          meta.appendChild(url)
+          var copy = el('button', 'mini')
+          copy.type = 'button'
+          copy.title = 'Copy URL'
+          copy.innerHTML = ICON_COPY + '<span class="copy-lbl">Copy</span>'
+          copy.addEventListener('click', function (e) {
+            e.stopPropagation()
+            copyText(p.url).then(function (ok) {
+              if (!ok) { toast('Could not copy URL', true); return }
+              copy.classList.add('done')
+              copy.innerHTML = ICON_CHECK + '<span class="copy-lbl">Copied</span>'
+              setTimeout(function () {
+                copy.classList.remove('done')
+                copy.innerHTML = ICON_COPY + '<span class="copy-lbl">Copy</span>'
+              }, 1400)
+            })
+          })
+          var open = el('button', 'mini icon')
+          open.type = 'button'
+          open.title = 'Open in browser'
+          open.setAttribute('aria-label', 'Open ' + p.label)
+          open.innerHTML = ICON_OPEN
+          open.addEventListener('click', function (e) {
+            e.stopPropagation()
+            Promise.resolve(api.openExternal(p.url)).catch(function (err) { toast(errMsg(err), true) })
+          })
+          row.appendChild(meta)
+          row.appendChild(copy)
+          row.appendChild(open)
+          host.appendChild(row)
+        })
+      }
+
+      function renderAll() {
+        renderStatus()
+        if (!snap) return
+        if (!selectedBossId) selectedBossId = snap.selectedBossId
+        renderTabs()
+        if (renderedBossId !== selectedBossId) {
+          renderedBossId = selectedBossId
+          buildDrops(selectedBossId)
+          buildKillCounters(selectedBossId)
+        }
+        renderHearts()
+        Object.keys(counters).forEach(function (k) { counters[k].sync() })
+        renderBossSummary()
+        renderObs()
+      }
+
+      // ---------- Snapshot handling ----------
+      var selectSeq = 0
+      var selectInFlight = 0
+      function applySnapshot(next, fromMutation) {
+        if (!next || typeof next !== 'object') return
+        snap = next
+        // Don't let a push yank the tab back while our own selectBoss call is pending
+        if (!selectInFlight) selectedBossId = next.selectedBossId || selectedBossId
+        if (fromMutation) localError = null
+        renderAll()
+      }
+
+      function selectBoss(id) {
+        if (id === selectedBossId) return
+        selectedBossId = id
+        renderAll()
+        var seq = ++selectSeq
+        selectInFlight++
+        ipc.invoke('selectBoss', { bossId: id })
+          .then(function (res) {
+            selectInFlight--
+            if (seq === selectSeq) applySnapshot(res)
+          })
+          .catch(function (err) {
+            selectInFlight--
+            toast(errMsg(err), true)
+          })
+      }
+
+      function refresh() {
+        if (refreshing) return
+        refreshing = true
+        renderStatus()
+        ipc.invoke('refresh')
+          .then(function (res) { applySnapshot(res) })
+          .catch(function (err) { setLocalError(errMsg(err)) })
+          .then(function () { refreshing = false; renderStatus() })
+      }
+
+      // ---------- Clipboard ----------
+      function copyText(text) {
+        function fallback() {
+          try {
+            var ta = document.createElement('textarea')
+            ta.value = text
+            ta.setAttribute('readonly', '')
+            ta.style.position = 'fixed'
+            ta.style.opacity = '0'
+            document.body.appendChild(ta)
+            ta.select()
+            var ok = document.execCommand('copy')
+            document.body.removeChild(ta)
+            return ok
+          } catch (e) { return false }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(function () { return true }, function () { return fallback() })
+        }
+        return Promise.resolve(fallback())
+      }
+
+      // ---------- Popovers ----------
+      var pops = [
+        { btn: $('wheelBtn'), pop: $('wheelPop') },
+        { btn: $('obsBtn'), pop: $('obsPop') }
+      ]
+      function closePops(except) {
+        pops.forEach(function (p) {
+          if (p.pop === except) return
+          p.pop.classList.remove('open')
+          p.btn.setAttribute('aria-expanded', 'false')
+        })
+        if (except !== $('wheelPop')) disarmReset()
+      }
+      pops.forEach(function (p) {
+        p.btn.addEventListener('click', function (e) {
+          e.stopPropagation()
+          var open = !p.pop.classList.contains('open')
+          closePops(p.pop)
+          p.pop.classList.toggle('open', open)
+          p.btn.setAttribute('aria-expanded', open ? 'true' : 'false')
+          if (!open && p.pop === $('wheelPop')) disarmReset()
+        })
+        p.pop.addEventListener('click', function (e) { e.stopPropagation() })
+      })
+      document.addEventListener('click', function () { closePops(null) })
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closePops(null)
+      })
+
+      // ---------- Wheel ----------
+      var resetArmed = false
+      var resetTimer = null
+      function disarmReset() {
+        resetArmed = false
+        clearTimeout(resetTimer)
+        $('resetWheelBtn').classList.remove('armed')
+        $('resetLbl').textContent = 'Reset round'
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-spin]'), function (b) {
+        b.addEventListener('click', function () {
+          var who = b.dataset.spin
+          var label = who === 'pup' ? 'PUP' : 'Ryan'
+          b.disabled = true
+          ipc.invoke('spinWheel', { participant: who })
+            .then(function () { toast('Wheel spun for ' + label); closePops(null) })
+            .catch(function (err) { toast(errMsg(err), true) })
+            .then(function () { b.disabled = false })
+        })
+      })
+
+      $('resetWheelBtn').addEventListener('click', function () {
+        var btn = $('resetWheelBtn')
+        if (!resetArmed) {
+          resetArmed = true
+          btn.classList.add('armed')
+          $('resetLbl').textContent = 'Click again to reset'
+          clearTimeout(resetTimer)
+          resetTimer = setTimeout(disarmReset, 3000)
+          return
+        }
+        disarmReset()
+        btn.disabled = true
+        ipc.invoke('resetWheel')
+          .then(function () { toast('Wheel round reset'); closePops(null) })
+          .catch(function (err) { toast(errMsg(err), true) })
+          .then(function () { btn.disabled = false })
+      })
+
+      $('refreshBtn').addEventListener('click', refresh)
+
+      // ---------- Boot ----------
+      if (!ipc) {
+        snap = null
+        localError = 'Plugin bridge unavailable'
+        renderStatus()
+        return
+      }
+
+      ipc.on('state', function (next) { applySnapshot(next) })
+
+      ipc.invoke('getState')
+        .then(function (res) { applySnapshot(res) })
+        .catch(function (err) { setLocalError(errMsg(err)) })
+
+      // Keep the "Last sync" tooltip fresh
+      setInterval(renderStatus, 15000)
+      renderStatus()
+    })()
+  </script>
+</body>
+</html>
