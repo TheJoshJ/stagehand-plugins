@@ -13,7 +13,7 @@
 ;(function (global) {
   'use strict'
 
-  var VERSION = '1.1.0'
+  var VERSION = '1.2.0'
 
   var ACCENT_PRESETS = [
     { value: '#f5b142', label: 'Gold' },
@@ -21,6 +21,15 @@
     { value: '#34d399', label: 'Emerald' },
     { value: '#38bdf8', label: 'Sky' },
     { value: '#faf9f5', label: 'White' }
+  ]
+
+  var CARD_PRESETS = [
+    { value: '#0c0c0c', label: 'Obsidian' },
+    { value: '#1a1a1d', label: 'Charcoal' },
+    { value: '#101827', label: 'Midnight' },
+    { value: '#210d10', label: 'Deep Crimson' },
+    { value: '#0d1e17', label: 'Pine' },
+    { value: '#191128', label: 'Deep Violet' }
   ]
 
   var SCHEMA = {
@@ -33,6 +42,7 @@
       showCount: { type: 'bool', def: false },
       background: { type: 'enum', values: ['none', 'card'], def: 'none' },
       bgOpacity: { type: 'num', min: 0, max: 100, step: 1, def: 85 },
+      bgColor: { type: 'color', def: '#0c0c0c' },
       borderRadius: { type: 'num', min: 0, max: 16, step: 1, def: 8 },
       emptyOpacity: { type: 'num', min: 10, max: 70, step: 1, def: 38 }
     },
@@ -45,6 +55,7 @@
       scale: { type: 'num', min: 0.5, max: 2.5, step: 0.05, def: 1 },
       background: { type: 'enum', values: ['card', 'none'], def: 'card' },
       bgOpacity: { type: 'num', min: 0, max: 100, step: 1, def: 88 },
+      bgColor: { type: 'color', def: '#0c0c0c' },
       borderRadius: { type: 'num', min: 0, max: 16, step: 1, def: 8 },
       showHeader: { type: 'bool', def: true },
       useShortName: { type: 'bool', def: false },
@@ -142,6 +153,13 @@
     num('opacity', 'bgOpacity')
     num('radius', 'borderRadius')
     if (has('transparent')) out.background = on('transparent') ? 'none' : 'card'
+    // Card color: 6-digit hex with or without '#' (URL-encode '#' as %23). A color implies the card backdrop
+    // unless ?bg / ?transparent says otherwise.
+    var cardColor = ['bgColor', 'bgcolor', 'cardColor', 'cardcolor'].filter(has)[0]
+    if (cardColor) {
+      out.bgColor = String(p.get(cardColor))
+      if (!has('bg') && !has('transparent') && sanitizeValue(SCHEMA[target].bgColor, out.bgColor)) out.background = 'card'
+    }
 
     if (target === 'log') {
       if (has('bg')) out.background = on('bg') ? 'card' : 'none'
@@ -194,6 +212,21 @@
     'border:1px solid transparent;border-radius:var(--rs3o-radius,8px)}',
     '.rs3o.is-card{background:var(--rs3o-bg);border-color:var(--rs3o-line);box-shadow:inset 0 1px 0 var(--rs3o-hi)}',
     '.rs3o.is-soft .rs3o-shadow,.rs3o.is-soft .rs3o-shadow b{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.6)}',
+    /* Light cards: ink text + dark hairlines so bright card colors stay crisp in OBS */
+    '.rs3o.is-light{color:#17161a}',
+    '.rs3o.is-light .rs3o-label{color:#55534c}',
+    '.rs3o.is-light .rs3o-count{color:#17161a}',
+    '.rs3o.is-light .rs3o-count span{color:#6b6960}',
+    '.rs3o.is-light .rs3o-count.zero b{color:#b42323}',
+    '.rs3o.is-light .rs3o-stats{color:#5d5b54}',
+    '.rs3o.is-light .rs3o-stats b{color:#141413}',
+    '.rs3o.is-light .rs3o-rule{background:rgba(0,0,0,.2)}',
+    '.rs3o.is-light .rs3o-slot{background:rgba(0,0,0,.045);border-color:rgba(0,0,0,.12)}',
+    '.rs3o.is-light .rs3o-cell.got .rs3o-slot{background:rgba(var(--rs3o-accent-rgb),.16);border-color:rgba(var(--rs3o-accent-rgb),.75)}',
+    '.rs3o.is-light .rs3o-iname,.rs3o.is-light .rs3o-empty{color:#6b6960}',
+    '.rs3o.is-light .rs3o-cell.got .rs3o-iname{color:#17161a}',
+    '.rs3o.is-light.ms-silhouette .rs3o-cell:not(.got) img{filter:brightness(0)}',
+    '.rs3o.is-light .rs3o-cell.got img{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}',
 
     /* Lives */
     '.rs3o-lives{gap:6px;padding:8px}',
@@ -247,7 +280,7 @@
     '.rs3o-log.is-bare .rs3o-cell.got .rs3o-slot{background:linear-gradient(rgba(var(--rs3o-accent-rgb),.12),rgba(var(--rs3o-accent-rgb),.12)),rgba(10,10,10,.62)}',
     '.rs3o-cell.got img{opacity:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}',
     '.rs3o-cell.gain .rs3o-slot{animation:rs3o-gain .9s ease-out}',
-    '.rs3o-qty{position:absolute;right:3px;bottom:2px;font-size:max(10px,calc(var(--rs3o-slot) * .22));font-weight:700;line-height:1;color:var(--rs3o-accent-text);',
+    '.rs3o-qty{position:absolute;right:3px;bottom:2px;font-size:max(10px,calc(var(--rs3o-slot) * .22));font-weight:700;line-height:1;color:var(--rs3o-qty-text,var(--rs3o-accent-text));',
     'font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000,0 0 3px #000}',
     '.rs3o-iname{width:100%;font-size:10px;line-height:1.2;text-align:center;color:#8f8d84;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}',
     '.rs3o-cell.got .rs3o-iname{color:#faf9f5}',
@@ -276,11 +309,21 @@
   }
   function assetUrl(base, path) { return normBase(base) + String(path || '').replace(/^\/+/, '') }
   function a3(n) { return String(Math.round(n * 1000) / 1000) }
-  function rgbOf(hex) {
-    var h = /^#([0-9a-f]{6})$/i.exec(hex || '')
-    var v = parseInt(h ? h[1] : 'f5b142', 16)
+  function rgbOf(hex, fallback) {
+    var h = /^#?([0-9a-f]{6})$/i.exec(hex || '')
+    var v = parseInt(h ? h[1] : (fallback || 'f5b142'), 16)
     return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
   }
+  /** WCAG relative luminance (0 = black, 1 = white) of a 6-digit hex color. */
+  function luminance(hex) {
+    var c = rgbOf(hex, '000000').map(function (v) {
+      v /= 255
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    })
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+  }
+  var LIGHT_LUMINANCE = 0.55
+  function isLightColor(hex) { return luminance(hex) > LIGHT_LUMINANCE }
   function el(doc, tag, cls) {
     var e = doc.createElement(tag)
     if (cls) e.className = cls
@@ -292,19 +335,30 @@
     node.classList.add(cls)
   }
 
-  // Shared frame styling: background card / bare + soft text shadows when the backdrop is weak.
+  // Shared frame styling: tinted card / bare, soft text shadows when the backdrop is weak, and an
+  // ink-on-light scheme when a bright card color is opaque enough to carry dark text.
   function applyFrame(root, cfg) {
     var card = cfg.background === 'card'
     var a = card ? cfg.bgOpacity / 100 : 0
+    var light = card && cfg.bgOpacity >= 40 && isLightColor(cfg.bgColor)
+    var rgb = rgbOf(cfg.bgColor, '0c0c0c')
     root.classList.toggle('is-card', card)
     root.classList.toggle('is-bare', !card)
-    root.classList.toggle('is-soft', a < 0.45)
+    root.classList.toggle('is-light', light)
+    root.classList.toggle('is-soft', !light && a < 0.45)
     root.style.setProperty('--rs3o-scale', String(cfg.scale))
     root.style.setProperty('--rs3o-radius', cfg.borderRadius + 'px')
-    root.style.setProperty('--rs3o-bg', 'rgba(10,10,10,' + a3(a) + ')')
-    root.style.setProperty('--rs3o-line', 'rgba(255,255,255,' + a3(0.1 * Math.min(1, a / 0.6)) + ')')
-    root.style.setProperty('--rs3o-hi', 'rgba(255,255,255,' + a3(0.04 * a) + ')')
-    root.style.setProperty('--rs3o-rule', 'rgba(255,255,255,' + (a >= 0.45 ? '0.08' : '0.18') + ')')
+    root.style.setProperty('--rs3o-bg', 'rgba(' + rgb.join(',') + ',' + a3(a) + ')')
+    if (light) {
+      root.style.setProperty('--rs3o-line', 'rgba(0,0,0,' + a3(0.18 * Math.min(1, a / 0.6)) + ')')
+      root.style.setProperty('--rs3o-hi', 'rgba(255,255,255,' + a3(0.45 * a) + ')')
+      root.style.setProperty('--rs3o-rule', 'rgba(0,0,0,0.12)')
+    } else {
+      root.style.setProperty('--rs3o-line', 'rgba(255,255,255,' + a3(0.1 * Math.min(1, a / 0.6)) + ')')
+      root.style.setProperty('--rs3o-hi', 'rgba(255,255,255,' + a3(0.04 * a) + ')')
+      root.style.setProperty('--rs3o-rule', 'rgba(255,255,255,' + (a >= 0.45 ? '0.08' : '0.18') + ')')
+    }
+    return light
   }
 
   // ---------- HCIM Lives ----------
@@ -437,13 +491,16 @@
     }
 
     var r = c.root
-    applyFrame(r, cfg)
+    var light = applyFrame(r, cfg)
     var accent = cfg.accentColor
     var rgb = rgbOf(accent)
-    var txt = rgb.map(function (v) { return Math.round(v + (255 - v) * 0.3) })
+    // Accent text is lifted toward white on dark cards and pressed toward ink on light ones.
+    var txt = rgb.map(function (v) { return light ? Math.round(v * 0.55) : Math.round(v + (255 - v) * 0.3) })
     r.style.setProperty('--rs3o-accent', accent)
     r.style.setProperty('--rs3o-accent-rgb', rgb.join(','))
     r.style.setProperty('--rs3o-accent-text', 'rgb(' + txt.join(',') + ')')
+    // Quantity numerals sit on the sprite with a black outline, so they always use the lifted tint.
+    r.style.setProperty('--rs3o-qty-text', 'rgb(' + rgb.map(function (v) { return Math.round(v + (255 - v) * 0.3) }).join(',') + ')')
     r.style.setProperty('--rs3o-miss', a3(cfg.missingOpacity / 100))
     r.style.setProperty('--rs3o-slot', cfg.slotSize + 'px')
     r.style.setProperty('--rs3o-ico', Math.round(cfg.slotSize * 0.72) + 'px')
@@ -562,6 +619,9 @@
     VERSION: VERSION,
     SCHEMA: SCHEMA,
     ACCENT_PRESETS: ACCENT_PRESETS,
+    CARD_PRESETS: CARD_PRESETS,
+    luminance: luminance,
+    isLightColor: isLightColor,
     DEFAULT_OVERLAY_CONFIG: DEFAULT_OVERLAY_CONFIG,
     mergeOverlayConfig: mergeOverlayConfig,
     sanitizePatch: sanitizePatch,

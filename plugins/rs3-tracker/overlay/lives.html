@@ -13,6 +13,7 @@
       ?gap=8               heart spacing (0 – 24)       ?scale=1.5 scale the overlay (0.5 – 2.5)
       ?opacity=85          backdrop opacity %           ?radius=8  corner radius (0 – 16)
       ?empty=38            empty heart opacity %
+      ?bgColor=101827      card color, 6-digit hex (alias ?cardColor=; turns the card on unless ?bg=0)
   -->
   <style>
     html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
@@ -28,7 +29,7 @@
       // "/p/<plugin-id>" — keeps asset and event URLs correct regardless of trailing slashes.
       var m = /^\/p\/[^/]+/.exec(location.pathname)
       var BASE = m ? m[0] : '/p/rs3-tracker'
-      var VER = '1.1.0'
+      var VER = '1.2.0'
 
       function load(src, done) {
         var s = document.createElement('script')

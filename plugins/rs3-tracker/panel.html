@@ -519,7 +519,86 @@
     }
     .frac svg { width: 11px; height: 11px; }
     .frac.complete { color: var(--gold-text); }
-    .list-empty { padding: 18px 8px; text-align: center; color: var(--faint); font-size: 12px; }
+    .list-empty { padding: 18px 12px; text-align: center; color: var(--faint); font-size: 12px; line-height: 1.5; }
+    .list-empty b { display: block; margin-bottom: 2px; color: var(--muted); font-weight: 600; }
+
+    /* Filter strip (flat underline tabs) */
+    .lp-filters {
+      display: flex;
+      align-items: stretch;
+      gap: 2px;
+      height: 34px;
+      padding: 0 6px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .lp-filters::-webkit-scrollbar { display: none; }
+    .lf {
+      position: relative;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 8px;
+      border: 0;
+      background: transparent;
+      color: var(--faint);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 120ms ease;
+    }
+    .lf:hover { color: var(--fg); }
+    .lf .n { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; transition: color 120ms ease; }
+    .lf::after {
+      content: '';
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: transparent;
+    }
+    .lf[aria-selected="true"] { color: var(--fg); }
+    .lf[aria-selected="true"] .n { color: var(--muted); }
+    .lf[aria-selected="true"]::after { background: var(--primary); }
+    .lf:focus-visible { outline-offset: -3px; }
+    .opt-group {
+      padding: 8px 10px 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+    .opt-group + .opt-row { margin-top: 0; }
+    .opt-group:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--hairline); padding-top: 10px; }
+    .opt-pin {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      margin: -2px -4px -2px -4px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--radius-xs);
+      background: transparent;
+      color: var(--dim);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 100ms ease, color 100ms ease, background 100ms ease, border-color 100ms ease;
+    }
+    .opt-pin svg { width: 13px; height: 13px; }
+    .opt-row.hi .opt-pin, .opt-row:hover .opt-pin, .opt-pin[aria-pressed="true"] { opacity: 1; }
+    .opt-pin:hover { color: var(--fg); background: rgba(255, 255, 255, 0.06); border-color: var(--border); }
+    .opt-pin[aria-pressed="true"] { color: var(--primary-text); }
+    .opt-pin:focus-visible { opacity: 1; outline-offset: -1px; }
+    @media (hover: none) { .opt-pin { opacity: 1; } }
     .list-foot {
       display: flex;
       gap: 12px;
@@ -529,9 +608,32 @@
       color: var(--faint);
     }
     .list-foot .k { font-family: var(--mono); color: var(--muted); margin-right: 3px; }
+    .list-foot .grow { margin-left: auto; }
     @media (max-width: 340px) { .list-foot { display: none; } }
 
     /* Pinned tabs */
+    .tabs-wrap { position: relative; min-width: 0; }
+    .tabs-nav {
+      position: absolute;
+      top: 4px;
+      bottom: 1px;
+      z-index: 2;
+      width: 26px;
+      padding: 0;
+      border: 0;
+      background: var(--card);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 120ms ease, background 120ms ease;
+    }
+    .tabs-nav svg { width: 14px; height: 14px; }
+    .tabs-nav:hover { color: var(--fg); background: #222221; }
+    .tabs-nav:focus-visible { outline-offset: -3px; }
+    .tabs-nav.l { left: 0; border-right: 1px solid var(--hairline); }
+    .tabs-nav.r { right: 0; border-left: 1px solid var(--hairline); }
     .tabs {
       display: flex;
       gap: 2px;
@@ -812,7 +914,8 @@
       outline-offset: 0;
     }
     .stage[data-bg="light"] .stage-frame { outline-color: rgba(0, 0, 0, 0.28); }
-    .stage-frame > div { display: flex; }
+    .stage-fit, .stage-fit > div { display: flex; }
+    .stage-fit { flex: none; align-self: flex-start; transform-origin: 0 0; }
     .stage-size {
       position: absolute;
       right: 6px;
@@ -996,6 +1099,144 @@
     .sw[aria-checked="true"] { outline: 1.5px solid var(--fg); outline-offset: 2px; }
     .sw[aria-checked="true"] svg { opacity: 1; }
 
+    .sw.ink { color: rgba(250, 249, 245, 0.92); }
+    .sw-set { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card-sw .sw-set { gap: 6px; }
+
+    /* Custom color picker: native <input type="color"> under a flat chip + mono hex readout */
+    .cpick {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 24px;
+      padding: 0 7px 0 3px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      background: var(--surface);
+      cursor: pointer;
+      flex: none;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .cpick:hover { border-color: var(--border-strong); background: var(--bg); }
+    .cpick input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .cpick:has(input:focus-visible) { outline: 2px solid rgba(200, 50, 50, 0.55); outline-offset: 1px; }
+    .cp-chip {
+      width: 16px;
+      height: 16px;
+      flex: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 3px;
+      background: var(--c, #0c0c0c);
+    }
+    .cp-hex {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .cpick.on { border-color: var(--border-strong); }
+    .cpick.on .cp-hex { color: var(--fg); }
+    .cpick.on::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border: 1.5px solid var(--fg);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .ctl.off .cpick input { cursor: default; }
+
+    /* Quick layout presets */
+    .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .pre {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+    .pre svg { width: 13px; height: 13px; flex: none; color: var(--faint); transition: color 120ms ease; }
+    .pre:hover { color: var(--fg); border-color: var(--border-strong); background: rgba(255, 255, 255, 0.03); }
+    .pre[aria-pressed="true"] { color: var(--fg); border-color: var(--border-strong); background: #262625; box-shadow: inset 0 -2px 0 var(--primary); }
+    .pre[aria-pressed="true"] svg { color: var(--primary-text); }
+    .pre-div { width: 1px; height: 16px; margin: 0 3px; background: var(--border); flex: none; }
+
+    /* Overlays layout: flattened on narrow panes, sticky preview column on wide panes */
+    .ov-split, .ov-side, .ov-main { display: contents; }
+    .stage-tools { display: flex; align-items: center; gap: 6px; min-width: 0; flex: none; }
+    .stage-card.collapsed #backdropSeg { display: none; }
+    @media (max-width: 380px) { .stage-bar .xs-hide { display: none; } }
+    .pv-toggle { height: 24px; padding: 0 7px 0 5px; gap: 3px; font-size: 11.5px; }
+    .pv-toggle svg { width: 13px; height: 13px; transition: transform 150ms ease; }
+    .stage-card.collapsed .pv-toggle svg { transform: rotate(-90deg); }
+    .url-card { padding: 10px 12px 12px; }
+    .url-card .urlbar { margin-top: 0; }
+
+    @media (max-width: 639.98px) {
+      .stage-card {
+        position: sticky;
+        top: 40px;
+        z-index: 15;
+        transition: box-shadow 150ms ease, border-radius 150ms ease;
+      }
+      /* Once docked under the top bar, mask the side gutters so controls never peek past the preview. */
+      .stage-card.stuck {
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+        box-shadow: -12px 0 0 var(--bg), 12px 0 0 var(--bg), 0 -1px 0 var(--bg), 0 12px 18px -8px rgba(0, 0, 0, 0.85);
+      }
+      .stage-card .stage-bar { margin-bottom: 8px; }
+      .stage-card.collapsed { padding-bottom: 10px; }
+      .stage-card.collapsed .stage-bar { margin-bottom: 0; }
+      .stage-card.collapsed .stage { display: none; }
+      .stage-scroll { min-height: 120px; max-height: 210px; padding: 18px 14px 32px; }
+    }
+    @media (min-width: 640px) {
+      .pv-toggle { display: none; }
+      .ov-split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(288px, 1fr);
+        gap: 12px;
+        align-items: start;
+      }
+      .ov-side {
+        position: sticky;
+        top: 52px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+        max-height: calc(100vh - 64px);
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+      .ov-side::-webkit-scrollbar { display: none; }
+      .ov-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+      .stage-scroll { max-height: min(380px, calc(100vh - 260px)); }
+    }
+
     .ov-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
     .ov-foot .saved { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--faint); }
     .ov-foot .saved svg { width: 13px; height: 13px; }
@@ -1036,11 +1277,11 @@
       <div class="strip-l">
         <span class="dot-wrap" id="status"><span class="dot" id="statusDot"></span></span>
         <nav class="views" id="views" role="tablist" aria-label="Tracker views">
-          <button class="view-tab" id="tabManage" type="button" role="tab" data-view="manage" aria-controls="viewManage" aria-selected="true">
+          <button class="view-tab" id="tabManage" type="button" role="tab" data-view="manage" aria-controls="viewManage" aria-selected="true" title="Manage · 1" aria-keyshortcuts="1 Alt+1">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg>
             <span>Manage</span>
           </button>
-          <button class="view-tab" id="tabOverlays" type="button" role="tab" data-view="overlays" aria-controls="viewOverlays" aria-selected="false" tabindex="-1">
+          <button class="view-tab" id="tabOverlays" type="button" role="tab" data-view="overlays" aria-controls="viewOverlays" aria-selected="false" tabindex="-1" title="Overlays · 2" aria-keyshortcuts="2 Alt+2">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="1.6"/><path d="M8.5 20.5h7M12 17v3.5"/></svg>
             <span>Overlays</span>
           </button>
@@ -1076,12 +1317,22 @@
           <kbd class="kbd" id="searchKbd">/</kbd>
         </label>
         <div class="list-pop" id="listPop">
+          <div class="lp-filters" id="listFilters" role="tablist" aria-label="Filter bosses">
+            <button class="lf" type="button" role="tab" data-f="all" aria-selected="true">All<span class="n" data-n></span></button>
+            <button class="lf" type="button" role="tab" data-f="active" aria-selected="false" tabindex="-1" title="Bosses with kills or drops logged">Active<span class="n" data-n></span></button>
+            <button class="lf" type="button" role="tab" data-f="pinned" aria-selected="false" tabindex="-1">Pinned<span class="n" data-n></span></button>
+            <button class="lf" type="button" role="tab" data-f="done" aria-selected="false" tabindex="-1" title="Completed collection logs">Done<span class="n" data-n></span></button>
+          </div>
           <div class="list" id="bossList" role="listbox" aria-label="Bosses"></div>
-          <div class="list-foot"><span><span class="k">↑↓</span>navigate</span><span><span class="k">Enter</span>select</span><span><span class="k">Esc</span>close</span></div>
+          <div class="list-foot"><span><span class="k">↑↓</span>navigate</span><span><span class="k">←→</span>filter</span><span><span class="k">Enter</span>select</span><span class="grow"><span class="k">Alt ←→</span>pinned</span></div>
         </div>
       </div>
 
-      <div class="tabs" id="tabs" role="tablist" aria-label="Pinned bosses"></div>
+      <div class="tabs-wrap">
+        <button class="tabs-nav l" id="tabsPrev" type="button" tabindex="-1" aria-label="Scroll pinned tabs left" title="Scroll left · Alt+← previous pinned boss" hidden></button>
+        <div class="tabs" id="tabs" role="tablist" aria-label="Pinned bosses"></div>
+        <button class="tabs-nav r" id="tabsNext" type="button" tabindex="-1" aria-label="Scroll pinned tabs right" title="Scroll right · Alt+→ next pinned boss" hidden></button>
+      </div>
 
       <div class="boss-body" id="bossBody" role="tabpanel">
         <div class="boss-head">
@@ -1129,70 +1380,83 @@
     </div>
 
     <div class="view" id="viewOverlays" role="tabpanel" aria-labelledby="tabOverlays" hidden>
-      <div class="seg block lg" id="targetSeg" role="radiogroup" aria-label="Overlay">
-        <button type="button" role="radio" data-v="log" aria-checked="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="4.5" height="4.5" rx=".8"/><rect x="9.75" y="4" width="4.5" height="4.5" rx=".8"/><rect x="15.5" y="4" width="4.5" height="4.5" rx=".8"/><rect x="4" y="9.75" width="4.5" height="4.5" rx=".8"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx=".8"/><rect x="15.5" y="9.75" width="4.5" height="4.5" rx=".8"/><rect x="4" y="15.5" width="4.5" height="4.5" rx=".8"/><rect x="9.75" y="15.5" width="4.5" height="4.5" rx=".8"/></svg>
-          <span>Boss Log</span>
-        </button>
-        <button type="button" role="radio" data-v="lives" aria-checked="false" tabindex="-1">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>
-          <span>HCIM Lives</span>
-        </button>
-      </div>
-
-      <div class="ov-source" id="sourceRow">
-        <div class="seg" id="sourceSeg" role="radiogroup" aria-label="Boss log source">
-          <button type="button" role="radio" data-v="auto" aria-checked="true" title="Follows the boss selected in Manage">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg>
-            <span>Auto-switch</span>
-          </button>
-          <button type="button" role="radio" data-v="static" aria-checked="false" tabindex="-1" title="Always shows one boss">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>
-            <span>Static boss</span>
-          </button>
-        </div>
-        <select class="select" id="staticSel" aria-label="Static boss"></select>
-      </div>
-
-      <section class="card stage-card" aria-label="Live preview">
-        <div class="stage-bar">
-          <span class="eyebrow">Live preview</span>
-          <div class="seg sm" id="backdropSeg" role="radiogroup" aria-label="Preview backdrop">
-            <button type="button" role="radio" data-v="checker" aria-checked="true">Checker</button>
-            <button type="button" role="radio" data-v="dark" aria-checked="false" tabindex="-1">Dark</button>
-            <button type="button" role="radio" data-v="light" aria-checked="false" tabindex="-1">Light</button>
+      <div class="ov-split">
+        <div class="ov-side" id="ovSide">
+          <div class="seg block lg" id="targetSeg" role="radiogroup" aria-label="Overlay">
+            <button type="button" role="radio" data-v="log" aria-checked="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="4.5" height="4.5" rx=".8"/><rect x="9.75" y="4" width="4.5" height="4.5" rx=".8"/><rect x="15.5" y="4" width="4.5" height="4.5" rx=".8"/><rect x="4" y="9.75" width="4.5" height="4.5" rx=".8"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx=".8"/><rect x="15.5" y="9.75" width="4.5" height="4.5" rx=".8"/><rect x="4" y="15.5" width="4.5" height="4.5" rx=".8"/><rect x="9.75" y="15.5" width="4.5" height="4.5" rx=".8"/></svg>
+              <span>Boss Log</span>
+            </button>
+            <button type="button" role="radio" data-v="lives" aria-checked="false" tabindex="-1">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>
+              <span>HCIM Lives</span>
+            </button>
           </div>
-        </div>
-        <div class="stage" id="stage" data-bg="checker">
-          <div class="stage-scroll" id="stageScroll">
-            <div class="stage-frame" id="stageFrame">
-              <div id="pvLog"></div>
-              <div id="pvLives" hidden></div>
+
+          <div class="ov-source" id="sourceRow">
+            <div class="seg" id="sourceSeg" role="radiogroup" aria-label="Boss log source">
+              <button type="button" role="radio" data-v="auto" aria-checked="true" title="Follows the boss selected in Manage">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg>
+                <span>Auto-switch</span>
+              </button>
+              <button type="button" role="radio" data-v="static" aria-checked="false" tabindex="-1" title="Always shows one boss">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>
+                <span>Static boss</span>
+              </button>
             </div>
+            <select class="select" id="staticSel" aria-label="Static boss"></select>
           </div>
-          <span class="stage-live" id="stageLive" title="Pushed to OBS Browser Sources"><i></i><span id="stageLiveText">Live</span></span>
-          <span class="stage-size" id="stageSize" title="Recommended OBS Browser Source size"></span>
+
+          <section class="card stage-card" id="stageCard" aria-label="Live preview">
+            <div class="stage-bar">
+              <span class="eyebrow"><span class="xs-hide">Live </span>preview</span>
+              <div class="stage-tools">
+                <div class="seg sm" id="backdropSeg" role="radiogroup" aria-label="Preview backdrop">
+                  <button type="button" role="radio" data-v="checker" aria-checked="true">Checker</button>
+                  <button type="button" role="radio" data-v="dark" aria-checked="false" tabindex="-1">Dark</button>
+                  <button type="button" role="radio" data-v="light" aria-checked="false" tabindex="-1">Light</button>
+                </div>
+                <button class="mini pv-toggle" id="pvToggle" type="button" aria-controls="stage" aria-expanded="true"></button>
+              </div>
+            </div>
+            <div class="stage" id="stage" data-bg="checker">
+              <div class="stage-scroll" id="stageScroll">
+                <div class="stage-frame" id="stageFrame">
+                  <div class="stage-fit" id="stageFit">
+                    <div id="pvLog"></div>
+                    <div id="pvLives" hidden></div>
+                  </div>
+                </div>
+              </div>
+              <span class="stage-live" id="stageLive" title="Pushed to OBS Browser Sources"><i></i><span id="stageLiveText">Live</span></span>
+              <span class="stage-size" id="stageSize" title="Recommended OBS Browser Source size"></span>
+            </div>
+          </section>
+
+          <section class="card url-card" aria-label="Browser Source URL">
+            <div class="urlbar">
+              <div class="url" id="ovUrl" title="">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>
+                <span class="u" id="ovUrlText"></span>
+              </div>
+              <button class="btn primary" id="ovCopy" type="button" title="Copy Browser Source URL"></button>
+              <button class="btn icon" id="ovOpen" type="button" title="Open in browser" aria-label="Open overlay in browser"></button>
+            </div>
+            <p class="ov-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z"/></svg>
+              <span>Every change updates live OBS sources automatically — no need to re-paste the URL.</span>
+            </p>
+          </section>
         </div>
 
-        <div class="urlbar">
-          <div class="url" id="ovUrl" title="">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>
-            <span class="u" id="ovUrlText"></span>
+        <div class="ov-main">
+          <div class="ctl-grid" id="ctlGrid"></div>
+
+          <div class="ov-foot">
+            <span class="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="savedText">Saved automatically</span></span>
+            <button class="btn reset" id="ovReset" type="button"></button>
           </div>
-          <button class="btn primary" id="ovCopy" type="button" title="Copy Browser Source URL"></button>
-          <button class="btn icon" id="ovOpen" type="button" title="Open in browser" aria-label="Open overlay in browser"></button>
         </div>
-        <p class="ov-note">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z"/></svg>
-          <span>Changes below update live OBS sources automatically — no need to re-paste the URL.</span>
-        </p>
-      </section>
-
-      <div class="ctl-grid" id="ctlGrid"></div>
-
-      <div class="ov-foot">
-        <span class="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="savedText">Saved automatically</span></span>
-        <button class="btn reset" id="ovReset" type="button"></button>
       </div>
     </div>
   </div>
@@ -1230,7 +1494,15 @@
         reset: SVG('<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5"/>'),
         close: SVG('<path d="M6 6l12 12M18 6L6 18"/>', 2),
         sliders: SVG('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><rect x="13" y="5" width="4" height="4" rx="1"/><rect x="7" y="15" width="4" height="4" rx="1"/>'),
-        size: SVG('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>')
+        size: SVG('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>'),
+        chevL: SVG('<path d="M14.5 6l-6 6 6 6"/>', 2),
+        chevR: SVG('<path d="M9.5 6l6 6-6 6"/>', 2),
+        chevD: SVG('<path d="M6 9.5l6 6 6-6"/>', 2),
+        pAuto: SVG('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 12h16M12 4v16"/>'),
+        pStrip: SVG('<rect x="3" y="9" width="18" height="6" rx="1"/><path d="M9 9v6M15 9v6"/>'),
+        pRows: SVG('<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v12M15 6v12"/>'),
+        pVert: SVG('<rect x="9" y="3" width="6" height="18" rx="1"/><path d="M9 9h6M9 15h6"/>'),
+        pGot: SVG('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M8.5 12.3l2.5 2.5 4.6-5"/>')
       }
 
       // ---------- Utilities ----------
@@ -1383,7 +1655,7 @@
 
       // ---------- Panel UI prefs (local only) ----------
       var ui = (function () {
-        var d = { view: 'manage', target: 'log', source: 'auto', staticBoss: '', backdrop: 'checker' }
+        var d = { view: 'manage', target: 'log', source: 'auto', staticBoss: '', backdrop: 'checker', listFilter: 'all', pvCollapsed: false }
         try {
           var o = JSON.parse(localStorage.getItem(UI_KEY) || '{}') || {}
           if (o.view === 'overlays') d.view = 'overlays'
@@ -1391,6 +1663,8 @@
           if (o.source === 'static') d.source = 'static'
           if (typeof o.staticBoss === 'string' && BOSS_BY_ID.has(o.staticBoss)) d.staticBoss = o.staticBoss
           if (o.backdrop === 'dark' || o.backdrop === 'light') d.backdrop = o.backdrop
+          if (o.listFilter === 'active' || o.listFilter === 'pinned' || o.listFilter === 'done') d.listFilter = o.listFilter
+          if (o.pvCollapsed === true) d.pvCollapsed = true
         } catch (e) {}
         return d
       })()
@@ -1498,6 +1772,22 @@
         revealActiveTab()
       }
 
+      // Alt+Left / Alt+Right: previous / next pinned boss (every boss when nothing is pinned).
+      function cycleBoss(dir) {
+        if (!state) return
+        var list = state.favoriteBossIds.filter(function (id) { return BOSS_BY_ID.has(id) })
+        if (!list.length) list = BOSSES.map(function (b) { return b.id })
+        var i = list.indexOf(state.selectedBossId)
+        var n = i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length
+        var id = list[n]
+        if (id === state.selectedBossId) return
+        selectBoss(id)
+        if (ui.view === 'overlays') {
+          var b = BOSS_BY_ID.get(id)
+          toast('Active boss · ' + (b.shortName || b.name) + (ui.source === 'static' && ui.target === 'log' ? ' (preview is static)' : ''))
+        }
+      }
+
       // ---------- Pinned tabs ----------
       var tabsKey = ''
       function renderTabs() {
@@ -1532,9 +1822,23 @@
       function updateTabFade() {
         var t = $('tabs')
         var max = t.scrollWidth - t.clientWidth
-        t.classList.toggle('fade-l', t.scrollLeft > 2)
-        t.classList.toggle('fade-r', max - t.scrollLeft > 2)
+        var canL = t.scrollLeft > 2
+        var canR = max - t.scrollLeft > 2
+        t.classList.toggle('fade-l', canL)
+        t.classList.toggle('fade-r', canR)
+        // Chevrons appear only on the side that can actually scroll.
+        $('tabsPrev').hidden = !canL
+        $('tabsNext').hidden = !canR
       }
+
+      $('tabsPrev').innerHTML = I.chevL
+      $('tabsNext').innerHTML = I.chevR
+      function scrollTabs(dir) {
+        var t = $('tabs')
+        t.scrollBy({ left: dir * Math.max(120, Math.round(t.clientWidth * 0.7)), behavior: 'smooth' })
+      }
+      $('tabsPrev').addEventListener('click', function () { scrollTabs(-1) })
+      $('tabsNext').addEventListener('click', function () { scrollTabs(1) })
 
       function revealActiveTab() {
         requestAnimationFrame(function () {
@@ -1549,6 +1853,7 @@
         if (t) selectBoss(t.dataset.boss)
       })
       $('tabs').addEventListener('keydown', function (e) {
+        if (e.altKey) return
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return
         var tabs = Array.prototype.slice.call($('tabs').querySelectorAll('.tab'))
         if (!tabs.length) return
@@ -1588,11 +1893,40 @@
         return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length))
       }
 
-      function findBosses(raw) {
+      // Filters: All · Active (kills or drops logged) · Pinned · Done (completed logs)
+      var FILTERS = ['all', 'active', 'pinned', 'done']
+      var FILTER_EMPTY = {
+        active: ['No active bosses yet', 'Log a kill or a drop and the boss shows up here.'],
+        pinned: ['Nothing pinned yet', 'Use the bookmark on any row to pin a boss.'],
+        done: ['No completed logs yet', 'Finished collection logs land here.']
+      }
+      function isActiveBoss(b) { var p = progressOf(b); return p.kc > 0 || p.got > 0 }
+      function inFilter(b, f) {
+        if (f === 'active') return isActiveBoss(b)
+        if (f === 'pinned') return isPinned(b.id)
+        if (f === 'done') return progressOf(b).complete
+        return true
+      }
+      function pinnedBosses() {
+        return state ? state.favoriteBossIds.map(function (id) { return BOSS_BY_ID.get(id) }).filter(Boolean) : []
+      }
+
+      function findBosses(raw, filter) {
         var q = raw.trim().toLowerCase()
-        if (!q) return BOSSES.map(function (b) { return { boss: b, score: 0, drops: [] } })
+        if (!q) {
+          if (filter === 'pinned') return pinnedBosses().map(function (b) { return { boss: b, drops: [], key: 'p:' + b.id } })
+          if (filter !== 'all') {
+            return BOSSES.filter(function (b) { return inFilter(b, filter) }).map(function (b) { return { boss: b, drops: [], key: 'a:' + b.id } })
+          }
+          // Grouped view: pinned bosses first, then every boss.
+          var pins = pinnedBosses()
+          var out0 = pins.map(function (b, i) { return { boss: b, drops: [], key: 'p:' + b.id, head: i === 0 ? 'Pinned' : '' } })
+          BOSSES.forEach(function (b, i) { out0.push({ boss: b, drops: [], key: 'a:' + b.id, head: i === 0 && pins.length ? 'All bosses' : '' }) })
+          return out0
+        }
         var out = []
         BOSSES.forEach(function (b, idx) {
+          if (!inFilter(b, filter)) return
           var name = b.name.toLowerCase()
           var short = (b.shortName || '').toLowerCase()
           var score = -1
@@ -1604,34 +1938,69 @@
             drops = b.drops.filter(function (d) { return d.name.toLowerCase().indexOf(q) >= 0 })
             if (drops.length) score = 3
           }
-          if (score >= 0) out.push({ boss: b, score: score, drops: drops, idx: idx })
+          if (score >= 0) out.push({ boss: b, score: score, drops: drops, idx: idx, key: 'a:' + b.id })
         })
         out.sort(function (a, b) { return a.score - b.score || a.idx - b.idx })
         return out
       }
 
-      function renderList() {
+      function rowEls() { return listEl.querySelectorAll('.opt-row') }
+
+      function renderFilters() {
+        var counts = { all: BOSSES.length, active: 0, pinned: pinnedBosses().length, done: 0 }
+        BOSSES.forEach(function (b) {
+          if (isActiveBoss(b)) counts.active++
+          if (progressOf(b).complete) counts.done++
+        })
+        Array.prototype.forEach.call($('listFilters').querySelectorAll('.lf'), function (btn) {
+          var on = btn.dataset.f === ui.listFilter
+          btn.setAttribute('aria-selected', on ? 'true' : 'false')
+          btn.tabIndex = on ? 0 : -1
+          btn.querySelector('[data-n]').textContent = String(counts[btn.dataset.f])
+        })
+      }
+
+      // `keep` re-renders in place (state changed under an open list) and keeps the highlighted row.
+      function renderList(keep) {
         var q = search.value.trim().toLowerCase()
-        results = findBosses(search.value)
+        var prevKey = keep && results[hi] ? results[hi].key : null
+        results = findBosses(search.value, ui.listFilter)
+        renderFilters()
+        if (hiToCurrent) {
+          hiToCurrent = false
+          hi = Math.max(0, results.findIndex(function (r) { return state && r.boss.id === state.selectedBossId }))
+        } else if (prevKey) {
+          var k = results.findIndex(function (r) { return r.key === prevKey })
+          if (k >= 0) hi = k
+        }
         if (hi >= results.length) hi = Math.max(0, results.length - 1)
         if (!results.length) {
-          listEl.innerHTML = '<div class="list-empty">No bosses or drops match “' + esc(search.value.trim()) + '”</div>'
+          var label = ui.listFilter === 'all' ? '' : ui.listFilter + ' '
+          listEl.innerHTML = q
+            ? '<div class="list-empty">No ' + esc(label) + 'bosses or drops match “' + esc(search.value.trim()) + '”</div>'
+            : '<div class="list-empty"><b>' + esc(FILTER_EMPTY[ui.listFilter][0]) + '</b>' + esc(FILTER_EMPTY[ui.listFilter][1]) + '</div>'
           search.removeAttribute('aria-activedescendant')
           return
         }
         listEl.innerHTML = results.map(function (r, i) {
           var b = r.boss
           var p = progressOf(b)
+          var pinned = isPinned(b.id)
           var sub = ''
           if (r.drops.length) {
             sub = '<div class="opt-sub">' + hl(r.drops[0].name, q) +
               (r.drops.length > 1 ? ' <span>+' + (r.drops.length - 1) + ' more</span>' : '') + '</div>'
+          } else if (ui.listFilter === 'active' && !q) {
+            sub = '<div class="opt-sub">KC ' + p.kc.toLocaleString() + '</div>'
           }
-          return '<div class="opt-row' + (i === hi ? ' hi' : '') + (state && b.id === state.selectedBossId ? ' current' : '') + '"' +
+          var pinLbl = (pinned ? 'Unpin ' : 'Pin ') + b.name
+          return (r.head ? '<div class="opt-group" role="presentation">' + esc(r.head) + '</div>' : '') +
+            '<div class="opt-row' + (i === hi ? ' hi' : '') + (state && b.id === state.selectedBossId ? ' current' : '') + '"' +
             ' id="bopt-' + i + '" role="option" data-i="' + i + '" aria-selected="' + (i === hi) + '">' +
-            '<div class="opt-main"><div class="opt-name"><span class="t">' + hl(b.name, q) + '</span>' +
-            (isPinned(b.id) ? I.pinOn : '') + '</div>' + sub + '</div>' +
+            '<div class="opt-main"><div class="opt-name"><span class="t">' + hl(b.name, q) + '</span></div>' + sub + '</div>' +
             '<span class="frac' + (p.complete ? ' complete' : '') + '">' + (p.complete ? I.check : '') + p.got + '/' + p.total + '</span>' +
+            '<button class="opt-pin" type="button" tabindex="-1" data-pin="' + esc(b.id) + '" aria-pressed="' + pinned + '" title="' + (pinned ? 'Unpin from tabs' : 'Pin to tabs') + '" aria-label="' + esc(pinLbl) + '">' +
+            (pinned ? I.pinOn : I.pin) + '</button>' +
             '</div>'
         }).join('')
         search.setAttribute('aria-activedescendant', 'bopt-' + hi)
@@ -1640,29 +2009,42 @@
       function moveHi(n) {
         if (!results.length) return
         hi = (n + results.length) % results.length
-        Array.prototype.forEach.call(listEl.children, function (row, i) {
+        Array.prototype.forEach.call(rowEls(), function (row, i) {
           row.classList.toggle('hi', i === hi)
           row.setAttribute('aria-selected', i === hi ? 'true' : 'false')
         })
         search.setAttribute('aria-activedescendant', 'bopt-' + hi)
-        var row = listEl.children[hi]
-        if (row) row.scrollIntoView({ block: 'nearest' })
+        var row = rowEls()[hi]
+        if (row) {
+          // Keep a group header in view when its first row is highlighted.
+          var prev = row.previousElementSibling
+          if (prev && prev.classList.contains('opt-group')) prev.scrollIntoView({ block: 'nearest' })
+          row.scrollIntoView({ block: 'nearest' })
+        }
       }
 
+      var hiToCurrent = false
       function openList() {
         if (listOpen) return
         closePops(null)
         listOpen = true
-        var idx = -1
-        if (!search.value.trim() && state) {
-          idx = BOSSES.findIndex(function (b) { return b.id === state.selectedBossId })
-        }
-        hi = Math.max(0, idx)
+        hi = 0
+        hiToCurrent = !search.value.trim()
         renderList()
         listPop.classList.add('open')
         search.setAttribute('aria-expanded', 'true')
-        var row = listEl.children[hi]
+        listEl.scrollTop = 0
+        var row = rowEls()[hi]
         if (row) row.scrollIntoView({ block: 'nearest' })
+      }
+
+      function setListFilter(f) {
+        if (FILTERS.indexOf(f) < 0 || f === ui.listFilter) return
+        ui.listFilter = f
+        saveUi()
+        hi = 0
+        renderList()
+        listEl.scrollTop = 0
       }
 
       function closeList() {
@@ -1688,6 +2070,17 @@
         search.blur()
       }
 
+      function togglePin(id) {
+        if (!state || !BOSS_BY_ID.has(id)) return false
+        var pinned = isPinned(id)
+        mutate('toggleFavorite', { bossId: id }, function (s) {
+          s.favoriteBossIds = pinned
+            ? s.favoriteBossIds.filter(function (x) { return x !== id })
+            : s.favoriteBossIds.concat([id])
+        })
+        return !pinned
+      }
+
       search.addEventListener('focus', openList)
       search.addEventListener('click', openList)
       search.addEventListener('input', function () {
@@ -1704,6 +2097,12 @@
           e.preventDefault()
           if (!listOpen) { openList(); return }
           moveHi(hi + (e.key === 'ArrowDown' ? 1 : -1))
+        } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.shiftKey && !search.value) {
+          // Nothing to move the caret through, so Left / Right flip the filter tabs.
+          e.preventDefault()
+          if (!listOpen) openList()
+          var fi = FILTERS.indexOf(ui.listFilter)
+          setListFilter(FILTERS[(fi + (e.key === 'ArrowRight' ? 1 : FILTERS.length - 1)) % FILTERS.length])
         } else if (e.key === 'PageDown' || e.key === 'PageUp') {
           e.preventDefault()
           moveHi(Math.max(0, Math.min(results.length - 1, hi + (e.key === 'PageDown' ? 8 : -8))))
@@ -1720,17 +2119,38 @@
           closeList()
         }
       })
-      listEl.addEventListener('mousedown', function (e) { e.preventDefault() })
+      listPop.addEventListener('mousedown', function (e) { e.preventDefault() })
       listEl.addEventListener('mousemove', function (e) {
         var row = e.target.closest('.opt-row')
         if (row && Number(row.dataset.i) !== hi) {
           hi = Number(row.dataset.i)
-          Array.prototype.forEach.call(listEl.children, function (r, i) { r.classList.toggle('hi', i === hi) })
+          Array.prototype.forEach.call(rowEls(), function (r, i) {
+            r.classList.toggle('hi', i === hi)
+            r.setAttribute('aria-selected', i === hi ? 'true' : 'false')
+          })
+          search.setAttribute('aria-activedescendant', 'bopt-' + hi)
         }
       })
       listEl.addEventListener('click', function (e) {
+        var pin = e.target.closest('.opt-pin')
+        if (pin) {
+          // Pin in place: the list stays open and the selected boss does not change.
+          e.stopPropagation()
+          var now = togglePin(pin.dataset.pin)
+          var b = BOSS_BY_ID.get(pin.dataset.pin)
+          if (b) toast((now ? 'Pinned · ' : 'Unpinned · ') + (b.shortName || b.name))
+          if (now) revealActiveTab()
+          return
+        }
         var row = e.target.closest('.opt-row')
         if (row) choose(Number(row.dataset.i))
+      })
+      $('listFilters').addEventListener('click', function (e) {
+        var b = e.target.closest('.lf')
+        if (!b) return
+        e.stopPropagation()
+        setListFilter(b.dataset.f)
+        if (document.activeElement !== search) search.focus()
       })
       $('searchClear').addEventListener('mousedown', function (e) { e.preventDefault() })
       $('searchClear').addEventListener('click', function () {
@@ -1930,14 +2350,7 @@
       // Header actions
       $('pinBtn').addEventListener('click', function () {
         var boss = currentBoss()
-        if (!boss || !state) return
-        var pinned = isPinned(boss.id)
-        mutate('toggleFavorite', { bossId: boss.id }, function (s) {
-          s.favoriteBossIds = pinned
-            ? s.favoriteBossIds.filter(function (x) { return x !== boss.id })
-            : s.favoriteBossIds.concat([boss.id])
-        })
-        if (!pinned) revealActiveTab()
+        if (boss && togglePin(boss.id)) revealActiveTab()
       })
       $('copyStaticBtn').addEventListener('click', function () {
         var boss = currentBoss()
@@ -2001,12 +2414,14 @@
         else revealActiveTab()
         if (focus) (ui.view === 'overlays' ? $('tabOverlays') : $('tabManage')).focus()
         window.scrollTo(0, 0)
+        updateStuck()
       }
       $('views').addEventListener('click', function (e) {
         var t = e.target.closest('.view-tab')
         if (t) setView(t.dataset.view)
       })
       $('views').addEventListener('keydown', function (e) {
+        if (e.altKey) return
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return
         e.preventDefault()
         var next = e.key === 'Home' ? 'manage' : e.key === 'End' ? 'overlays' : (ui.view === 'manage' ? 'overlays' : 'manage')
@@ -2027,6 +2442,7 @@
           if (b && el.contains(b)) onPick(b.dataset.v)
         })
         el.addEventListener('keydown', function (e) {
+          if (e.altKey) return
           var keys = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
           if (!(e.key in keys)) return
           var btns = Array.prototype.slice.call(el.querySelectorAll('button[data-v]'))
@@ -2143,9 +2559,24 @@
       function fmtPct(v) { return v + '<span class="u">%</span>' }
       function fmtScale(v) { return v.toFixed(2) + '<span class="u">×</span>' }
 
+      function isCard(c) { return c.background === 'card' }
+
+      // One-click Boss Log starting points. Layout presets act like a radio set; Obtained Only is a toggle.
+      var LAYOUT_PRESETS = [
+        { id: 'auto', label: 'Auto', icon: 'pAuto', title: 'Balanced grid', patch: { layoutMode: 'auto' },
+          on: function (c) { return c.layoutMode === 'auto' } },
+        { id: 'strip', label: 'Strip (1 Row)', icon: 'pStrip', title: 'Every drop in one horizontal bar', patch: { layoutMode: 'rows', rows: 1 },
+          on: function (c) { return c.layoutMode === 'rows' && c.rows === 1 } },
+        { id: 'rows2', label: '2 Rows', icon: 'pRows', title: 'Two even rows', patch: { layoutMode: 'rows', rows: 2 },
+          on: function (c) { return c.layoutMode === 'rows' && c.rows === 2 } },
+        { id: 'vertical', label: 'Vertical', icon: 'pVert', title: 'One column for a sidebar', patch: { layoutMode: 'columns', columns: 1 },
+          on: function (c) { return c.layoutMode === 'columns' && c.columns === 1 } }
+      ]
+
       var CONTROLS = {
         log: [
           { title: 'Layout', items: [
+            { t: 'presets' },
             { t: 'seg', k: 'layoutMode', label: 'Arrange', opts: [['auto', 'Auto'], ['columns', 'Columns'], ['rows', 'Rows']] },
             { t: 'grid' },
             { t: 'range', k: 'slotSize', label: 'Slot size', fmt: fmtPx },
@@ -2166,9 +2597,10 @@
           ] },
           { title: 'Appearance', items: [
             { t: 'seg', k: 'background', label: 'Backdrop', opts: [['card', 'Card'], ['none', 'None']] },
-            { t: 'range', k: 'bgOpacity', label: 'Opacity', fmt: fmtPct, on: function (c) { return c.background === 'card' } },
-            { t: 'range', k: 'borderRadius', label: 'Corners', fmt: fmtPx, on: function (c) { return c.background === 'card' } },
-            { t: 'swatch', k: 'accentColor', label: 'Accent' }
+            { t: 'swatch', k: 'bgColor', label: 'Card color', presets: R.CARD_PRESETS, on: isCard },
+            { t: 'range', k: 'bgOpacity', label: 'Opacity', fmt: fmtPct, on: isCard },
+            { t: 'range', k: 'borderRadius', label: 'Corners', fmt: fmtPx, on: isCard },
+            { t: 'swatch', k: 'accentColor', label: 'Accent', presets: R.ACCENT_PRESETS }
           ] }
         ],
         lives: [
@@ -2187,8 +2619,9 @@
           ] },
           { title: 'Appearance', items: [
             { t: 'seg', k: 'background', label: 'Backdrop', opts: [['none', 'None'], ['card', 'Card']] },
-            { t: 'range', k: 'bgOpacity', label: 'Opacity', fmt: fmtPct, on: function (c) { return c.background === 'card' } },
-            { t: 'range', k: 'borderRadius', label: 'Corners', fmt: fmtPx, on: function (c) { return c.background === 'card' } }
+            { t: 'swatch', k: 'bgColor', label: 'Card color', presets: R.CARD_PRESETS, on: isCard },
+            { t: 'range', k: 'bgOpacity', label: 'Opacity', fmt: fmtPct, on: isCard },
+            { t: 'range', k: 'borderRadius', label: 'Corners', fmt: fmtPx, on: isCard }
           ] }
         ]
       }
@@ -2286,15 +2719,78 @@
           return row
         }
 
+        if (def.t === 'presets') {
+          row.className = 'ctl stack'
+          row.innerHTML = '<span class="ctl-lbl">Quick presets</span><div class="presets">' +
+            LAYOUT_PRESETS.map(function (pr) {
+              return '<button class="pre" type="button" data-p="' + pr.id + '" aria-pressed="false" title="' + esc(pr.title) + '">' + I[pr.icon] + '<span>' + esc(pr.label) + '</span></button>'
+            }).join('') +
+            '<span class="pre-div" aria-hidden="true"></span>' +
+            '<button class="pre" type="button" data-p="obtained" aria-pressed="false" title="Show only drops you have — hides unobtained slots">' + I.pGot + '<span>Obtained Only</span></button>' +
+            '</div>'
+          var preBtns = Array.prototype.slice.call(row.querySelectorAll('.pre'))
+          row.querySelector('.presets').addEventListener('click', function (e) {
+            var b = e.target.closest('.pre')
+            if (!b) return
+            var c = overlayCfg(t)
+            if (b.dataset.p === 'obtained') {
+              setCfg(t, { missingStyle: c.missingStyle === 'hidden' ? 'dim' : 'hidden' }, true)
+              return
+            }
+            var pr = LAYOUT_PRESETS.filter(function (x) { return x.id === b.dataset.p })[0]
+            if (pr) setCfg(t, pr.patch, true)
+          })
+          ctlUpdaters.push(function (c) {
+            preBtns.forEach(function (b) {
+              var pr = LAYOUT_PRESETS.filter(function (x) { return x.id === b.dataset.p })[0]
+              var on = pr ? pr.on(c) : c.missingStyle === 'hidden'
+              b.setAttribute('aria-pressed', on ? 'true' : 'false')
+            })
+          })
+          return row
+        }
+
         if (def.t === 'swatch') {
-          row.className = 'ctl inline'
-          row.innerHTML = '<span class="ctl-lbl">' + esc(def.label) + '</span><div class="swatches" role="radiogroup" aria-label="' + esc(def.label) + '">' +
-            R.ACCENT_PRESETS.map(function (a) {
-              return '<button class="sw" type="button" role="radio" data-v="' + a.value + '" style="--c:' + a.value + '" title="' + esc(a.label) + '" aria-label="' + esc(a.label) + '">' + I.check + '</button>'
-            }).join('') + '</div>'
-          var sw = row.querySelector('.swatches')
-          bindSeg(sw, function (v) { setCfg(t, { accentColor: v }, true) })
-          ctlUpdaters.push(function (c) { setSeg(sw, c.accentColor) })
+          // Curated square swatches + a native color picker for any custom hex.
+          var key = def.k
+          var lower = def.label.toLowerCase()
+          row.className = 'ctl inline' + (key === 'bgColor' ? ' card-sw' : '')
+          row.innerHTML = '<span class="ctl-lbl">' + esc(def.label) + '</span><div class="swatches">' +
+            '<div class="sw-set" role="radiogroup" aria-label="' + esc(def.label) + ' presets">' +
+            def.presets.map(function (a) {
+              var ink = R.luminance(a.value) < 0.3 ? ' ink' : ''
+              return '<button class="sw' + ink + '" type="button" role="radio" data-v="' + a.value + '" style="--c:' + a.value + '" title="' + esc(a.label) + '" aria-label="' + esc(a.label) + '">' + I.check + '</button>'
+            }).join('') + '</div>' +
+            '<label class="cpick" title="Custom ' + esc(lower) + '"><input type="color" aria-label="Custom ' + esc(lower) + '" />' +
+            '<i class="cp-chip" aria-hidden="true"></i><span class="cp-hex" aria-hidden="true"></span></label></div>'
+          var set = row.querySelector('.sw-set')
+          var pick = row.querySelector('.cpick')
+          var colorIn = pick.querySelector('input')
+          var chip = pick.querySelector('.cp-chip')
+          var hex = pick.querySelector('.cp-hex')
+          function paintPick(v) {
+            chip.style.setProperty('--c', v)
+            hex.textContent = v
+          }
+          bindSeg(set, function (v) { var p = {}; p[key] = v; setCfg(t, p, true) })
+          // Dragging inside the native picker fires `input` continuously: preview every frame, OBS on the 80ms throttle.
+          colorIn.addEventListener('input', function () {
+            var v = String(colorIn.value).toLowerCase()
+            paintPick(v)
+            var p = {}; p[key] = v
+            setCfg(t, p, false)
+          })
+          colorIn.addEventListener('change', function () { scheduleCfgFlush(true) })
+          ctlUpdaters.push(function (c) {
+            var v = c[key]
+            var preset = def.presets.some(function (a) { return a.value === v })
+            setSeg(set, v)
+            if (!preset && set.firstElementChild) set.firstElementChild.tabIndex = 0
+            pick.classList.toggle('on', !preset)
+            if (String(colorIn.value).toLowerCase() !== v) colorIn.value = v
+            paintPick(v)
+            setOff(row, def.on && !def.on(c))
+          })
           return row
         }
 
@@ -2406,20 +2902,76 @@
         renderSync()
       }
 
-      // Snaps the centered preview onto whole pixels so pixel-art sprites and text rasterize exactly like OBS.
+      // Overlays wider than the preview are scaled down to fit (the chip keeps the true OBS size);
+      // at 100% the centered frame is snapped onto whole pixels so sprites and text rasterize like OBS.
+      var stageScale = 1
       function updateStageSize() {
         var f = $('stageFrame')
+        var fit = $('stageFit')
+        var sc = $('stageScroll')
+        var fr = fit.getBoundingClientRect()
+        if (!fr.width || !fr.height) return
+        var natW = fr.width / stageScale
+        var natH = fr.height / stageScale
+        var cs = getComputedStyle(sc)
+        var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+        var s = avail > 0 && natW > avail ? Math.max(0.3, Math.floor(avail / natW * 1000) / 1000) : 1
+        if (s !== stageScale) {
+          stageScale = s
+          fit.style.transform = s < 1 ? 'scale(' + s + ')' : ''
+        }
+        f.style.width = s < 1 ? (natW * s).toFixed(2) + 'px' : ''
+        f.style.height = s < 1 ? (natH * s).toFixed(2) + 'px' : ''
         f.style.left = ''
         f.style.top = ''
         var r = f.getBoundingClientRect()
-        if (!r.width || !r.height) return
         var fx = r.left - Math.floor(r.left)
         var fy = r.top - Math.floor(r.top)
         if (fx > 0.001) f.style.left = -fx + 'px'
         if (fy > 0.001) f.style.top = -fy + 'px'
-        $('stageSize').innerHTML = I.size + '<span>' + Math.ceil(r.width) + ' × ' + Math.ceil(r.height) + ' px</span>'
+        var size = $('stageSize')
+        size.innerHTML = I.size + '<span>' + Math.ceil(natW - 0.01) + ' × ' + Math.ceil(natH - 0.01) + ' px' + (s < 1 ? ' · ' + Math.round(s * 100) + '%' : '') + '</span>'
+        size.title = 'Recommended OBS Browser Source size' + (s < 1 ? ' (preview scaled to fit)' : '')
       }
-      if (typeof ResizeObserver === 'function') new ResizeObserver(updateStageSize).observe($('stageFrame'))
+      if (typeof ResizeObserver === 'function') {
+        var stageRo = new ResizeObserver(function () { updateStageSize() })
+        stageRo.observe($('stageFit'))
+        stageRo.observe($('stageScroll'))
+      }
+
+      // ---------- Preview dock (sticky on narrow panes, collapsible) ----------
+      var NARROW = window.matchMedia('(max-width: 639.98px)')
+      function renderPvToggle() {
+        var card = $('stageCard')
+        var btn = $('pvToggle')
+        var collapsed = !!ui.pvCollapsed
+        card.classList.toggle('collapsed', collapsed)
+        btn.innerHTML = I.chevD + '<span>' + (collapsed ? 'Show preview' : 'Hide') + '</span>'
+        btn.title = collapsed ? 'Show preview' : 'Hide preview'
+        btn.setAttribute('aria-label', btn.title)
+        btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
+      }
+      $('pvToggle').addEventListener('click', function () {
+        ui.pvCollapsed = !ui.pvCollapsed
+        saveUi()
+        renderPvToggle()
+        if (!ui.pvCollapsed) requestAnimationFrame(updateStageSize)
+        updateStuck()
+      })
+      renderPvToggle()
+
+      var stuckRaf = 0
+      function updateStuck() {
+        var card = $('stageCard')
+        var stuck = NARROW.matches && ui.view === 'overlays' && window.scrollY > 0 && card.getBoundingClientRect().top <= 40.5
+        card.classList.toggle('stuck', stuck)
+      }
+      function updateStuckSoon() {
+        if (stuckRaf) return
+        stuckRaf = requestAnimationFrame(function () { stuckRaf = 0; updateStuck() })
+      }
+      window.addEventListener('scroll', updateStuckSoon, { passive: true })
+      window.addEventListener('resize', updateStuckSoon)
 
       bindSeg($('targetSeg'), function (v) {
         if (v === ui.target) return
@@ -2525,6 +3077,21 @@
         }
         var t = e.target
         var typing = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
+        // Text entry only — sliders, checkboxes and color pickers still let shortcuts through.
+        var textEntry = typing && !(t.tagName === 'INPUT' && /^(range|checkbox|radio|color|button)$/i.test(t.type))
+        var mods = e.ctrlKey || e.metaKey || e.shiftKey
+        if (e.altKey && !mods && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !textEntry) {
+          e.preventDefault()
+          cycleBoss(e.key === 'ArrowRight' ? 1 : -1)
+          return
+        }
+        var digit = /^(Digit|Numpad)[12]$/.test(e.code || '') ? Number(e.code.slice(-1)) : 0
+        if (digit && !mods && (e.altKey || !textEntry) && !e.repeat) {
+          e.preventDefault()
+          var nextView = digit === 1 ? 'manage' : 'overlays'
+          if (ui.view !== nextView) setView(nextView, !typing)
+          return
+        }
         if (!typing && ui.view === 'manage' && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) {
           e.preventDefault()
           search.focus()
@@ -2538,7 +3105,7 @@
         renderLives()
         renderTabs()
         renderBoss()
-        if (listOpen) renderList()
+        if (listOpen) renderList(true)
         if (ui.view === 'overlays') renderOverlays()
       }
 

@@ -13,6 +13,7 @@
       showCount: { type: 'bool', def: false },
       background: { type: 'enum', values: ['none', 'card'], def: 'none' },
       bgOpacity: { type: 'num', min: 0, max: 100, step: 1, def: 85 },
+      bgColor: { type: 'color', def: '#0c0c0c' },
       borderRadius: { type: 'num', min: 0, max: 16, step: 1, def: 8 },
       emptyOpacity: { type: 'num', min: 10, max: 70, step: 1, def: 38 }
     },
@@ -25,6 +26,7 @@
       scale: { type: 'num', min: 0.5, max: 2.5, step: 0.05, def: 1 },
       background: { type: 'enum', values: ['card', 'none'], def: 'card' },
       bgOpacity: { type: 'num', min: 0, max: 100, step: 1, def: 88 },
+      bgColor: { type: 'color', def: '#0c0c0c' },
       borderRadius: { type: 'num', min: 0, max: 16, step: 1, def: 8 },
       showHeader: { type: 'bool', def: true },
       useShortName: { type: 'bool', def: false },
