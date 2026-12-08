@@ -1,0 +1,40 @@
+{
+  "name": "stagehand-plugins",
+  "plugins": [
+    {
+      "id": "govee-lights",
+      "name": "Govee Lights",
+      "version": "1.0.0",
+      "description": "Change Govee smart lights from Twitch Channel Point redemptions or manual swatches.",
+      "author": "TheJoshJ",
+      "icon": {
+        "type": "heroicon",
+        "name": "LightBulbIcon"
+      },
+      "permissions": [
+        "twitch:events:read",
+        "network:https://openapi.api.govee.com/*",
+        "secrets"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v1.0.0.zip",
+      "sha256": "7e6bd52642a7256e0b822d3a59d9b02688e9f26a10ddb27367650490c05c2e14"
+    },
+    {
+      "id": "nth-tracker",
+      "name": "NTH Tracker",
+      "version": "1.0.0",
+      "description": "Native dark overlay controls for Group Lives, Signs of Life, Boss Trackers, and OBS links (nth.distortion.me).",
+      "author": "TheJoshJ",
+      "icon": {
+        "type": "heroicon",
+        "name": "HeartIcon"
+      },
+      "permissions": [
+        "network:https://nth.distortion.me/*",
+        "secrets"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/nth-tracker-v1.0.0.zip",
+      "sha256": "4428016c11268917538d5c31bc1589482c1c13573d6a79c0e2990f10c29c8fec"
+    }
+  ]
+}
