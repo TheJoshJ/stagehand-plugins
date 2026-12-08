@@ -4,7 +4,7 @@
     {
       "id": "govee-lights",
       "name": "Govee Lights",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "description": "Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/govee-lights",
@@ -24,13 +24,13 @@
         "network:https://openapi.api.govee.com/*",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v1.1.0.zip",
-      "sha256": "d1bd36d629d27a5eb29cd4073dd27bc7ffc4c17ee80a19c4e737451828e35b29"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.0.zip",
+      "sha256": "baa3818c29ab9c3d965d53e4e3621d716f87d5816091ee9f5b0137d1194e0680"
     },
     {
       "id": "obs-controls",
       "name": "OBS Studio",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "description": "Control OBS Studio via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/obs-controls",
@@ -45,21 +45,21 @@
         "Streaming",
         "Twitch"
       ],
-      "changelog": "v1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
+      "changelog": "v2.0.0\n- Panel is now a live broadcast deck: outputs, scenes and audio mixer only\n- Connection and Channel Point rules moved to a dedicated Setup window\n- Stopping the stream or a recording takes a confirm click; live timecodes tick every second\n- Fix: Channel Point redemptions now match the reward title Stagehand delivers\n- Fix: RPC errors and Twitch reward lists are unwrapped correctly\n\nv1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
       "permissions": [
         "network:ws://127.0.0.1:4455/*",
         "network:ws://localhost:4455/*",
         "twitch:events:read",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v1.0.0.zip",
-      "sha256": "3298c103d9163fc543c2073298505b1008a8311805fbce60c4e07f7f2d851fe2"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.0.0.zip",
+      "sha256": "3db808fcef806fbf03fcfcd28a63689df7d8fc88951122c80fc0e888708b6ff7"
     },
     {
       "id": "rs3-tracker",
       "name": "RuneScape 3 Tracker",
-      "version": "1.2.0",
-      "description": "Hardcore Ironman lives tracker with clickable pixel hearts, all 49 RS3 boss collection logs (506 drops with authentic sprites) and real-time local OBS Browser Sources for lives, the active boss log, or a static boss log.",
+      "version": "2.0.0",
+      "description": "Hardcore Ironman lives tracker with clickable pixel hearts, all 49 RS3 boss collection logs (506 drops with authentic sprites), and real-time local OBS Browser Sources for lives, the active boss log, or a static boss log — styled in a dedicated OBS Overlays & Setup window.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/rs3-tracker",
       "icon": {
@@ -73,12 +73,12 @@
         "OBS",
         "Tracker"
       ],
-      "changelog": "v1.2.0\n- Card color for Boss Log and HCIM Lives: six curated obsidian-toned presets plus a custom color picker with live hex readout; bright cards automatically switch to ink text and dark hairlines so they stay legible in OBS\n- Custom accent color picker beside the Boss Log accent presets\n- ?bgColor= / ?cardColor= Browser Source URL override (6-digit hex, with or without #)\n- Overlays tab keeps the live preview in view: sticky preview + URL column beside the controls on wide panes, and a sticky, collapsible preview dock on narrow panes\n- Quick layout presets for the Boss Log: Auto, Strip (1 Row), 2 Rows, Vertical and Obtained Only\n- Boss search gains All / Active / Pinned / Done filter tabs with counts, a grouped Pinned + All Bosses view, and inline pin toggles on every row\n- Pinned boss tabs get scroll chevrons when they overflow\n- Keyboard: Alt+Left / Alt+Right cycles pinned bosses, 1 / 2 (or Alt+1 / Alt+2) switches between Manage and Overlays\n\nv1.1.0\n- New top-level Manage | Overlays tabs; the cramped OBS popover is replaced by a first-class Overlays tab\n- Live WYSIWYG preview: one shared renderer (assets/overlay-renderer.js) drives the panel preview and both OBS Browser Sources, with Checker/Dark/Light backdrops and the recommended Browser Source size\n- Deep customization for Boss Log (Auto/Columns/Rows layout, slot size, spacing, scale, name/KC/progress/count/item-name toggles, Dim/Silhouette/Hidden unobtained drops, backdrop, corners, accent color) and HCIM Lives (row/column, heart size, spacing, scale, label, 3 / 3 counter, empty-heart opacity, backdrop)\n- Settings are saved and pushed over SSE in real time, so open OBS sources restyle instantly without re-pasting URLs; explicit URL params (?boss, ?cols, ?rows, ?transparent, ?bg, ?kc, ?scale, ...) still override\n- Auto-switch vs Static boss source picker with Copy URL / Open, and a 'Customize in Overlays' shortcut in the boss menu\n\nv1.0.1\n- Complete UI/UX redesign: eliminated all pills across the panel and OBS overlays in favor of crisp flat obsidian tabs, hairline borders, and tabular readouts\n- Removed Sign of Life (HCIM lives now breathe on a clean full-width card with crossfading pixel hearts and lose/restore animations)\n- Added keyboard-navigable boss & drop search combobox (/, Ctrl+K, arrows, Enter/Escape), horizontal pinned tabs with edge fades, optimistic instant clicks, and overflow menu with armed two-click Reset\n- Fixed worker startup hydration race\n\nv1.0.0\n- Initial release with HCIM 3-heart tracker, all 49 RS3 boss collection logs (506 drops), and local SSE OBS Browser Sources",
+      "changelog": "v2.0.0\n- Split into a live control panel and a dedicated OBS Overlays & Setup window (opened from the boss menu)\n- Panel is now three flat rows for mid-stream use: lives, pinned bosses + search, and the active boss log\n- Setup window: live preview with true OBS dimensions on the left; presets, layout, display and appearance on the right\n- New HCIM Lives presets (Hearts, Labeled, Card, Vertical)\n- Flatter, quieter UI: no nested cards, status strip or helper text\n\nv1.2.0\n- Card color for Boss Log and HCIM Lives: six curated obsidian-toned presets plus a custom color picker with live hex readout; bright cards automatically switch to ink text and dark hairlines so they stay legible in OBS\n- Custom accent color picker beside the Boss Log accent presets\n- ?bgColor= / ?cardColor= Browser Source URL override (6-digit hex, with or without #)\n- Overlays tab keeps the live preview in view: sticky preview + URL column beside the controls on wide panes, and a sticky, collapsible preview dock on narrow panes\n- Quick layout presets for the Boss Log: Auto, Strip (1 Row), 2 Rows, Vertical and Obtained Only\n- Boss search gains All / Active / Pinned / Done filter tabs with counts, a grouped Pinned + All Bosses view, and inline pin toggles on every row\n- Pinned boss tabs get scroll chevrons when they overflow\n- Keyboard: Alt+Left / Alt+Right cycles pinned bosses, 1 / 2 (or Alt+1 / Alt+2) switches between Manage and Overlays\n\nv1.1.0\n- New top-level Manage | Overlays tabs; the cramped OBS popover is replaced by a first-class Overlays tab\n- Live WYSIWYG preview: one shared renderer (assets/overlay-renderer.js) drives the panel preview and both OBS Browser Sources, with Checker/Dark/Light backdrops and the recommended Browser Source size\n- Deep customization for Boss Log (Auto/Columns/Rows layout, slot size, spacing, scale, name/KC/progress/count/item-name toggles, Dim/Silhouette/Hidden unobtained drops, backdrop, corners, accent color) and HCIM Lives (row/column, heart size, spacing, scale, label, 3 / 3 counter, empty-heart opacity, backdrop)\n- Settings are saved and pushed over SSE in real time, so open OBS sources restyle instantly without re-pasting URLs; explicit URL params (?boss, ?cols, ?rows, ?transparent, ?bg, ?kc, ?scale, ...) still override\n- Auto-switch vs Static boss source picker with Copy URL / Open, and a 'Customize in Overlays' shortcut in the boss menu\n\nv1.0.1\n- Complete UI/UX redesign: eliminated all pills across the panel and OBS overlays in favor of crisp flat obsidian tabs, hairline borders, and tabular readouts\n- Removed Sign of Life (HCIM lives now breathe on a clean full-width card with crossfading pixel hearts and lose/restore animations)\n- Added keyboard-navigable boss & drop search combobox (/, Ctrl+K, arrows, Enter/Escape), horizontal pinned tabs with edge fades, optimistic instant clicks, and overflow menu with armed two-click Reset\n- Fixed worker startup hydration race\n\nv1.0.0\n- Initial release with HCIM 3-heart tracker, all 49 RS3 boss collection logs (506 drops), and local SSE OBS Browser Sources",
       "permissions": [
         "overlay"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v1.2.0.zip",
-      "sha256": "0f0b9cab71be8e4decdf8385c46fe6b2fbad22a76c23261c4ea6f115e87d0937"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
+      "sha256": "d1968ae193ffccacc005c113372d6eacf4acd3d74e5f2e70e077d19d762a8a5c"
     }
   ]
 }
