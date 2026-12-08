@@ -1,0 +1,41 @@
+{
+  "id": "rs3-tracker",
+  "name": "RuneScape 3 Tracker",
+  "version": "1.0.0",
+  "description": "Hardcore Ironman lives tracker (3 hearts), all 49 RS3 Boss Collection Logs with authentic sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).",
+  "author": "TheJoshJ",
+  "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/rs3-tracker",
+  "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/rs3-tracker/banner.png",
+  "tags": ["RuneScape", "Overlay", "OBS", "Tracker"],
+  "changelog": "v1.0.0\n- Hardcore Ironman lives tracker with 3 hearts and Sign of Life status\n- Complete collection logs for all 49 RuneScape 3 bosses with bundled item sprites and kill counts\n- Built-in local OBS Browser Sources with instant SSE updates: HCIM Lives, Dynamic Active Boss Log (auto-switches as you click), and Static Boss Logs",
+  "icon": {
+    "type": "heroicon",
+    "name": "HeartIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "permissions": [
+    "overlay"
+  ],
+  "settings": [
+    {
+      "key": "maxLives",
+      "label": "Maximum HCIM Lives (Hearts)",
+      "type": "number",
+      "default": 3,
+      "description": "Standard Hardcore Ironman with both Divine Coins has 3 total lives."
+    },
+    {
+      "key": "showSignOfLife",
+      "label": "Show Sign of Life tracker",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "accountLabel",
+      "label": "Account / Header Label (optional)",
+      "type": "text",
+      "placeholder": "e.g. HCIM Lives"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RS3 HCIM Lives — OBS Overlay</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: #faf9f5;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .root {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      transform-origin: top left;
+    }
+    .root.card {
+      background: rgba(12, 12, 12, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(6px);
+    }
+    .label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #d4d4ce;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hearts {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .heart {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+    }
+    .heart.empty {
+      opacity: 0.45;
+      transform: scale(0.92);
+    }
+    .divider {
+      width: 1px;
+      height: 30px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .sol {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: opacity 200ms ease, filter 200ms ease;
+    }
+    .sol img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
+    }
+    .sol.used {
+      opacity: 0.3;
+      filter: grayscale(1);
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="root"></div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search)
+    const showBg = params.get('bg') === '1'
+    const hideSolParam = params.get('sol') === '0'
+    const hideLabel = params.get('label') === '0'
+    const scale = Math.max(0.5, Math.min(3, Number(params.get('scale')) || 1))
+
+    const root = document.getElementById('root')
+    if (showBg) root.classList.add('card')
+    if (scale !== 1) root.style.transform = `scale(${scale})`
+
+    function render(state) {
+      if (!state) return
+      const maxLives = Math.max(1, Math.min(10, Number(state.maxLives) || 3))
+      const lives = Math.max(0, Math.min(maxLives, Number(state.lives ?? maxLives)))
+      const showSol = !hideSolParam && state.showSignOfLife !== false
+      const solReady = state.signOfLifeReady !== false
+      const label = state.accountLabel || ''
+
+      let heartsHtml = ''
+      for (let i = 0; i < maxLives; i++) {
+        const full = i < lives
+        const src = full ? '/p/rs3-tracker/assets/FullHeart.png' : '/p/rs3-tracker/assets/EmptyHeart.png'
+        heartsHtml += `<img class="heart ${full ? 'full' : 'empty'}" src="${src}" alt="${full ? 'Life' : 'Lost life'}" />`
+      }
+
+      const solHtml = showSol
+        ? `<div class="divider"></div><div class="sol ${solReady ? 'ready' : 'used'}" title="${solReady ? 'Sign of Life Ready' : 'Sign of Life On Cooldown'}"><img src="/p/rs3-tracker/assets/SignOfLife.png" alt="Sign of Life" /></div>`
+        : ''
+
+      const labelHtml = !hideLabel && label
+        ? `<div class="label">${escapeHtml(label)}</div>`
+        : ''
+
+      root.innerHTML = `${labelHtml}<div class="row"><div class="hearts">${heartsHtml}</div>${solHtml}</div>`
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    }
+
+    function connect() {
+      fetch('/p/rs3-tracker/state.json', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((s) => render(s))
+        .catch(() => {})
+
+      const es = new EventSource('/p/rs3-tracker/events')
+      es.addEventListener('state', (e) => {
+        try { render(JSON.parse(e.data)) } catch {}
+      })
+      es.onerror = () => {
+        es.close()
+        setTimeout(connect, 2500)
+      }
+    }
+
+    connect()
+  </script>
+</body>
+</html>

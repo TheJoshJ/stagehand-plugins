@@ -118,6 +118,13 @@ export interface StagehandPluginApi {
     onEvent: (cb: (event: StagehandWsEvent) => void) => StagehandPluginUnsubscribe
   }
 
+  overlay: {
+    /** Returns the plugin's localhost OBS Browser Source base URL (requires `overlay` permission). */
+    getBaseUrl: () => Promise<string>
+    /** Publishes JSON state to `/state.json` and pushes an instant SSE `state` event to connected OBS overlays. */
+    setState: (state: unknown) => Promise<{ ok: true; url: string }>
+  }
+
   twitch: {
     onEvent: (cb: (event: StagehandStreamEvent) => void) => StagehandPluginUnsubscribe
     onChat: (cb: (msg: StagehandChatMessage) => void) => StagehandPluginUnsubscribe
