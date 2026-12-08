@@ -12,7 +12,7 @@ Community plugin authors can host their own plugin collections using this same l
 
 - **OBS Studio** (`plugins/obs-controls`) — Control OBS Studio 28+ via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.
 - **Govee Lights** (`plugins/govee-lights`) — Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.
-- **RuneScape 3 Tracker** (`plugins/rs3-tracker`) — Hardcore Ironman lives tracker (3 hearts), Sign of Life status, all 49 RS3 Boss Collection Logs with bundled item sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).
+- **RuneScape 3 Tracker** (`plugins/rs3-tracker`) — Hardcore Ironman lives tracker (3 hearts), all 49 RS3 Boss Collection Logs with bundled item sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).
 
 ## Building Your Own Plugin
 

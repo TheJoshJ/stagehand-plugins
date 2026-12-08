@@ -5,16 +5,19 @@
   const DEFAULT_STATE = {
     lives: 3,
     maxLives: 3,
-    signOfLifeReady: true,
-    showSignOfLife: true,
     accountLabel: '',
     selectedBossId: 'rasial',
     favoriteBossIds: ['rasial', 'zamorak', 'kerapac', 'zuk', 'amascut'],
     bosses: {} // { [bossId]: { kc: number, drops: { [dropId]: number } } }
   }
 
-  let state = { ...DEFAULT_STATE }
+  let state = { ...DEFAULT_STATE, favoriteBossIds: [...DEFAULT_STATE.favoriteBossIds], bosses: {} }
   let overlayBaseUrl = ''
+
+  function toCount(v) {
+    const n = Math.round(Number(v))
+    return Number.isFinite(n) && n > 0 ? n : 0
+  }
 
   async function loadInitial() {
     const [saved, settings] = await Promise.all([
@@ -22,14 +25,15 @@
       api.settings.getAll()
     ])
     if (saved && typeof saved === 'object') {
-      state = {
-        ...DEFAULT_STATE,
-        ...saved,
-        favoriteBossIds: Array.isArray(saved.favoriteBossIds)
-          ? saved.favoriteBossIds
-          : DEFAULT_STATE.favoriteBossIds,
-        bosses: saved.bosses && typeof saved.bosses === 'object' ? saved.bosses : {}
+      // Pick only known keys so retired fields from older saves never leak back into state.
+      if (Number.isFinite(Number(saved.lives))) state.lives = Math.round(Number(saved.lives))
+      if (typeof saved.selectedBossId === 'string' && saved.selectedBossId) {
+        state.selectedBossId = saved.selectedBossId
       }
+      if (Array.isArray(saved.favoriteBossIds)) {
+        state.favoriteBossIds = saved.favoriteBossIds.filter((id) => typeof id === 'string' && id)
+      }
+      if (saved.bosses && typeof saved.bosses === 'object') state.bosses = saved.bosses
     }
     applySettings(settings)
     await syncOverlay()
@@ -39,9 +43,7 @@
     if (!settings || typeof settings !== 'object') return
     const max = Math.min(10, Math.max(1, Math.round(Number(settings.maxLives) || 3)))
     state.maxLives = max
-    if (state.lives > max) state.lives = max
-    if (state.lives < 0) state.lives = 0
-    state.showSignOfLife = settings.showSignOfLife !== false
+    state.lives = Math.min(max, Math.max(0, state.lives))
     state.accountLabel = typeof settings.accountLabel === 'string' ? settings.accountLabel.trim() : ''
   }
 
@@ -65,7 +67,6 @@
   async function persistAndBroadcast() {
     await api.storage.set(STORAGE_KEY, {
       lives: state.lives,
-      signOfLifeReady: state.signOfLifeReady,
       selectedBossId: state.selectedBossId,
       favoriteBossIds: state.favoriteBossIds,
       bosses: state.bosses
@@ -86,80 +87,75 @@
     return state.bosses[bossId]
   }
 
+  function requireId(value, label) {
+    if (typeof value !== 'string' || !value.trim()) throw new Error(`Invalid ${label}`)
+    return value.trim()
+  }
+
+  function nextValue(current, { value, delta } = {}) {
+    if (typeof value === 'number' && Number.isFinite(value)) return Math.round(value)
+    if (typeof delta === 'number' && Number.isFinite(delta)) return current + Math.round(delta)
+    return current
+  }
+
+  // Every handler waits for saved state + settings, so an early panel request never sees defaults.
+  const ready = loadInitial().catch((err) => {
+    api.log.error('Failed to load saved state:', err instanceof Error ? err.message : String(err))
+  })
+  function handle(channel, fn) {
+    api.ipc.handle(channel, async (payload) => {
+      await ready
+      return fn(payload || {})
+    })
+  }
+
   // React to settings updates
   api.settings.onChange(async (nextSettings) => {
+    await ready
     applySettings(nextSettings)
     await persistAndBroadcast()
   })
 
   // RPC handlers for panel.html
-  api.ipc.handle('getState', async () => {
+  handle('getState', async () => {
     if (!overlayBaseUrl) {
       try {
         overlayBaseUrl = await api.overlay.getBaseUrl()
       } catch {
-        // ignore
+        // Overlay server not ready yet; the panel falls back to the default URL.
       }
     }
     return buildPayload()
   })
 
-  api.ipc.handle('setLives', async ({ value, delta }) => {
-    let next = state.lives
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      next = Math.round(value)
-    } else if (typeof delta === 'number' && Number.isFinite(delta)) {
-      next = state.lives + Math.round(delta)
-    }
-    state.lives = Math.min(state.maxLives, Math.max(0, next))
+  handle('setLives', async (payload) => {
+    state.lives = Math.min(state.maxLives, Math.max(0, nextValue(state.lives, payload)))
     return persistAndBroadcast()
   })
 
-  api.ipc.handle('toggleSignOfLife', async ({ ready } = {}) => {
-    state.signOfLifeReady = typeof ready === 'boolean' ? ready : !state.signOfLifeReady
+  handle('selectBoss', async ({ bossId }) => {
+    state.selectedBossId = requireId(bossId, 'bossId')
     return persistAndBroadcast()
   })
 
-  api.ipc.handle('selectBoss', async ({ bossId }) => {
-    if (typeof bossId !== 'string' || !bossId.trim()) throw new Error('Invalid bossId')
-    state.selectedBossId = bossId.trim()
+  handle('toggleFavorite', async ({ bossId }) => {
+    const id = requireId(bossId, 'bossId')
+    state.favoriteBossIds = state.favoriteBossIds.includes(id)
+      ? state.favoriteBossIds.filter((x) => x !== id)
+      : [...state.favoriteBossIds, id]
     return persistAndBroadcast()
   })
 
-  api.ipc.handle('toggleFavorite', async ({ bossId }) => {
-    if (typeof bossId !== 'string' || !bossId.trim()) throw new Error('Invalid bossId')
-    const id = bossId.trim()
-    const idx = state.favoriteBossIds.indexOf(id)
-    if (idx >= 0) {
-      state.favoriteBossIds = state.favoriteBossIds.filter((x) => x !== id)
-    } else {
-      state.favoriteBossIds = [...state.favoriteBossIds, id]
-    }
+  handle('updateKc', async (payload) => {
+    const entry = ensureBoss(requireId(payload.bossId, 'bossId'))
+    entry.kc = Math.max(0, nextValue(toCount(entry.kc), payload))
     return persistAndBroadcast()
   })
 
-  api.ipc.handle('updateKc', async ({ bossId, value, delta }) => {
-    const entry = ensureBoss(String(bossId))
-    let next = Number(entry.kc) || 0
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      next = Math.round(value)
-    } else if (typeof delta === 'number' && Number.isFinite(delta)) {
-      next = next + Math.round(delta)
-    }
-    entry.kc = Math.max(0, next)
-    return persistAndBroadcast()
-  })
-
-  api.ipc.handle('updateDrop', async ({ bossId, dropId, value, delta }) => {
-    const entry = ensureBoss(String(bossId))
-    const key = String(dropId)
-    let next = Number(entry.drops[key]) || 0
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      next = Math.round(value)
-    } else if (typeof delta === 'number' && Number.isFinite(delta)) {
-      next = next + Math.round(delta)
-    }
-    next = Math.max(0, next)
+  handle('updateDrop', async (payload) => {
+    const entry = ensureBoss(requireId(payload.bossId, 'bossId'))
+    const key = requireId(payload.dropId, 'dropId')
+    const next = Math.max(0, nextValue(toCount(entry.drops[key]), payload))
     if (next === 0) {
       delete entry.drops[key]
     } else {
@@ -168,11 +164,11 @@
     return persistAndBroadcast()
   })
 
-  api.ipc.handle('resetBoss', async ({ bossId }) => {
-    delete state.bosses[String(bossId)]
+  handle('resetBoss', async ({ bossId }) => {
+    delete state.bosses[requireId(bossId, 'bossId')]
     return persistAndBroadcast()
   })
 
-  await loadInitial()
+  await ready
   api.log.info('RuneScape 3 Tracker ready — OBS overlay server at', overlayBaseUrl)
 })()

@@ -8,26 +8,34 @@
     :root {
       color-scheme: dark;
       --bg: #0a0a0a;
-      --surface: #131312;
-      --card: #1a1a18;
-      --card-hover: #21211f;
+      --surface: #141414;
+      --card: #1a1a1a;
+      --card-hover: #202020;
+      --tile: #161615;
+      --tile-hover: #1c1c1a;
       --border: #2a2a2a;
-      --border-strong: #3b3b38;
+      --border-strong: #3a3a38;
+      --hairline: rgba(42, 42, 42, 0.7);
       --fg: #faf9f5;
       --muted: #b7b5a9;
       --faint: #7d7b73;
+      --dim: #4a4945;
       --primary: #c83232;
-      --primary-soft: rgba(200, 50, 50, 0.16);
-      --primary-line: rgba(200, 50, 50, 0.42);
+      --primary-soft: rgba(200, 50, 50, 0.14);
+      --primary-line: rgba(200, 50, 50, 0.38);
+      --primary-text: #f1a7a2;
       --emerald: #34d399;
-      --gold: #f5b142;
-      --gold-soft: rgba(245, 177, 66, 0.14);
-      --gold-line: rgba(245, 177, 66, 0.42);
+      --amber: #f5b142;
+      --gold: #e8b04f;
+      --gold-text: #f2c56f;
+      --gold-line: rgba(232, 176, 79, 0.42);
+      --gold-soft: rgba(232, 176, 79, 0.07);
       --popover: #1c1c1b;
       --radius: 8px;
       --radius-sm: 6px;
-      --font: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-xs: 4px;
+      --font: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -40,1065 +48,1759 @@
       background: var(--bg);
       color: var(--fg);
       font-family: var(--font);
-      font-size: 12.5px;
+      font-size: 13px;
       line-height: 1.4;
       -webkit-font-smoothing: antialiased;
     }
     body { overflow-x: hidden; overflow-y: auto; }
 
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 7px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3c3c39; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3a3a38; }
 
     button { font: inherit; color: inherit; }
     img.px { image-rendering: pixelated; }
+    [hidden] { display: none !important; }
+    .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+
+    :is(button, select, input, [tabindex]):focus-visible {
+      outline: 2px solid rgba(200, 50, 50, 0.55);
+      outline-offset: 1px;
+    }
 
     .wrap {
-      padding: 0 12px 18px;
+      padding: 0 12px 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       min-width: 0;
     }
 
-    /* Sticky Top Strip */
+    /* ---------- Status strip ---------- */
     .strip {
       position: sticky;
       top: 0;
-      z-index: 25;
+      z-index: 30;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       height: 40px;
       margin: 0 -12px;
-      padding: 0 10px 0 12px;
-      background: rgba(10, 10, 10, 0.94);
-      backdrop-filter: blur(8px);
+      padding: 0 8px 0 12px;
+      background: rgba(10, 10, 10, 0.92);
+      backdrop-filter: blur(6px);
       border-bottom: 1px solid var(--border);
     }
-    .status {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-      font-size: 12px;
-    }
+    .status { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; font-size: 12px; }
     .dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14);
       flex: none;
+      background: var(--amber);
+      box-shadow: 0 0 0 3px rgba(245, 177, 66, 0.12);
+      transition: background 150ms ease, box-shadow 150ms ease;
     }
-    .dot.pending { background: var(--gold); box-shadow: 0 0 0 3px rgba(245, 177, 66, 0.14); }
-    .status-title { font-weight: 600; white-space: nowrap; }
-    .status-meta { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
-    .status-meta::before { content: '·'; margin-right: 7px; color: var(--border-strong); }
-
-    .btn-ghost {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 27px;
-      padding: 0 9px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--fg);
-      font-size: 11.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 120ms, border-color 120ms;
-    }
-    .btn-ghost:hover { background: var(--card-hover); border-color: var(--border-strong); }
-    .btn-ghost.active { border-color: var(--primary-line); background: var(--primary-soft); }
-
-    /* OBS Popover */
-    .pop {
-      position: fixed;
-      top: 44px;
-      right: 10px;
-      z-index: 40;
-      width: min(380px, calc(100vw - 20px));
-      background: var(--popover);
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
-      padding: 10px;
-      display: none;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .pop.open { display: flex; }
-    .pop-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .obs-opts {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 6px 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .obs-opts label {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-    }
-    .obs-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-    }
-    .obs-info { min-width: 0; flex: 1; }
-    .obs-lbl {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--fg);
-    }
-    .pill-auto {
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(52, 211, 153, 0.14);
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      color: var(--emerald);
-    }
-    .pill-static {
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: var(--gold-soft);
-      border: 1px solid var(--gold-line);
-      color: var(--gold);
-    }
-    .obs-url {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      color: var(--faint);
+    .dot[data-tone="live"] { background: var(--emerald); box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.12); }
+    .dot[data-tone="error"] { background: var(--primary); box-shadow: 0 0 0 3px rgba(200, 50, 50, 0.16); }
+    .dot[data-tone="busy"] { animation: pulse 1.1s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+    .status-text { white-space: nowrap; color: var(--fg); font-weight: 500; }
+    .status-note {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 2px;
+      min-width: 0;
+      color: var(--faint);
+      font-variant-numeric: tabular-nums;
     }
+    .status-note::before { content: '·'; margin-right: 8px; color: var(--border-strong); }
+
+    .ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      flex: none;
+      transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .ghost:hover { background: var(--card); color: var(--fg); }
+    .ghost[aria-expanded="true"] { background: var(--card); color: var(--fg); border-color: var(--border); }
+    .ghost svg { width: 15px; height: 15px; flex: none; }
+    .ghost .chev { width: 12px; height: 12px; color: var(--faint); transition: transform 150ms ease; }
+    .ghost[aria-expanded="true"] .chev { transform: rotate(180deg); }
+    @media (max-width: 360px) { .ghost .lbl-extra { display: none; } }
+
+    /* ---------- Popovers & menus ---------- */
+    .pop {
+      position: absolute;
+      top: 38px;
+      right: 8px;
+      z-index: 40;
+      width: min(360px, calc(100vw - 16px));
+      background: var(--popover);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+      padding: 4px;
+      display: none;
+    }
+    .pop.open { display: block; animation: popin 120ms ease-out; }
+    @keyframes popin { from { opacity: 0; transform: translateY(-3px); } }
+    .pop-head {
+      padding: 7px 8px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+    .sep { height: 1px; margin: 4px 0; background: var(--border); }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 32px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      text-align: left;
+      font-size: 13px;
+      color: var(--fg);
+      cursor: pointer;
+    }
+    .menu-item:hover { background: rgba(255, 255, 255, 0.05); }
+    .menu-item:disabled { color: var(--faint); cursor: default; background: transparent; }
+    .menu-item svg { width: 15px; height: 15px; color: var(--muted); flex: none; }
+    .menu-item.danger { color: var(--muted); }
+    .menu-item.danger.armed { color: var(--primary-text); background: var(--primary-soft); }
+    .menu-item.danger.armed svg { color: var(--primary-text); }
+
+    /* OBS sources */
+    .obs-list { max-height: min(440px, calc(100vh - 60px)); overflow-y: auto; }
+    .obs-row { padding: 8px 4px 9px 8px; display: flex; flex-direction: column; gap: 6px; }
+    .obs-row + .obs-row { border-top: 1px solid var(--hairline); }
+    .obs-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .obs-meta { min-width: 0; flex: 1 1 auto; }
+    .obs-label { font-size: 13px; font-weight: 500; color: var(--fg); }
+    .obs-label .dash { color: var(--faint); font-weight: 400; margin: 0 4px; }
+    .obs-help { font-size: 11.5px; color: var(--faint); margin-top: 1px; }
+    .obs-url {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 3px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
     .mini {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
       height: 26px;
-      padding: 0 9px;
+      min-width: 26px;
+      padding: 0 8px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--card);
-      color: var(--fg);
-      font-size: 11px;
+      color: var(--muted);
+      font-size: 11.5px;
       font-weight: 500;
       cursor: pointer;
       flex: none;
-      transition: background 120ms, border-color 120ms, color 120ms;
+      transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
     }
-    .mini:hover { background: var(--card-hover); border-color: var(--border-strong); }
-    .mini.done { color: var(--emerald); border-color: rgba(52, 211, 153, 0.4); }
-    .mini.danger { color: #fca5a5; border-color: var(--primary-line); }
-    .mini.danger.armed { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .mini:hover { color: var(--fg); border-color: var(--border-strong); background: var(--card-hover); }
+    .mini svg { width: 13px; height: 13px; flex: none; }
+    .mini.icon { padding: 0; width: 26px; }
+    .mini.done { color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); }
+    .mini .copy-lbl { min-width: 40px; text-align: center; }
 
-    /* Top Lives & Sign of Life Grid */
-    .top-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-      gap: 8px;
+    .select {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 26px;
+      padding: 0 26px 0 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--surface);
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d7b73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 7px center;
+      background-size: 12px 12px;
+      color: var(--fg);
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      transition: border-color 120ms ease;
     }
+    .select:hover { border-color: var(--border-strong); }
+    .select:focus { border-color: var(--primary-line); }
+    .select option { background: var(--popover); color: var(--fg); }
+
+    .opts { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 6px 8px 7px; }
+    .opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 24px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .opt:hover { color: var(--fg); }
+    .opt input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+    .box {
+      width: 14px;
+      height: 14px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xs);
+      background: var(--surface);
+      color: transparent;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .box svg { width: 10px; height: 10px; }
+    .opt input:checked + .box { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .opt input:focus-visible + .box { outline: 2px solid rgba(200, 50, 50, 0.55); outline-offset: 1px; }
+
+    /* ---------- Cards ---------- */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 10px 12px;
+      padding: 10px 12px 12px;
       min-width: 0;
     }
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .card-title {
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
+    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
     }
-    .lives-count {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--fg);
-    }
-    .hearts-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .hearts {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .heart-btn {
+    .aside { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .aside[data-tone="warn"] { color: var(--amber); }
+    .aside[data-tone="lost"] { color: var(--primary-text); }
+
+    /* ---------- Lives ---------- */
+    .lives-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .hearts { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; margin-left: -4px; min-height: 36px; }
+    .heart {
+      position: relative;
       width: 36px;
       height: 36px;
       padding: 0;
-      border: 1px solid transparent;
-      border-radius: 7px;
+      border: 0;
+      border-radius: var(--radius-sm);
       background: transparent;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       cursor: pointer;
-      transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+      transition: background 120ms ease;
     }
-    .heart-btn:hover {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: var(--border);
-      transform: scale(1.06);
-    }
-    .heart-btn img {
+    .heart:hover { background: rgba(255, 255, 255, 0.05); }
+    .heart:active img { transform: scale(0.92); }
+    .heart img {
+      position: absolute;
+      left: 4px;
+      top: 4px;
       width: 28px;
       height: 28px;
-      object-fit: contain;
-      image-rendering: pixelated;
+      display: block;
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .heart-btn.empty img { opacity: 0.45; }
+    .heart .h-empty { opacity: 0.5; }
+    .heart .h-full { opacity: 1; transform: scale(1); }
+    .heart.off .h-full { opacity: 0; transform: scale(0.6); }
+    .heart.off:hover .h-empty { opacity: 0.75; }
 
-    .step-group { display: flex; align-items: center; gap: 4px; }
+    /* ---------- Stepper ---------- */
+    .counter {
+      display: inline-flex;
+      align-items: stretch;
+      height: 28px;
+      flex: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 120ms ease;
+    }
+    .counter:focus-within { border-color: var(--primary-line); }
     .step {
-      width: 26px;
-      height: 26px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--fg);
-      font-weight: 600;
+      width: 28px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--muted);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: background 100ms ease, color 100ms ease;
     }
-    .step:hover { background: var(--card-hover); border-color: var(--border-strong); }
-
-    .sol-body {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .sol-icon-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .sol-icon-wrap img {
-      width: 28px;
-      height: 28px;
-      object-fit: contain;
-      image-rendering: pixelated;
-      transition: opacity 150ms, filter 150ms;
-    }
-    .sol-icon-wrap.used img { opacity: 0.32; filter: grayscale(1); }
-    .sol-state { font-size: 12.5px; font-weight: 600; }
-    .sol-state.ready { color: var(--emerald); }
-    .sol-state.used { color: var(--faint); }
-
-    /* Boss Picker */
-    .fav-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 8px;
-    }
-    .fav-chip {
+    .step svg { width: 13px; height: 13px; }
+    .step:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); color: var(--fg); }
+    .step:active:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+    .step:disabled { color: var(--dim); cursor: default; }
+    .step:focus-visible { outline-offset: -2px; }
+    .readout, .num {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      height: 26px;
-      padding: 0 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 120ms, border-color 120ms, color 120ms;
-    }
-    .fav-chip:hover { color: var(--fg); border-color: var(--border-strong); }
-    .fav-chip.active {
-      background: var(--primary-soft);
-      border-color: var(--primary-line);
-      color: #fff;
-      font-weight: 600;
-    }
-    .fav-chip .chip-prog {
-      font-size: 10px;
-      color: var(--faint);
+      justify-content: center;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
-    .fav-chip.active .chip-prog { color: #fca5a5; }
-    .fav-chip.complete .chip-prog { color: var(--gold); }
-
-    .search-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .search-input {
-      flex: 1;
-      height: 30px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--fg);
-      font-size: 12px;
-      outline: none;
-    }
-    .search-input:focus { border-color: var(--border-strong); }
-    .boss-select-wrap {
-      margin-top: 7px;
-      max-height: 170px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      padding: 4px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 3px;
-    }
-    .boss-opt {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 5px 8px;
-      border-radius: 5px;
-      border: 1px solid transparent;
+    .readout { min-width: 58px; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--fg); }
+    .readout .of { color: var(--faint); font-weight: 500; margin-left: 4px; }
+    .num {
+      width: 60px;
+      border-top: 0;
+      border-bottom: 0;
+      border-radius: 0;
+      padding: 0 4px;
+      margin: 0;
       background: transparent;
-      color: var(--muted);
-      font-size: 11.5px;
-      text-align: left;
-      cursor: pointer;
-      min-width: 0;
-    }
-    .boss-opt:hover { background: rgba(255, 255, 255, 0.05); color: var(--fg); }
-    .boss-opt.active {
-      background: var(--primary-soft);
-      border-color: var(--primary-line);
-      color: #fff;
-      font-weight: 600;
-    }
-    .boss-opt .bname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .boss-opt .bprog { font-size: 10px; color: var(--faint); flex: none; font-variant-numeric: tabular-nums; }
-    .boss-opt.complete .bprog { color: var(--gold); font-weight: 700; }
-
-    /* Active Boss Log Card */
-    .boss-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-    .boss-title-wrap { min-width: 0; }
-    .boss-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--fg);
-      line-height: 1.25;
-    }
-    .boss-sub {
-      font-size: 11px;
-      color: var(--faint);
-      margin-top: 2px;
-    }
-    .boss-actions {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-    }
-    .star-btn {
-      width: 26px;
-      height: 26px;
-      padding: 0;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--faint);
-      cursor: pointer;
-      font-size: 13px;
-    }
-    .star-btn:hover { color: var(--fg); border-color: var(--border-strong); }
-    .star-btn.pinned { color: var(--gold); border-color: var(--gold-line); background: var(--gold-soft); }
-
-    .kc-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-    }
-    .kc-controls {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .kc-lbl {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-right: 3px;
-    }
-    .kc-input {
-      width: 72px;
-      height: 26px;
-      padding: 0 7px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--bg);
       color: var(--fg);
       font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 12.5px;
+      font-weight: 600;
       text-align: center;
       outline: none;
+      cursor: text;
+      transition: background 120ms ease;
     }
-    .kc-input:focus { border-color: var(--border-strong); }
-    .prog-pill {
+    .num:focus { background: rgba(255, 255, 255, 0.04); }
+    .counter.flash { animation: flash 500ms ease-out; }
+    @keyframes flash { 0% { border-color: var(--primary); } 100% { border-color: var(--border); } }
+
+    /* ---------- Boss card ---------- */
+    .boss { padding: 0; }
+    .switcher { position: relative; padding: 8px 8px 0; }
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 6px 0 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      cursor: text;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .search:hover { border-color: var(--border-strong); }
+    .search:focus-within { border-color: var(--primary-line); background: var(--bg); }
+    .search > svg { width: 14px; height: 14px; color: var(--faint); flex: none; }
+    .search input {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--fg);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .search input::placeholder { color: var(--faint); }
+    .search input:focus-visible { outline: none; }
+    .kbd {
+      flex: none;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--fg);
-    }
-    .prog-pill.complete {
-      background: var(--gold-soft);
-      border-color: var(--gold-line);
-      color: var(--gold);
-    }
-
-    /* Drop Grid */
-    .drop-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-      gap: 6px;
-    }
-    .drop-tile {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
       justify-content: center;
-      gap: 4px;
-      padding: 9px 5px 7px;
-      min-height: 76px;
-      border-radius: 7px;
       border: 1px solid var(--border);
-      background: var(--surface);
-      cursor: pointer;
-      text-align: center;
-      transition: background 120ms, border-color 120ms, transform 80ms;
-    }
-    .drop-tile:hover {
-      background: var(--card-hover);
-      border-color: var(--border-strong);
-    }
-    .drop-tile:active { transform: scale(0.97); }
-    .drop-tile.obtained {
-      background: rgba(245, 177, 66, 0.08);
-      border-color: rgba(245, 177, 66, 0.38);
-    }
-    .drop-tile img {
-      width: 34px;
-      height: 34px;
-      object-fit: contain;
-      image-rendering: pixelated;
-      transition: opacity 150ms, filter 150ms;
-    }
-    .drop-tile.missing img {
-      opacity: 0.3;
-      filter: grayscale(1);
-    }
-    .drop-name {
-      font-size: 10px;
-      line-height: 1.2;
-      color: var(--faint);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      word-break: break-word;
-    }
-    .drop-tile.obtained .drop-name { color: var(--fg); }
-    .drop-qty {
-      position: absolute;
-      top: 4px;
-      right: 5px;
+      border-radius: var(--radius-xs);
       font-family: var(--mono);
       font-size: 10.5px;
-      font-weight: 800;
-      color: var(--gold);
-      background: rgba(10, 10, 10, 0.78);
-      padding: 1px 4px;
-      border-radius: 4px;
-      line-height: 1.1;
+      color: var(--faint);
     }
+    .search:focus-within .kbd { display: none; }
+    .clear {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-xs);
+      background: transparent;
+      color: var(--faint);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .clear:hover { color: var(--fg); background: rgba(255, 255, 255, 0.06); }
+    .clear svg { width: 12px; height: 12px; }
 
-    .footer-row {
+    .list-pop {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 44px;
+      z-index: 35;
+      background: var(--popover);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+      display: none;
+      overflow: hidden;
+    }
+    .list-pop.open { display: block; animation: popin 120ms ease-out; }
+    .list { max-height: min(320px, calc(100vh - 140px)); overflow-y: auto; padding: 4px; }
+    .opt-row {
+      position: relative;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 8px;
+      gap: 10px;
+      min-height: 32px;
+      padding: 5px 8px 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .opt-row.hi { background: rgba(255, 255, 255, 0.055); }
+    .opt-row.current::before {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      border-radius: 1px;
+      background: var(--primary);
+    }
+    .opt-main { min-width: 0; flex: 1 1 auto; }
+    .opt-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--fg); }
+    .opt-name .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .opt-name svg { width: 11px; height: 11px; color: var(--faint); flex: none; }
+    .opt-sub { font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+    .opt-row mark { background: transparent; color: var(--fg); font-weight: 600; text-decoration: underline; text-decoration-color: var(--primary-line); text-underline-offset: 2px; }
+    .opt-sub mark { color: var(--muted); }
+    .frac {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--faint);
+      font-variant-numeric: tabular-nums;
+    }
+    .frac svg { width: 11px; height: 11px; }
+    .frac.complete { color: var(--gold-text); }
+    .list-empty { padding: 18px 8px; text-align: center; color: var(--faint); font-size: 12px; }
+    .list-foot {
+      display: flex;
+      gap: 12px;
+      padding: 6px 10px;
       border-top: 1px solid var(--border);
       font-size: 11px;
       color: var(--faint);
     }
+    .list-foot .k { font-family: var(--mono); color: var(--muted); margin-right: 3px; }
+    @media (max-width: 340px) { .list-foot { display: none; } }
 
-    select.boss-static-sel {
-      width: 100%;
-      height: 28px;
-      padding: 0 7px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--fg);
-      font-size: 11.5px;
+    /* Pinned tabs */
+    .tabs {
+      display: flex;
+      gap: 2px;
       margin-top: 4px;
-      outline: none;
+      padding: 0 6px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs.fade-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px); mask-image: linear-gradient(to right, transparent 0, #000 28px); }
+    .tabs.fade-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 28px); mask-image: linear-gradient(to left, transparent 0, #000 28px); }
+    .tabs.fade-l.fade-r {
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+    }
+    .tab {
+      position: relative;
+      flex: none;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      height: 38px;
+      padding: 11px 10px 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 120ms ease;
+    }
+    .tab:hover { color: var(--fg); }
+    .tab:focus-visible { outline-offset: -2px; }
+    .tab::after {
+      content: '';
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: transparent;
+      transition: background 120ms ease;
+    }
+    .tab[aria-selected="true"] { color: var(--fg); }
+    .tab[aria-selected="true"]::after { background: var(--primary); }
+    .tab .tf { font-size: 11px; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+    .tab .tf.complete { color: var(--gold-text); }
+    .tabs-empty {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 4px;
+      font-size: 12px;
+      color: var(--faint);
+      white-space: nowrap;
+    }
+    .tabs-empty svg { width: 13px; height: 13px; flex: none; }
+
+    .boss-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .boss-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .boss-title { min-width: 0; }
+    .boss-name { font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--fg); overflow-wrap: anywhere; }
+    .boss-sub { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 11.5px; color: var(--faint); }
+    .boss-sub svg { width: 12px; height: 12px; flex: none; }
+    .boss-sub .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .boss-sub b { font-weight: 500; color: var(--muted); }
+    .boss-sub.complete { color: var(--gold-text); }
+    .boss-sub.complete b { color: var(--gold-text); }
+
+    .boss-actions { display: flex; align-items: center; gap: 2px; flex: none; margin: -2px -4px 0 0; }
+    .icon-btn {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--fg); }
+    .icon-btn svg { width: 15px; height: 15px; }
+    .icon-btn[aria-pressed="true"] { color: var(--primary-text); }
+    .icon-btn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.05); color: var(--fg); border-color: var(--border); }
+    .icon-btn.done { color: var(--emerald); }
+    .menu-anchor { position: relative; }
+    .pop.menu { top: 32px; right: 0; width: 212px; }
+
+    .kc-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      min-width: 0;
+    }
+    .kc-strip .counter { background: var(--bg); }
+    .kc-lbl { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+    .kc-lbl .short { display: none; }
+    @media (max-width: 360px) {
+      .kc-lbl .long { display: none; }
+      .kc-lbl .short { display: inline; }
+      .kc-strip { padding: 8px; gap: 6px; }
+      .num { width: 52px; }
+    }
+    .plus5 { height: 28px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+    .log-prog {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .log-prog .lp-lbl { font-size: 11.5px; color: var(--faint); }
+    .log-prog .lp-val { font-size: 13px; font-weight: 600; color: var(--fg); }
+    .log-prog .lp-val .of { color: var(--faint); font-weight: 500; }
+    .log-prog svg { width: 13px; height: 13px; align-self: center; }
+    .log-prog.complete .lp-val, .log-prog.complete .lp-val .of { color: var(--gold-text); }
+    .log-prog.complete svg { color: var(--gold); }
+
+    .drops-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .drops-hint { font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .drop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+      gap: 6px;
+    }
+    .drop {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 10px 6px 8px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      background: var(--tile);
+      text-align: center;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 150ms ease, transform 80ms ease;
+    }
+    .drop:hover { background: var(--tile-hover); border-color: var(--border-strong); }
+    .drop:active { transform: scale(0.97); }
+    .drop:focus-visible { outline-offset: 1px; }
+    .sprite { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; flex: none; }
+    .sprite img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      opacity: 0.4;
+      filter: grayscale(1) brightness(1.1);
+      transition: opacity 180ms ease, filter 180ms ease;
+    }
+    .drop:hover .sprite img { opacity: 0.5; }
+    .drop-name {
+      width: 100%;
+      font-size: 10.5px;
+      line-height: 1.25;
+      color: var(--faint);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow-wrap: anywhere;
+      transition: color 150ms ease;
+    }
+    .qty {
+      position: absolute;
+      top: 5px;
+      right: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--gold-text);
+      font-variant-numeric: tabular-nums;
+    }
+    .drop.got { border-color: var(--gold-line); background: linear-gradient(var(--gold-soft), var(--gold-soft)), var(--tile); }
+    .drop.got:hover { border-color: rgba(232, 176, 79, 0.62); }
+    .drop.got .sprite img { opacity: 1; filter: none; }
+    .drop.got .drop-name { color: var(--fg); }
+    .drop.gain { animation: gain 520ms ease-out; }
+    @keyframes gain {
+      0% { box-shadow: 0 0 0 0 rgba(232, 176, 79, 0.45); }
+      100% { box-shadow: 0 0 0 6px rgba(232, 176, 79, 0); }
+    }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      z-index: 50;
+      max-width: calc(100vw - 24px);
+      transform: translate(-50%, 8px);
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--popover);
+      color: var(--fg);
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { border-color: var(--primary-line); color: var(--primary-text); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="strip">
-      <div class="status">
-        <span id="statusDot" class="dot pending"></span>
-        <span class="status-title">RS3 Tracker</span>
-        <span id="logsSummary" class="status-meta">0/49 logs</span>
+    <header class="strip">
+      <div class="status" id="status">
+        <span class="dot" id="statusDot"></span>
+        <span class="status-text">RS3 Tracker</span>
+        <span class="status-note" id="statusNote" hidden></span>
       </div>
-      <div class="actions">
-        <button id="obsToggleBtn" class="btn-ghost">OBS Sources ▾</button>
-      </div>
-    </div>
+      <button class="ghost" id="obsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="obsPop" title="OBS browser sources">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <span><span class="lbl">OBS</span><span class="lbl-extra"> Sources</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
 
-    <!-- OBS Sources Popover -->
-    <div id="obsPopover" class="pop">
-      <div class="pop-head">
-        <span>OBS Browser Sources (Live Localhost)</span>
-        <button id="obsCloseBtn" class="mini" style="height:22px;padding:0 6px">✕</button>
-      </div>
-      <div class="obs-opts">
-        <label><input type="checkbox" id="optLivesBg" /> Lives dark backdrop</label>
-        <label><input type="checkbox" id="optHideSol" /> Hide Sign of Life</label>
-        <label><input type="checkbox" id="optLogTrans" /> Transparent log bg</label>
-      </div>
-      <div id="obsRows" style="display:flex;flex-direction:column;gap:6px"></div>
-    </div>
-
-    <!-- Top HCIM Lives & Sign of Life -->
-    <div id="topGrid" class="top-grid"></div>
-
-    <!-- Boss Selector -->
-    <div class="card">
-      <div class="card-head" style="margin-bottom:6px">
-        <span class="card-title">Boss Collection Logs (49 Bosses)</span>
-        <button id="toggleAllBossesBtn" class="mini" style="height:22px;padding:0 7px">Browse All ▾</button>
-      </div>
-      <div id="favBar" class="fav-bar"></div>
-      <div class="search-row">
-        <input id="bossSearch" class="search-input" type="text" placeholder="Search any RS3 boss or drop item (e.g. Rasial, Omni, Zamorak)…" />
-      </div>
-      <div id="bossListWrap" class="boss-select-wrap" style="display:none"></div>
-    </div>
-
-    <!-- Active Boss Log -->
-    <div id="activeBossCard" class="card"></div>
-  </div>
-
-  <script src="assets/bosses.js"></script>
-  <script>
-    const api = window.stagehandPlugin
-    const BOSSES = Array.isArray(window.RS3_BOSSES) ? window.RS3_BOSSES : []
-    const BOSS_BY_ID = new Map(BOSSES.map((b) => [b.id, b]))
-
-    let state = null
-    let searchQuery = ''
-    let showAllBosses = false
-    let obsOpen = false
-    let obsStaticPick = ''
-    let armedResetBoss = null
-    let copiedKey = null
-    let copiedTimer = null
-
-    let optLivesBg = false
-    let optHideSol = false
-    let optLogTrans = false
-
-    function esc(s) {
-      return String(s ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-    }
-
-    function getBossProgress(boss) {
-      const entry = state && state.bosses && state.bosses[boss.id]
-      const kc = Number(entry && entry.kc) || 0
-      const drops = (entry && entry.drops) || {}
-      let obtained = 0
-      for (const d of boss.drops) {
-        if ((Number(drops[d.id]) || 0) > 0) obtained++
-      }
-      return { kc, drops, obtained, total: boss.drops.length, complete: boss.drops.length > 0 && obtained >= boss.drops.length }
-    }
-
-    function copyText(text, key) {
-      navigator.clipboard.writeText(text).then(() => {
-        copiedKey = key
-        if (copiedTimer) clearTimeout(copiedTimer)
-        renderObsPopover()
-        renderActiveBoss()
-        copiedTimer = setTimeout(() => {
-          copiedKey = null
-          renderObsPopover()
-          renderActiveBoss()
-        }, 1600)
-      }).catch(() => {})
-    }
-
-    function buildLivesUrl() {
-      const base = (state && state.overlayBaseUrl) || 'http://127.0.0.1:47291/p/rs3-tracker'
-      const qs = []
-      if (optLivesBg) qs.push('bg=1')
-      if (optHideSol) qs.push('sol=0')
-      return `${base}/lives${qs.length ? '?' + qs.join('&') : ''}`
-    }
-
-    function buildActiveLogUrl() {
-      const base = (state && state.overlayBaseUrl) || 'http://127.0.0.1:47291/p/rs3-tracker'
-      return `${base}/log${optLogTrans ? '?transparent=1' : ''}`
-    }
-
-    function buildStaticLogUrl(bossId) {
-      const base = (state && state.overlayBaseUrl) || 'http://127.0.0.1:47291/p/rs3-tracker'
-      const qs = [`boss=${encodeURIComponent(bossId)}`]
-      if (optLogTrans) qs.push('transparent=1')
-      return `${base}/log?${qs.join('&')}`
-    }
-
-    function renderStrip() {
-      const dot = document.getElementById('statusDot')
-      const summary = document.getElementById('logsSummary')
-      const hasUrl = Boolean(state && state.overlayBaseUrl)
-      dot.className = hasUrl ? 'dot' : 'dot pending'
-      let completedLogs = 0
-      for (const b of BOSSES) {
-        if (getBossProgress(b).complete) completedLogs++
-      }
-      summary.textContent = `${completedLogs}/${BOSSES.length} logs · ${hasUrl ? 'OBS Ready' : 'Starting OBS…'}`
-    }
-
-    function renderTopCards() {
-      const el = document.getElementById('topGrid')
-      if (!state) return
-      const maxLives = Math.max(1, Number(state.maxLives) || 3)
-      const lives = Math.max(0, Math.min(maxLives, Number(state.lives ?? maxLives)))
-      const showSol = state.showSignOfLife !== false
-      const solReady = state.signOfLifeReady !== false
-
-      let heartsHtml = ''
-      for (let i = 1; i <= maxLives; i++) {
-        const full = i <= lives
-        const targetVal = full && i === lives ? i - 1 : i
-        heartsHtml += `
-          <button class="heart-btn ${full ? 'full' : 'empty'}" data-set-lives="${targetVal}" title="Set lives to ${targetVal}">
-            <img class="px" src="${full ? 'assets/FullHeart.png' : 'assets/EmptyHeart.png'}" alt="${full ? 'Life' : 'Lost'}" />
-          </button>
-        `
-      }
-
-      const livesCard = `
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title">${esc(state.accountLabel || 'HCIM Lives')}</span>
-            <span class="lives-count">${lives} / ${maxLives}</span>
+      <div class="pop" id="obsPop" role="dialog" aria-label="OBS browser sources">
+        <div class="pop-head">OBS browser sources</div>
+        <div class="obs-list">
+          <div class="obs-row">
+            <div class="obs-line">
+              <div class="obs-meta">
+                <div class="obs-label">HCIM Lives</div>
+                <div class="obs-help" id="obsLivesHelp">3-heart Hardcore Ironman lives</div>
+                <div class="obs-url" id="obsLivesUrl"></div>
+              </div>
+              <button class="mini" type="button" data-copy="lives"></button>
+              <button class="mini icon" type="button" data-open="lives" title="Open in browser" aria-label="Open HCIM Lives overlay"></button>
+            </div>
           </div>
-          <div class="hearts-row">
-            <div class="hearts">${heartsHtml}</div>
-            <div class="step-group">
-              <button class="step" data-delta-lives="-1" title="Lose 1 life">−</button>
-              <button class="step" data-delta-lives="1" title="Restore 1 life">+</button>
+          <div class="obs-row">
+            <div class="obs-line">
+              <div class="obs-meta">
+                <div class="obs-label">Boss log<span class="dash">—</span>Active</div>
+                <div class="obs-help">Automatically follows the selected boss</div>
+                <div class="obs-url" id="obsActiveUrl"></div>
+              </div>
+              <button class="mini" type="button" data-copy="active"></button>
+              <button class="mini icon" type="button" data-open="active" title="Open in browser" aria-label="Open active boss log overlay"></button>
+            </div>
+          </div>
+          <div class="obs-row">
+            <div class="obs-meta">
+              <div class="obs-label">Boss log<span class="dash">—</span>Static</div>
+              <div class="obs-help">Always shows one boss, whatever is selected</div>
+              <div class="obs-url" id="obsStaticUrl"></div>
+            </div>
+            <div class="obs-line">
+              <select class="select" id="obsStaticSel" aria-label="Static boss"></select>
+              <button class="mini" type="button" data-copy="static"></button>
+              <button class="mini icon" type="button" data-open="static" title="Open in browser" aria-label="Open static boss log overlay"></button>
             </div>
           </div>
         </div>
-      `
-
-      const solCard = showSol ? `
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title">Sign of Life</span>
-            <span class="sol-state ${solReady ? 'ready' : 'used'}">${solReady ? 'Ready' : 'Cooldown'}</span>
-          </div>
-          <div class="sol-body">
-            <div class="sol-icon-wrap ${solReady ? 'ready' : 'used'}">
-              <img class="px" src="assets/SignOfLife.png" alt="Sign of Life" />
-              <span style="font-size:11.5px;color:var(--muted)">${solReady ? 'Active protection' : 'Popped / recharging'}</span>
-            </div>
-            <button class="mini" id="toggleSolBtn">${solReady ? 'Mark Used' : 'Mark Ready'}</button>
-          </div>
+        <div class="sep"></div>
+        <div class="opts">
+          <label class="opt"><input type="checkbox" id="optLivesBg" /><span class="box"></span>Lives dark backdrop</label>
+          <label class="opt"><input type="checkbox" id="optLogTrans" /><span class="box"></span>Transparent log background</label>
         </div>
-      ` : ''
+      </div>
+    </header>
 
-      el.innerHTML = livesCard + solCard
+    <section class="card" id="livesCard">
+      <div class="card-head">
+        <span class="eyebrow" id="livesTitle">HCIM lives</span>
+        <span class="aside" id="livesNote"></span>
+      </div>
+      <div class="lives-body">
+        <div class="hearts" id="hearts" role="group" aria-label="Lives"></div>
+        <span class="counter" id="livesCounter">
+          <button class="step" id="lifeDec" type="button" aria-label="Lose a life" title="Lose a life"></button>
+          <span class="readout" id="livesReadout" aria-live="polite">–</span>
+          <button class="step" id="lifeInc" type="button" aria-label="Restore a life" title="Restore a life"></button>
+        </span>
+      </div>
+    </section>
 
-      el.querySelectorAll('[data-set-lives]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          api.ipc.invoke('setLives', { value: Number(btn.getAttribute('data-set-lives')) })
-        })
-      })
-      el.querySelectorAll('[data-delta-lives]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          api.ipc.invoke('setLives', { delta: Number(btn.getAttribute('data-delta-lives')) })
-        })
-      })
-      const solBtn = document.getElementById('toggleSolBtn')
-      if (solBtn) {
-        solBtn.addEventListener('click', () => api.ipc.invoke('toggleSignOfLife', {}))
-      }
-    }
+    <section class="card boss">
+      <div class="switcher" id="switcher">
+        <label class="search" for="bossSearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input id="bossSearch" type="text" role="combobox" autocomplete="off" spellcheck="false"
+            aria-expanded="false" aria-controls="bossList" aria-autocomplete="list" aria-label="Search bosses or drops" />
+          <button class="clear" id="searchClear" type="button" aria-label="Clear search" hidden></button>
+          <kbd class="kbd" id="searchKbd">/</kbd>
+        </label>
+        <div class="list-pop" id="listPop">
+          <div class="list" id="bossList" role="listbox" aria-label="Bosses"></div>
+          <div class="list-foot"><span><span class="k">↑↓</span>navigate</span><span><span class="k">Enter</span>select</span><span><span class="k">Esc</span>close</span></div>
+        </div>
+      </div>
 
-    function renderBossPicker() {
-      const favEl = document.getElementById('favBar')
-      const listEl = document.getElementById('bossListWrap')
-      const toggleBtn = document.getElementById('toggleAllBossesBtn')
-      if (!state) return
+      <div class="tabs" id="tabs" role="tablist" aria-label="Pinned bosses"></div>
 
-      const favIds = Array.isArray(state.favoriteBossIds) ? state.favoriteBossIds : []
-      const favBosses = favIds.map((id) => BOSS_BY_ID.get(id)).filter(Boolean)
-      favEl.innerHTML = favBosses.length
-        ? favBosses.map((b) => {
-            const p = getBossProgress(b)
-            return `
-              <button class="fav-chip ${b.id === state.selectedBossId ? 'active' : ''} ${p.complete ? 'complete' : ''}" data-pick-boss="${esc(b.id)}">
-                <span>${esc(b.shortName)}</span>
-                <span class="chip-prog">${p.obtained}/${p.total}</span>
-              </button>
-            `
-          }).join('')
-        : '<span style="font-size:11px;color:var(--faint)">Star any boss below to pin it here for quick switching.</span>'
-
-      favEl.querySelectorAll('[data-pick-boss]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          api.ipc.invoke('selectBoss', { bossId: btn.getAttribute('data-pick-boss') })
-        })
-      })
-
-      const q = searchQuery.trim().toLowerCase()
-      const shouldShowList = showAllBosses || q.length > 0
-      toggleBtn.textContent = showAllBosses ? 'Hide List ▴' : 'Browse All ▾'
-      listEl.style.display = shouldShowList ? 'grid' : 'none'
-
-      if (shouldShowList) {
-        const filtered = BOSSES.filter((b) => {
-          if (!q) return true
-          if (b.name.toLowerCase().includes(q) || b.shortName.toLowerCase().includes(q) || b.id.includes(q)) return true
-          return b.drops.some((d) => d.name.toLowerCase().includes(q))
-        })
-        listEl.innerHTML = filtered.length
-          ? filtered.map((b) => {
-              const p = getBossProgress(b)
-              return `
-                <button class="boss-opt ${b.id === state.selectedBossId ? 'active' : ''} ${p.complete ? 'complete' : ''}" data-pick-boss="${esc(b.id)}" title="${esc(b.name)}">
-                  <span class="bname">${esc(b.shortName)}</span>
-                  <span class="bprog">${p.obtained}/${p.total}</span>
-                </button>
-              `
-            }).join('')
-          : '<div style="grid-column:1/-1;padding:12px;text-align:center;color:var(--faint);font-size:11.5px">No matching bosses or drops.</div>'
-
-        listEl.querySelectorAll('[data-pick-boss]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-pick-boss')
-            api.ipc.invoke('selectBoss', { bossId: id })
-            if (searchQuery) {
-              searchQuery = ''
-              document.getElementById('bossSearch').value = ''
-            }
-          })
-        })
-      }
-    }
-
-    function renderActiveBoss() {
-      const el = document.getElementById('activeBossCard')
-      if (!state) return
-      const boss = BOSS_BY_ID.get(state.selectedBossId) || BOSSES[0]
-      if (!boss) return
-
-      const p = getBossProgress(boss)
-      const isFav = Array.isArray(state.favoriteBossIds) && state.favoriteBossIds.includes(boss.id)
-      const staticUrl = buildStaticLogUrl(boss.id)
-      const copiedStatic = copiedKey === 'static-inline'
-      const isArmed = armedResetBoss === boss.id
-
-      const dropsHtml = boss.drops.map((d) => {
-        const qty = Number(p.drops[d.id]) || 0
-        const has = qty > 0
-        return `
-          <div class="drop-tile ${has ? 'obtained' : 'missing'}" data-drop-id="${esc(d.id)}" title="${esc(d.name)} (Left-click +1 · Right-click -1)">
-            ${qty > 0 ? `<span class="drop-qty">×${qty}</span>` : ''}
-            ${d.image ? `<img class="px" src="${esc(d.image)}" alt="${esc(d.name)}" />` : ''}
-            <span class="drop-name">${esc(d.name)}</span>
-          </div>
-        `
-      }).join('')
-
-      el.innerHTML = `
-        <div class="boss-header">
-          <div class="boss-title-wrap">
-            <div class="boss-name">${esc(boss.name)}</div>
-            <div class="boss-sub">${boss.title ? `Title: ${esc(boss.title)}` : 'Boss Collection Log'}</div>
+      <div class="boss-body" id="bossBody" role="tabpanel">
+        <div class="boss-head">
+          <div class="boss-title">
+            <div class="boss-name" id="bossName">–</div>
+            <div class="boss-sub" id="bossSub"></div>
           </div>
           <div class="boss-actions">
-            <button class="star-btn ${isFav ? 'pinned' : ''}" id="pinBossBtn" title="${isFav ? 'Unpin from quick bar' : 'Pin to quick bar'}">${isFav ? '★' : '☆'}</button>
-            <button class="mini ${copiedStatic ? 'done' : ''}" id="copyStaticInlineBtn" title="Copy OBS Browser Source URL locked to ${esc(boss.shortName)}">
-              ${copiedStatic ? '✓ Copied Static URL' : 'Copy Static OBS URL'}
-            </button>
+            <button class="icon-btn" id="pinBtn" type="button" aria-pressed="false"></button>
+            <button class="icon-btn" id="copyStaticBtn" type="button" title="Copy static OBS URL" aria-label="Copy static OBS URL"></button>
+            <div class="menu-anchor">
+              <button class="icon-btn" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="morePop" title="More" aria-label="More actions"></button>
+              <div class="pop menu" id="morePop" role="menu">
+                <button class="menu-item" id="openStaticBtn" type="button" role="menuitem"></button>
+                <button class="menu-item" id="copyActiveBtn" type="button" role="menuitem"></button>
+                <div class="sep"></div>
+                <button class="menu-item danger" id="resetBossBtn" type="button" role="menuitem"></button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="kc-bar">
-          <div class="kc-controls">
-            <span class="kc-lbl">Kill Count</span>
-            <button class="step" data-kc-delta="-1" title="−1 KC">−</button>
-            <input id="kcInput" class="kc-input" type="number" min="0" value="${p.kc}" />
-            <button class="step" data-kc-delta="1" title="+1 KC">+</button>
-            <button class="mini" data-kc-delta="5" style="height:26px;padding:0 7px">+5</button>
-          </div>
-          <span class="prog-pill ${p.complete ? 'complete' : ''}">
-            ${p.complete ? '★ ' : ''}${p.obtained} / ${p.total} Drops
+        <div class="kc-strip">
+          <span class="kc-lbl"><span class="long">Kill count</span><span class="short">KC</span></span>
+          <span class="counter" id="kcCounter">
+            <button class="step" id="kcDec" type="button" aria-label="Decrease kill count"></button>
+            <input class="num" id="kcInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label="Kill count" />
+            <button class="step" id="kcInc" type="button" aria-label="Increase kill count"></button>
+          </span>
+          <button class="mini plus5" id="kcPlus5" type="button" title="Add 5 kills">+5</button>
+          <span class="log-prog" id="logProg" title="Collection log progress">
+            <span class="lp-lbl">Log</span>
+            <span class="lp-val" id="logVal">0<span class="of"> / 0</span></span>
           </span>
         </div>
 
-        <div class="drop-grid">${dropsHtml}</div>
-
-        <div class="footer-row">
-          <span>Left-click +1 · Right-click −1 · Active OBS log follows selected boss</span>
-          <button class="mini danger ${isArmed ? 'armed' : ''}" id="resetBossBtn">
-            ${isArmed ? 'Confirm Reset' : 'Reset Boss'}
-          </button>
+        <div>
+          <div class="drops-head">
+            <span class="eyebrow">Drops</span>
+            <span class="drops-hint">Click +1 · Right-click −1</span>
+          </div>
+          <div class="drop-grid" id="dropGrid"></div>
         </div>
-      `
+      </div>
+    </section>
+  </div>
 
-      document.getElementById('pinBossBtn').addEventListener('click', () => {
-        api.ipc.invoke('toggleFavorite', { bossId: boss.id })
-      })
-      document.getElementById('copyStaticInlineBtn').addEventListener('click', () => {
-        copyText(staticUrl, 'static-inline')
-      })
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-      el.querySelectorAll('[data-kc-delta]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          api.ipc.invoke('updateKc', { bossId: boss.id, delta: Number(btn.getAttribute('data-kc-delta')) })
+  <script src="assets/bosses.js"></script>
+  <script>
+    ;(function () {
+      'use strict'
+
+      var api = window.stagehandPlugin
+      var ipc = api && api.ipc
+      var BOSSES = Array.isArray(window.RS3_BOSSES) ? window.RS3_BOSSES : []
+      var BOSS_BY_ID = new Map(BOSSES.map(function (b) { return [b.id, b] }))
+      var DEFAULT_BASE = 'http://127.0.0.1:47291/p/rs3-tracker'
+      var OPTS_KEY = 'rs3.obsOptions'
+
+      // ---------- Icons ----------
+      var SVG = function (body, sw) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.7) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>'
+      }
+      var I = {
+        minus: SVG('<path d="M5 12h14"/>', 2),
+        plus: SVG('<path d="M12 5v14M5 12h14"/>', 2),
+        copy: SVG('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
+        check: SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2),
+        open: SVG('<path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>'),
+        link: SVG('<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>'),
+        pin: SVG('<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>'),
+        pinOn: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>',
+        more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>',
+        reset: SVG('<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5"/>'),
+        close: SVG('<path d="M6 6l12 12M18 6L6 18"/>', 2)
+      }
+
+      // ---------- Utilities ----------
+      function $(id) { return document.getElementById(id) }
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+      }
+      function count(v) { var n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0 }
+      function errMsg(err) {
+        var m = err && err.message ? err.message : String(err)
+        return m.replace(/^Error invoking remote method '[^']+':\s*/, '').replace(/^Error:\s*/, '')
+      }
+      function cleanTitle(t) { return String(t || '').replace(/\s*\(title\)\s*$/i, '').trim() }
+
+      var toastTimer = null
+      function toast(msg, isError) {
+        var t = $('toast')
+        t.textContent = msg
+        t.classList.toggle('error', !!isError)
+        t.classList.add('show')
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(function () { t.classList.remove('show') }, isError ? 3600 : 1800)
+      }
+
+      function copyText(text) {
+        function fallback() {
+          try {
+            var ta = document.createElement('textarea')
+            ta.value = text
+            ta.setAttribute('readonly', '')
+            ta.style.position = 'fixed'
+            ta.style.opacity = '0'
+            document.body.appendChild(ta)
+            ta.select()
+            var ok = document.execCommand('copy')
+            document.body.removeChild(ta)
+            return ok
+          } catch (e) { return false }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(function () { return true }, function () { return fallback() })
+        }
+        return Promise.resolve(fallback())
+      }
+
+      // Shows a check on `btn` for a moment after a successful copy.
+      function flashCopied(btn, idle, done) {
+        btn.classList.add('done')
+        btn.innerHTML = done
+        clearTimeout(btn._t)
+        btn._t = setTimeout(function () {
+          btn.classList.remove('done')
+          btn.innerHTML = idle
+        }, 1400)
+      }
+
+      function openUrl(url) {
+        if (!api || typeof api.openExternal !== 'function') return copyAndToast(url)
+        Promise.resolve(api.openExternal(url)).catch(function (err) { toast(errMsg(err), true) })
+      }
+      function copyAndToast(url) {
+        copyText(url).then(function (ok) { toast(ok ? 'URL copied' : 'Could not copy URL', !ok) })
+      }
+
+      // ---------- State & RPC ----------
+      var state = null
+      var pendingOps = 0
+      var latest = null
+      var needResync = false
+      var lastError = null
+
+      function invoke(channel, payload) {
+        return ipc.invoke(channel, payload).then(function (res) {
+          if (res && typeof res === 'object' && 'ok' in res && !('bosses' in res)) {
+            if (!res.ok) throw new Error(res.error || 'Request failed')
+            return res.data
+          }
+          return res
         })
-      })
+      }
 
-      const kcInput = document.getElementById('kcInput')
-      kcInput.addEventListener('change', () => {
-        const val = Math.max(0, Math.round(Number(kcInput.value) || 0))
-        api.ipc.invoke('updateKc', { bossId: boss.id, value: val })
-      })
+      function isSnapshot(s) { return !!(s && typeof s === 'object' && 'bosses' in s && 'lives' in s) }
 
-      el.querySelectorAll('[data-drop-id]').forEach((tile) => {
-        const dropId = tile.getAttribute('data-drop-id')
-        tile.addEventListener('click', (e) => {
-          const delta = e.shiftKey ? -1 : 1
-          api.ipc.invoke('updateDrop', { bossId: boss.id, dropId, delta })
-        })
-        tile.addEventListener('contextmenu', (e) => {
-          e.preventDefault()
-          api.ipc.invoke('updateDrop', { bossId: boss.id, dropId, delta: -1 })
-        })
-      })
+      function keepLatest(s) {
+        if (!isSnapshot(s)) return
+        if (!latest || !(Number(s.updatedAt) < Number(latest.updatedAt))) latest = s
+      }
 
-      document.getElementById('resetBossBtn').addEventListener('click', () => {
-        if (armedResetBoss === boss.id) {
-          armedResetBoss = null
-          api.ipc.invoke('resetBoss', { bossId: boss.id })
-        } else {
-          armedResetBoss = boss.id
-          renderActiveBoss()
-          setTimeout(() => {
-            if (armedResetBoss === boss.id) {
-              armedResetBoss = null
-              renderActiveBoss()
+      function accept(s) {
+        if (!isSnapshot(s)) return
+        if (state && Number(s.updatedAt) < Number(state.updatedAt)) return
+        state = s
+        if (!state.bosses || typeof state.bosses !== 'object') state.bosses = {}
+        if (!Array.isArray(state.favoriteBossIds)) state.favoriteBossIds = []
+        renderAll()
+      }
+
+      // Applies `optimistic` locally right away, then lets the worker confirm.
+      // While requests are in flight, incoming snapshots are held so the UI never jumps backwards.
+      function mutate(channel, payload, optimistic) {
+        if (!ipc || !state) return
+        if (optimistic) { optimistic(state); renderAll() }
+        pendingOps++
+        renderStatus()
+        invoke(channel, payload)
+          .then(function (res) { keepLatest(res); lastError = null })
+          .catch(function (err) {
+            lastError = errMsg(err)
+            toast(lastError, true)
+            needResync = true
+          })
+          .then(function () {
+            pendingOps = Math.max(0, pendingOps - 1)
+            if (pendingOps > 0) return renderStatus()
+            if (needResync) {
+              needResync = false
+              latest = null
+              invoke('getState').then(function (s) { state = null; accept(s) }, function () { renderStatus() })
+              return
             }
-          }, 3500)
+            if (latest) { var l = latest; latest = null; accept(l) }
+            renderStatus()
+          })
+      }
+
+      function entryFor(id, create) {
+        var e = state && state.bosses ? state.bosses[id] : null
+        if (!e && create) e = state.bosses[id] = { kc: 0, drops: {} }
+        if (e && !e.drops) e.drops = {}
+        return e
+      }
+
+      function progressOf(boss) {
+        var e = entryFor(boss.id, false)
+        var drops = (e && e.drops) || {}
+        var got = 0
+        for (var i = 0; i < boss.drops.length; i++) if (count(drops[boss.drops[i].id]) > 0) got++
+        var total = boss.drops.length
+        return { kc: count(e && e.kc), drops: drops, got: got, total: total, complete: total > 0 && got >= total }
+      }
+
+      function currentBoss() {
+        return (state && BOSS_BY_ID.get(state.selectedBossId)) || BOSS_BY_ID.get('rasial') || BOSSES[0]
+      }
+      function isPinned(id) { return !!(state && state.favoriteBossIds.indexOf(id) >= 0) }
+
+      // ---------- URLs ----------
+      var opts = (function () {
+        try { var o = JSON.parse(localStorage.getItem(OPTS_KEY) || '{}'); return { livesBg: !!o.livesBg, logTrans: !!o.logTrans } }
+        catch (e) { return { livesBg: false, logTrans: false } }
+      })()
+      function saveOpts() { try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)) } catch (e) {} }
+
+      function base() {
+        var b = (state && typeof state.overlayBaseUrl === 'string' && /^https?:\/\//i.test(state.overlayBaseUrl)) ? state.overlayBaseUrl : DEFAULT_BASE
+        return b.replace(/\/+$/, '')
+      }
+      function livesUrl() { return base() + '/lives' + (opts.livesBg ? '?bg=1' : '') }
+      function activeLogUrl() { return base() + '/log' + (opts.logTrans ? '?transparent=1' : '') }
+      function staticLogUrl(id) {
+        return base() + '/log?boss=' + encodeURIComponent(id) + (opts.logTrans ? '&transparent=1' : '')
+      }
+
+      // ---------- Status ----------
+      function renderStatus() {
+        var dot = $('statusDot')
+        var note = $('statusNote')
+        var tone = 'busy'
+        if (!ipc || lastError) tone = 'error'
+        else if (state && pendingOps === 0) tone = state.overlayBaseUrl ? 'live' : 'busy'
+        dot.dataset.tone = tone
+        if (!ipc) {
+          note.hidden = false
+          note.textContent = 'Plugin bridge unavailable'
+          return
+        }
+        if (!state) { note.hidden = true; return }
+        var done = 0
+        for (var i = 0; i < BOSSES.length; i++) if (progressOf(BOSSES[i]).complete) done++
+        note.hidden = false
+        note.textContent = done + ' / ' + BOSSES.length + ' logs'
+        $('status').title = state.overlayBaseUrl ? 'OBS overlay server · ' + state.overlayBaseUrl : 'Starting OBS overlay server…'
+      }
+
+      // ---------- Lives ----------
+      $('lifeDec').innerHTML = I.minus
+      $('lifeInc').innerHTML = I.plus
+
+      function livesInfo() {
+        var max = Math.max(1, Math.min(10, count(state && state.maxLives) || 3))
+        var cur = Math.max(0, Math.min(max, count(state && state.lives)))
+        return { cur: cur, max: max }
+      }
+
+      function setLives(next) {
+        var li = livesInfo()
+        next = Math.max(0, Math.min(li.max, next))
+        if (next === li.cur) return
+        mutate('setLives', { value: next }, function (s) { s.lives = next })
+      }
+
+      function renderLives() {
+        var li = livesInfo()
+        var host = $('hearts')
+        if (host.childElementCount !== li.max) {
+          host.textContent = ''
+          for (var i = 1; i <= li.max; i++) {
+            var b = document.createElement('button')
+            b.type = 'button'
+            b.className = 'heart'
+            b.dataset.i = String(i)
+            b.innerHTML = '<img class="px h-empty" src="assets/EmptyHeart.png" alt="" draggable="false" />' +
+              '<img class="px h-full" src="assets/FullHeart.png" alt="" draggable="false" />'
+            host.appendChild(b)
+          }
+        }
+        for (var j = 0; j < host.children.length; j++) {
+          var n = j + 1
+          var node = host.children[j]
+          var full = n <= li.cur
+          var target = full && n === li.cur ? n - 1 : n
+          node.classList.toggle('off', !full)
+          node.title = full && n === li.cur ? 'Lose this life' : 'Set lives to ' + target
+          node.setAttribute('aria-label', 'Heart ' + n + (full ? ', full' : ', empty') + '. ' + node.title)
+        }
+        $('livesReadout').innerHTML = li.cur + '<span class="of">/ ' + li.max + '</span>'
+        $('lifeDec').disabled = li.cur <= 0
+        $('lifeInc').disabled = li.cur >= li.max
+        $('livesTitle').textContent = (state && state.accountLabel) || 'HCIM lives'
+        var note = $('livesNote')
+        if (li.cur === 0) { note.textContent = 'Hardcore status lost'; note.dataset.tone = 'lost' }
+        else if (li.cur === 1 && li.max > 1) { note.textContent = 'Final life'; note.dataset.tone = 'warn' }
+        else { note.textContent = ''; note.dataset.tone = '' }
+      }
+
+      $('hearts').addEventListener('click', function (e) {
+        var b = e.target.closest('.heart')
+        if (!b || !state) return
+        var n = Number(b.dataset.i)
+        var cur = livesInfo().cur
+        setLives(n <= cur && n === cur ? n - 1 : n)
+      })
+      $('lifeDec').addEventListener('click', function () { if (state) setLives(livesInfo().cur - 1) })
+      $('lifeInc').addEventListener('click', function () { if (state) setLives(livesInfo().cur + 1) })
+
+      // ---------- Boss selection ----------
+      function selectBoss(id) {
+        if (!state || !BOSS_BY_ID.has(id)) return
+        if (id === state.selectedBossId) return
+        mutate('selectBoss', { bossId: id }, function (s) { s.selectedBossId = id })
+        revealActiveTab()
+      }
+
+      // ---------- Pinned tabs ----------
+      var tabsKey = ''
+      function renderTabs() {
+        var host = $('tabs')
+        var pins = state.favoriteBossIds.filter(function (id) { return BOSS_BY_ID.has(id) })
+        var parts = pins.map(function (id) {
+          var p = progressOf(BOSS_BY_ID.get(id))
+          return id + ':' + p.got + ':' + p.complete
+        })
+        var key = parts.join('|') + '#' + state.selectedBossId
+        if (key === tabsKey) return
+        tabsKey = key
+        if (!pins.length) {
+          host.removeAttribute('role')
+          host.innerHTML = '<div class="tabs-empty">' + I.pin + '<span>Pin bosses here for one-click switching</span></div>'
+          updateTabFade()
+          return
+        }
+        host.setAttribute('role', 'tablist')
+        host.innerHTML = pins.map(function (id) {
+          var b = BOSS_BY_ID.get(id)
+          var p = progressOf(b)
+          var on = id === state.selectedBossId
+          return '<button class="tab" type="button" role="tab" data-boss="' + esc(id) + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" title="' + esc(b.name) + '">' +
+            '<span>' + esc(b.shortName || b.name) + '</span>' +
+            '<span class="tf' + (p.complete ? ' complete' : '') + '">' + p.got + '/' + p.total + '</span></button>'
+        }).join('')
+        if (!host.querySelector('[tabindex="0"]') && host.firstElementChild) host.firstElementChild.tabIndex = 0
+        updateTabFade()
+      }
+
+      function updateTabFade() {
+        var t = $('tabs')
+        var max = t.scrollWidth - t.clientWidth
+        t.classList.toggle('fade-l', t.scrollLeft > 2)
+        t.classList.toggle('fade-r', max - t.scrollLeft > 2)
+      }
+
+      function revealActiveTab() {
+        requestAnimationFrame(function () {
+          var a = $('tabs').querySelector('.tab[aria-selected="true"]')
+          if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+          updateTabFade()
+        })
+      }
+
+      $('tabs').addEventListener('click', function (e) {
+        var t = e.target.closest('.tab')
+        if (t) selectBoss(t.dataset.boss)
+      })
+      $('tabs').addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return
+        var tabs = Array.prototype.slice.call($('tabs').querySelectorAll('.tab'))
+        if (!tabs.length) return
+        var i = tabs.indexOf(document.activeElement)
+        var n = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1
+          : (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length
+        e.preventDefault()
+        var id = tabs[n].dataset.boss
+        selectBoss(id)
+        var t = $('tabs').querySelector('.tab[data-boss="' + CSS.escape(id) + '"]')
+        if (t) t.focus()
+      })
+      $('tabs').addEventListener('scroll', updateTabFade, { passive: true })
+      $('tabs').addEventListener('wheel', function (e) {
+        var t = $('tabs')
+        if (t.scrollWidth <= t.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+        t.scrollLeft += e.deltaY
+        e.preventDefault()
+      }, { passive: false })
+      window.addEventListener('resize', updateTabFade)
+
+      // ---------- Boss switcher (combobox) ----------
+      var search = $('bossSearch')
+      var listPop = $('listPop')
+      var listEl = $('bossList')
+      var results = []
+      var hi = 0
+      var listOpen = false
+
+      search.placeholder = 'Search ' + BOSSES.length + ' bosses or drops…'
+      $('searchClear').innerHTML = I.close
+
+      function hl(text, q) {
+        if (!q) return esc(text)
+        var i = text.toLowerCase().indexOf(q)
+        if (i < 0) return esc(text)
+        return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length))
+      }
+
+      function findBosses(raw) {
+        var q = raw.trim().toLowerCase()
+        if (!q) return BOSSES.map(function (b) { return { boss: b, score: 0, drops: [] } })
+        var out = []
+        BOSSES.forEach(function (b, idx) {
+          var name = b.name.toLowerCase()
+          var short = (b.shortName || '').toLowerCase()
+          var score = -1
+          var drops = []
+          if (name.indexOf(q) === 0 || short.indexOf(q) === 0) score = 0
+          else if ((' ' + name).indexOf(' ' + q) >= 0 || (' ' + short).indexOf(' ' + q) >= 0) score = 1
+          else if (name.indexOf(q) >= 0 || short.indexOf(q) >= 0 || b.id.indexOf(q) >= 0) score = 2
+          else {
+            drops = b.drops.filter(function (d) { return d.name.toLowerCase().indexOf(q) >= 0 })
+            if (drops.length) score = 3
+          }
+          if (score >= 0) out.push({ boss: b, score: score, drops: drops, idx: idx })
+        })
+        out.sort(function (a, b) { return a.score - b.score || a.idx - b.idx })
+        return out
+      }
+
+      function renderList() {
+        var q = search.value.trim().toLowerCase()
+        results = findBosses(search.value)
+        if (hi >= results.length) hi = Math.max(0, results.length - 1)
+        if (!results.length) {
+          listEl.innerHTML = '<div class="list-empty">No bosses or drops match “' + esc(search.value.trim()) + '”</div>'
+          search.removeAttribute('aria-activedescendant')
+          return
+        }
+        listEl.innerHTML = results.map(function (r, i) {
+          var b = r.boss
+          var p = progressOf(b)
+          var sub = ''
+          if (r.drops.length) {
+            sub = '<div class="opt-sub">' + hl(r.drops[0].name, q) +
+              (r.drops.length > 1 ? ' <span>+' + (r.drops.length - 1) + ' more</span>' : '') + '</div>'
+          }
+          return '<div class="opt-row' + (i === hi ? ' hi' : '') + (state && b.id === state.selectedBossId ? ' current' : '') + '"' +
+            ' id="bopt-' + i + '" role="option" data-i="' + i + '" aria-selected="' + (i === hi) + '">' +
+            '<div class="opt-main"><div class="opt-name"><span class="t">' + hl(b.name, q) + '</span>' +
+            (isPinned(b.id) ? I.pinOn : '') + '</div>' + sub + '</div>' +
+            '<span class="frac' + (p.complete ? ' complete' : '') + '">' + (p.complete ? I.check : '') + p.got + '/' + p.total + '</span>' +
+            '</div>'
+        }).join('')
+        search.setAttribute('aria-activedescendant', 'bopt-' + hi)
+      }
+
+      function moveHi(n) {
+        if (!results.length) return
+        hi = (n + results.length) % results.length
+        Array.prototype.forEach.call(listEl.children, function (row, i) {
+          row.classList.toggle('hi', i === hi)
+          row.setAttribute('aria-selected', i === hi ? 'true' : 'false')
+        })
+        search.setAttribute('aria-activedescendant', 'bopt-' + hi)
+        var row = listEl.children[hi]
+        if (row) row.scrollIntoView({ block: 'nearest' })
+      }
+
+      function openList() {
+        if (listOpen) return
+        closePops(null)
+        listOpen = true
+        var idx = -1
+        if (!search.value.trim() && state) {
+          idx = BOSSES.findIndex(function (b) { return b.id === state.selectedBossId })
+        }
+        hi = Math.max(0, idx)
+        renderList()
+        listPop.classList.add('open')
+        search.setAttribute('aria-expanded', 'true')
+        var row = listEl.children[hi]
+        if (row) row.scrollIntoView({ block: 'nearest' })
+      }
+
+      function closeList() {
+        if (!listOpen) return
+        listOpen = false
+        listPop.classList.remove('open')
+        search.setAttribute('aria-expanded', 'false')
+        search.removeAttribute('aria-activedescendant')
+      }
+
+      function resetSearch() {
+        search.value = ''
+        $('searchClear').hidden = true
+        $('searchKbd').hidden = false
+      }
+
+      function choose(i) {
+        var r = results[i]
+        if (!r) return
+        selectBoss(r.boss.id)
+        resetSearch()
+        closeList()
+        search.blur()
+      }
+
+      search.addEventListener('focus', openList)
+      search.addEventListener('click', openList)
+      search.addEventListener('input', function () {
+        var has = search.value.length > 0
+        $('searchClear').hidden = !has
+        $('searchKbd').hidden = has
+        hi = 0
+        if (!listOpen) openList()
+        else renderList()
+        listEl.scrollTop = 0
+      })
+      search.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          if (!listOpen) { openList(); return }
+          moveHi(hi + (e.key === 'ArrowDown' ? 1 : -1))
+        } else if (e.key === 'PageDown' || e.key === 'PageUp') {
+          e.preventDefault()
+          moveHi(Math.max(0, Math.min(results.length - 1, hi + (e.key === 'PageDown' ? 8 : -8))))
+        } else if (e.key === 'Enter') {
+          e.preventDefault()
+          if (listOpen) choose(hi)
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          resetSearch()
+          closeList()
+          search.blur()
+        } else if (e.key === 'Tab') {
+          closeList()
         }
       })
-    }
-
-    function renderObsPopover() {
-      const pop = document.getElementById('obsPopover')
-      const btn = document.getElementById('obsToggleBtn')
-      pop.classList.toggle('open', obsOpen)
-      btn.classList.toggle('active', obsOpen)
-      if (!obsOpen || !state) return
-
-      const selectedId = state.selectedBossId || (BOSSES[0] && BOSSES[0].id) || 'rasial'
-      if (!obsStaticPick || !BOSS_BY_ID.has(obsStaticPick)) obsStaticPick = selectedId
-
-      const livesUrl = buildLivesUrl()
-      const activeLogUrl = buildActiveLogUrl()
-      const staticLogUrl = buildStaticLogUrl(obsStaticPick)
-
-      const rows = document.getElementById('obsRows')
-      rows.innerHTML = `
-        <div class="obs-row">
-          <div class="obs-info">
-            <div class="obs-lbl">HCIM Lives (3 Hearts)</div>
-            <div class="obs-url" title="${esc(livesUrl)}">${esc(livesUrl)}</div>
-          </div>
-          <button class="mini ${copiedKey === 'lives' ? 'done' : ''}" data-copy-obs="lives">${copiedKey === 'lives' ? '✓ Copied' : 'Copy'}</button>
-        </div>
-
-        <div class="obs-row">
-          <div class="obs-info">
-            <div class="obs-lbl">Boss Log <span class="pill-auto">Auto-Switch</span></div>
-            <div class="obs-url" title="${esc(activeLogUrl)}">${esc(activeLogUrl)}</div>
-          </div>
-          <button class="mini ${copiedKey === 'active-log' ? 'done' : ''}" data-copy-obs="active-log">${copiedKey === 'active-log' ? '✓ Copied' : 'Copy'}</button>
-        </div>
-
-        <div class="obs-row" style="flex-direction:column;align-items:stretch;gap:6px">
-          <div style="display:flex;align-items:center;gap:8px">
-            <div class="obs-info">
-              <div class="obs-lbl">Boss Log <span class="pill-static">Static Boss</span></div>
-              <div class="obs-url" title="${esc(staticLogUrl)}">${esc(staticLogUrl)}</div>
-            </div>
-            <button class="mini ${copiedKey === 'static-log' ? 'done' : ''}" data-copy-obs="static-log">${copiedKey === 'static-log' ? '✓ Copied' : 'Copy'}</button>
-          </div>
-          <select id="obsStaticBossSel" class="boss-static-sel">
-            ${BOSSES.map((b) => `<option value="${esc(b.id)}" ${b.id === obsStaticPick ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
-          </select>
-        </div>
-      `
-
-      rows.querySelector('[data-copy-obs="lives"]').addEventListener('click', () => copyText(livesUrl, 'lives'))
-      rows.querySelector('[data-copy-obs="active-log"]').addEventListener('click', () => copyText(activeLogUrl, 'active-log'))
-      rows.querySelector('[data-copy-obs="static-log"]').addEventListener('click', () => copyText(staticLogUrl, 'static-log'))
-      document.getElementById('obsStaticBossSel').addEventListener('change', (e) => {
-        obsStaticPick = e.target.value
-        renderObsPopover()
+      listEl.addEventListener('mousedown', function (e) { e.preventDefault() })
+      listEl.addEventListener('mousemove', function (e) {
+        var row = e.target.closest('.opt-row')
+        if (row && Number(row.dataset.i) !== hi) {
+          hi = Number(row.dataset.i)
+          Array.prototype.forEach.call(listEl.children, function (r, i) { r.classList.toggle('hi', i === hi) })
+        }
       })
-    }
+      listEl.addEventListener('click', function (e) {
+        var row = e.target.closest('.opt-row')
+        if (row) choose(Number(row.dataset.i))
+      })
+      $('searchClear').addEventListener('mousedown', function (e) { e.preventDefault() })
+      $('searchClear').addEventListener('click', function () {
+        resetSearch()
+        hi = 0
+        search.focus()
+        if (listOpen) renderList()
+      })
+      search.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== search) closeList() }, 0) })
 
-    function renderAll() {
-      renderStrip()
-      renderTopCards()
-      renderBossPicker()
-      renderActiveBoss()
-      renderObsPopover()
-    }
+      // ---------- Active boss card ----------
+      var renderedBossId = null
+      var dropNodes = {}
+      $('kcDec').innerHTML = I.minus
+      $('kcInc').innerHTML = I.plus
+      $('copyStaticBtn').innerHTML = I.link
+      $('moreBtn').innerHTML = I.more
+      $('openStaticBtn').innerHTML = I.open + '<span>Open static overlay</span>'
+      $('copyActiveBtn').innerHTML = I.copy + '<span>Copy active log URL</span>'
 
-    document.getElementById('obsToggleBtn').addEventListener('click', (e) => {
-      e.stopPropagation()
-      obsOpen = !obsOpen
-      if (obsOpen && state) obsStaticPick = state.selectedBossId
-      renderObsPopover()
-    })
-    document.getElementById('obsCloseBtn').addEventListener('click', () => {
-      obsOpen = false
-      renderObsPopover()
-    })
-    document.addEventListener('click', (e) => {
-      if (!obsOpen) return
-      const pop = document.getElementById('obsPopover')
-      const btn = document.getElementById('obsToggleBtn')
-      if (!pop.contains(e.target) && !btn.contains(e.target)) {
-        obsOpen = false
-        renderObsPopover()
+      function buildGrid(boss) {
+        var grid = $('dropGrid')
+        grid.textContent = ''
+        dropNodes = {}
+        boss.drops.forEach(function (d) {
+          var b = document.createElement('button')
+          b.type = 'button'
+          b.className = 'drop'
+          b.dataset.id = d.id
+          b.title = d.name
+          var sprite = document.createElement('span')
+          sprite.className = 'sprite'
+          if (d.image) {
+            var img = document.createElement('img')
+            img.className = 'px'
+            img.src = d.image
+            img.alt = ''
+            img.width = 36
+            img.height = 36
+            img.decoding = 'async'
+            img.draggable = false
+            sprite.appendChild(img)
+          }
+          var name = document.createElement('span')
+          name.className = 'drop-name'
+          name.textContent = d.name
+          var qty = document.createElement('span')
+          qty.className = 'qty'
+          qty.setAttribute('aria-hidden', 'true')
+          b.appendChild(sprite)
+          b.appendChild(name)
+          b.appendChild(qty)
+          grid.appendChild(b)
+          dropNodes[d.id] = { el: b, qty: qty, name: d.name, n: -1 }
+        })
       }
-    })
 
-    document.getElementById('optLivesBg').addEventListener('change', (e) => { optLivesBg = e.target.checked; renderObsPopover() })
-    document.getElementById('optHideSol').addEventListener('change', (e) => { optHideSol = e.target.checked; renderObsPopover() })
-    document.getElementById('optLogTrans').addEventListener('change', (e) => { optLogTrans = e.target.checked; renderObsPopover(); renderActiveBoss() })
+      function renderBoss() {
+        var boss = currentBoss()
+        if (!boss) return
+        var p = progressOf(boss)
+        var fresh = renderedBossId !== boss.id
+        if (fresh) {
+          renderedBossId = boss.id
+          buildGrid(boss)
+          disarmReset()
+          $('bossName').textContent = boss.name
+        }
 
-    document.getElementById('toggleAllBossesBtn').addEventListener('click', () => {
-      showAllBosses = !showAllBosses
-      renderBossPicker()
-    })
-    document.getElementById('bossSearch').addEventListener('input', (e) => {
-      searchQuery = e.target.value
-      renderBossPicker()
-    })
+        var title = cleanTitle(boss.title)
+        var sub = $('bossSub')
+        sub.classList.toggle('complete', p.complete)
+        if (title) {
+          sub.innerHTML = (p.complete ? I.check : '') + '<span class="t">' +
+            (p.complete ? 'Title unlocked · <b>' + esc(title) + '</b>' : 'Log title · <b>' + esc(title) + '</b>') + '</span>'
+        } else {
+          sub.innerHTML = '<span class="t">Boss collection log</span>'
+        }
 
-    api.ipc.on('state', (next) => {
-      state = next
-      renderAll()
-    })
+        var pinned = isPinned(boss.id)
+        var pin = $('pinBtn')
+        pin.setAttribute('aria-pressed', pinned ? 'true' : 'false')
+        pin.innerHTML = pinned ? I.pinOn : I.pin
+        pin.title = pinned ? 'Unpin from tabs' : 'Pin to tabs'
+        pin.setAttribute('aria-label', pin.title)
 
-    api.ipc.invoke('getState').then((res) => {
-      state = res && res.ok ? res.data : res
-      renderAll()
-    })
+        var kcIn = $('kcInput')
+        if (document.activeElement !== kcIn) kcIn.value = p.kc.toLocaleString()
+        $('kcDec').disabled = p.kc <= 0
+
+        var lp = $('logProg')
+        lp.classList.toggle('complete', p.complete)
+        $('logVal').innerHTML = p.got + '<span class="of"> / ' + p.total + '</span>'
+        var mark = lp.querySelector('svg')
+        if (p.complete && !mark) lp.insertAdjacentHTML('beforeend', I.check)
+        if (!p.complete && mark) mark.remove()
+
+        boss.drops.forEach(function (d) {
+          var node = dropNodes[d.id]
+          if (!node) return
+          var n = count(p.drops[d.id])
+          if (node.n === n) return
+          var gained = !fresh && node.n === 0 && n > 0
+          node.n = n
+          node.el.classList.toggle('got', n > 0)
+          node.qty.textContent = n > 1 ? String(n) : ''
+          node.el.setAttribute('aria-label', node.name + (n > 0 ? ', obtained ' + n : ', not obtained'))
+          if (gained) {
+            node.el.classList.remove('gain')
+            void node.el.offsetWidth
+            node.el.classList.add('gain')
+          }
+        })
+      }
+
+      function changeDrop(dropId, delta) {
+        var boss = currentBoss()
+        if (!boss || !state) return
+        var e = entryFor(boss.id, false)
+        var cur = count(e && e.drops[dropId])
+        var next = Math.max(0, cur + delta)
+        if (next === cur) return
+        mutate('updateDrop', { bossId: boss.id, dropId: dropId, delta: delta }, function () {
+          var ent = entryFor(boss.id, true)
+          if (next === 0) delete ent.drops[dropId]
+          else ent.drops[dropId] = next
+        })
+      }
+
+      var grid = $('dropGrid')
+      grid.addEventListener('click', function (e) {
+        var t = e.target.closest('.drop')
+        if (t) changeDrop(t.dataset.id, e.shiftKey ? -1 : 1)
+      })
+      grid.addEventListener('contextmenu', function (e) {
+        var t = e.target.closest('.drop')
+        if (!t) return
+        e.preventDefault()
+        changeDrop(t.dataset.id, -1)
+      })
+      grid.addEventListener('keydown', function (e) {
+        var t = e.target.closest('.drop')
+        if (!t) return
+        if (e.key === '-' || e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); changeDrop(t.dataset.id, -1) }
+        else if (e.key === '+' || e.key === '=') { e.preventDefault(); changeDrop(t.dataset.id, 1) }
+      })
+
+      // Kill count
+      function setKc(next, viaDelta) {
+        var boss = currentBoss()
+        if (!boss || !state) return
+        var cur = progressOf(boss).kc
+        next = Math.max(0, Math.min(9999999, next))
+        if (next === cur) { renderBoss(); return }
+        var payload = viaDelta ? { bossId: boss.id, delta: next - cur } : { bossId: boss.id, value: next }
+        mutate('updateKc', payload, function () { entryFor(boss.id, true).kc = next })
+      }
+      function kcStep(d) { var b = currentBoss(); if (b) setKc(progressOf(b).kc + d, true) }
+
+      $('kcDec').addEventListener('click', function () { kcStep(-1) })
+      $('kcInc').addEventListener('click', function () { kcStep(1) })
+      $('kcPlus5').addEventListener('click', function () { kcStep(5) })
+
+      var kcIn = $('kcInput')
+      var kcStart = ''
+      kcIn.addEventListener('focus', function () {
+        var b = currentBoss()
+        kcIn.value = b ? String(progressOf(b).kc) : '0'
+        kcStart = kcIn.value
+        requestAnimationFrame(function () { kcIn.select() })
+      })
+      kcIn.addEventListener('input', function () {
+        var cleaned = kcIn.value.replace(/[^\d]/g, '').slice(0, 7)
+        if (cleaned !== kcIn.value) kcIn.value = cleaned
+      })
+      kcIn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); kcIn.blur() }
+        else if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          kcIn.value = kcStart
+          kcIn.blur()
+        } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault()
+          var v = (parseInt(kcIn.value, 10) || 0) + (e.key === 'ArrowUp' ? 1 : -1)
+          v = Math.max(0, v)
+          kcIn.value = String(v)
+          kcStart = kcIn.value
+          setKc(v, false)
+        }
+      })
+      kcIn.addEventListener('blur', function () {
+        var raw = kcIn.value.trim()
+        if (/^\d+$/.test(raw) && raw !== kcStart) setKc(parseInt(raw, 10), false)
+        else renderBoss()
+      })
+
+      // Header actions
+      $('pinBtn').addEventListener('click', function () {
+        var boss = currentBoss()
+        if (!boss || !state) return
+        var pinned = isPinned(boss.id)
+        mutate('toggleFavorite', { bossId: boss.id }, function (s) {
+          s.favoriteBossIds = pinned
+            ? s.favoriteBossIds.filter(function (x) { return x !== boss.id })
+            : s.favoriteBossIds.concat([boss.id])
+        })
+        if (!pinned) revealActiveTab()
+      })
+      $('copyStaticBtn').addEventListener('click', function () {
+        var boss = currentBoss()
+        if (!boss) return
+        var btn = $('copyStaticBtn')
+        copyText(staticLogUrl(boss.id)).then(function (ok) {
+          if (!ok) return toast('Could not copy URL', true)
+          flashCopied(btn, I.link, I.check)
+          toast('Static OBS URL copied')
+        })
+      })
+      $('openStaticBtn').addEventListener('click', function () {
+        var boss = currentBoss()
+        closePops(null)
+        if (boss) openUrl(staticLogUrl(boss.id))
+      })
+      $('copyActiveBtn').addEventListener('click', function () {
+        closePops(null)
+        copyAndToast(activeLogUrl())
+      })
+
+      var resetArmed = false
+      var resetTimer = null
+      function disarmReset() {
+        resetArmed = false
+        clearTimeout(resetTimer)
+        var b = $('resetBossBtn')
+        b.classList.remove('armed')
+        b.innerHTML = I.reset + '<span>Reset boss</span>'
+      }
+      disarmReset()
+      $('resetBossBtn').addEventListener('click', function () {
+        var btn = $('resetBossBtn')
+        var boss = currentBoss()
+        if (!boss || !state) return
+        if (!resetArmed) {
+          resetArmed = true
+          btn.classList.add('armed')
+          btn.innerHTML = I.reset + '<span>Click again to reset</span>'
+          clearTimeout(resetTimer)
+          resetTimer = setTimeout(disarmReset, 3000)
+          return
+        }
+        disarmReset()
+        closePops(null)
+        mutate('resetBoss', { bossId: boss.id }, function (s) { delete s.bosses[boss.id] })
+        toast(boss.shortName + ' log reset')
+      })
+
+      // ---------- OBS popover ----------
+      var COPY_IDLE = I.copy + '<span class="copy-lbl">Copy</span>'
+      var COPY_DONE = I.check + '<span class="copy-lbl">Copied</span>'
+      var staticPick = ''
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (b) { b.innerHTML = COPY_IDLE; b.title = 'Copy URL' })
+      Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) {
+        b.innerHTML = I.open
+        if (!api || typeof api.openExternal !== 'function') b.hidden = true
+      })
+
+      $('obsStaticSel').innerHTML = BOSSES.map(function (b) {
+        return '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>'
+      }).join('')
+
+      function obsUrl(kind) {
+        if (kind === 'lives') return livesUrl()
+        if (kind === 'active') return activeLogUrl()
+        return staticLogUrl(staticPick || (currentBoss() && currentBoss().id) || 'rasial')
+      }
+
+      function renderObs() {
+        if (!staticPick || !BOSS_BY_ID.has(staticPick)) staticPick = (currentBoss() && currentBoss().id) || ''
+        $('obsStaticSel').value = staticPick
+        var li = livesInfo()
+        $('obsLivesHelp').textContent = li.max + '-heart Hardcore Ironman lives'
+        ;[['obsLivesUrl', 'lives'], ['obsActiveUrl', 'active'], ['obsStaticUrl', 'static']].forEach(function (pair) {
+          var u = obsUrl(pair[1])
+          var n = $(pair[0])
+          n.textContent = u.replace(/^https?:\/\//, '')
+          n.title = u
+        })
+        $('optLivesBg').checked = opts.livesBg
+        $('optLogTrans').checked = opts.logTrans
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll('.box'), function (b) { b.innerHTML = I.check })
+
+      document.querySelectorAll('[data-copy]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          copyText(obsUrl(b.dataset.copy)).then(function (ok) {
+            if (!ok) return toast('Could not copy URL', true)
+            flashCopied(b, COPY_IDLE, COPY_DONE)
+          })
+        })
+      })
+      document.querySelectorAll('[data-open]').forEach(function (b) {
+        b.addEventListener('click', function () { openUrl(obsUrl(b.dataset.open)) })
+      })
+      $('obsStaticSel').addEventListener('change', function (e) { staticPick = e.target.value; renderObs() })
+      $('optLivesBg').addEventListener('change', function (e) { opts.livesBg = e.target.checked; saveOpts(); renderObs() })
+      $('optLogTrans').addEventListener('change', function (e) { opts.logTrans = e.target.checked; saveOpts(); renderObs() })
+
+      // ---------- Popover plumbing ----------
+      var pops = [
+        { btn: $('obsBtn'), pop: $('obsPop') },
+        { btn: $('moreBtn'), pop: $('morePop') }
+      ]
+      function isOpen(pop) { return pop.classList.contains('open') }
+      function closePops(except) {
+        pops.forEach(function (p) {
+          if (p.pop === except) return
+          p.pop.classList.remove('open')
+          p.btn.setAttribute('aria-expanded', 'false')
+        })
+        if (except !== $('morePop')) disarmReset()
+      }
+      pops.forEach(function (p) {
+        p.btn.addEventListener('click', function (e) {
+          e.stopPropagation()
+          var open = !isOpen(p.pop)
+          closePops(p.pop)
+          closeList()
+          if (open && p.pop === $('obsPop')) { staticPick = ''; renderObs() }
+          if (!open && p.pop === $('morePop')) disarmReset()
+          p.pop.classList.toggle('open', open)
+          p.btn.setAttribute('aria-expanded', open ? 'true' : 'false')
+        })
+        p.pop.addEventListener('click', function (e) { e.stopPropagation() })
+      })
+      document.addEventListener('click', function (e) {
+        closePops(null)
+        if (listOpen && !$('switcher').contains(e.target)) closeList()
+      })
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          var wasOpen = pops.some(function (p) { return isOpen(p.pop) })
+          closePops(null)
+          if (wasOpen && document.activeElement && document.activeElement.blur) document.activeElement.blur()
+          return
+        }
+        var t = e.target
+        var typing = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
+        if (!typing && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) {
+          e.preventDefault()
+          search.focus()
+        }
+      })
+
+      // ---------- Render ----------
+      function renderAll() {
+        renderStatus()
+        if (!state) return
+        renderLives()
+        renderTabs()
+        renderBoss()
+        if (listOpen) renderList()
+        if (isOpen($('obsPop'))) renderObs()
+      }
+
+      // ---------- Boot ----------
+      if (!ipc) { renderStatus(); return }
+
+      ipc.on('state', function (next) {
+        if (pendingOps > 0) { keepLatest(next); return }
+        accept(next)
+      })
+
+      invoke('getState')
+        .then(function (res) { accept(res); revealActiveTab() })
+        .catch(function (err) { lastError = errMsg(err); renderStatus(); toast(lastError, true) })
+
+      renderStatus()
+    })()
   </script>
 </body>
 </html>

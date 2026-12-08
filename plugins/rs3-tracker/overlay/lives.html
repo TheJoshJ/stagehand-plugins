@@ -3,148 +3,179 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RS3 HCIM Lives — OBS Overlay</title>
+  <title>RS3 HCIM Lives · OBS Overlay</title>
+  <!--
+    Query params:
+      ?bg=1        obsidian backdrop frame
+      ?label=0     hide the account label (shown only when set in plugin settings)
+      ?scale=1.5   scale the whole overlay (0.5 – 4)
+  -->
   <style>
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
       background: transparent;
       color: #faf9f5;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-family: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
     }
     .root {
       display: inline-flex;
       flex-direction: column;
-      align-items: center;
+      align-items: flex-start;
       gap: 6px;
-      padding: 10px 14px;
+      padding: 8px;
       transform-origin: top left;
+      opacity: 0;
+      transition: opacity 240ms ease;
     }
-    .root.card {
-      background: rgba(12, 12, 12, 0.84);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(6px);
+    .root.ready { opacity: 1; }
+    .root.frame {
+      padding: 10px 12px 12px;
+      background: rgba(10, 10, 10, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
     .label {
+      padding-left: 2px;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #d4d4ce;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      color: #b7b5a9;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
     }
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .hearts {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .heart {
+    .root.frame .label { text-shadow: none; }
+    .hearts { display: flex; align-items: center; gap: 6px; }
+    .heart { position: relative; width: 40px; height: 40px; flex: none; }
+    .heart img {
+      position: absolute;
+      inset: 0;
       width: 40px;
       height: 40px;
-      object-fit: contain;
       image-rendering: pixelated;
-      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
-      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
     }
-    .heart.empty {
-      opacity: 0.45;
-      transform: scale(0.92);
+    .root.frame .heart img { filter: none; }
+    .h-empty { opacity: 0.55; transition: opacity 300ms ease; }
+    .h-full {
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 280ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .divider {
-      width: 1px;
-      height: 30px;
-      background: rgba(255, 255, 255, 0.18);
+    .heart.off .h-full { opacity: 0; transform: scale(0.55); }
+    .heart.lost { animation: lost 520ms ease-out; }
+    .heart.gained .h-full { animation: gained 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes lost {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-3px); }
+      40% { transform: translateX(3px); }
+      60% { transform: translateX(-2px); }
+      80% { transform: translateX(1px); }
+      100% { transform: translateX(0); }
     }
-    .sol {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      transition: opacity 200ms ease, filter 200ms ease;
-    }
-    .sol img {
-      width: 34px;
-      height: 34px;
-      object-fit: contain;
-      image-rendering: pixelated;
-      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
-    }
-    .sol.used {
-      opacity: 0.3;
-      filter: grayscale(1);
+    @keyframes gained {
+      0% { transform: scale(0.55); opacity: 0; }
+      60% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); }
     }
   </style>
 </head>
 <body>
-  <div id="root" class="root"></div>
+  <div id="root" class="root" aria-live="polite">
+    <div class="label" id="label" hidden></div>
+    <div class="hearts" id="hearts"></div>
+  </div>
 
   <script>
-    const params = new URLSearchParams(window.location.search)
-    const showBg = params.get('bg') === '1'
-    const hideSolParam = params.get('sol') === '0'
-    const hideLabel = params.get('label') === '0'
-    const scale = Math.max(0.5, Math.min(3, Number(params.get('scale')) || 1))
+    ;(function () {
+      'use strict'
+      var params = new URLSearchParams(location.search)
+      var showFrame = params.get('bg') === '1'
+      var hideLabel = params.get('label') === '0'
+      var scale = Math.max(0.5, Math.min(4, Number(params.get('scale')) || 1))
 
-    const root = document.getElementById('root')
-    if (showBg) root.classList.add('card')
-    if (scale !== 1) root.style.transform = `scale(${scale})`
+      // "/p/<plugin-id>" — keeps asset and event URLs correct regardless of trailing slashes.
+      var m = /^\/p\/[^/]+/.exec(location.pathname)
+      var BASE = m ? m[0] : '/p/rs3-tracker'
 
-    function render(state) {
-      if (!state) return
-      const maxLives = Math.max(1, Math.min(10, Number(state.maxLives) || 3))
-      const lives = Math.max(0, Math.min(maxLives, Number(state.lives ?? maxLives)))
-      const showSol = !hideSolParam && state.showSignOfLife !== false
-      const solReady = state.signOfLifeReady !== false
-      const label = state.accountLabel || ''
+      var root = document.getElementById('root')
+      var heartsEl = document.getElementById('hearts')
+      var labelEl = document.getElementById('label')
+      if (showFrame) root.classList.add('frame')
+      if (scale !== 1) root.style.transform = 'scale(' + scale + ')'
 
-      let heartsHtml = ''
-      for (let i = 0; i < maxLives; i++) {
-        const full = i < lives
-        const src = full ? '/p/rs3-tracker/assets/FullHeart.png' : '/p/rs3-tracker/assets/EmptyHeart.png'
-        heartsHtml += `<img class="heart ${full ? 'full' : 'empty'}" src="${src}" alt="${full ? 'Life' : 'Lost life'}" />`
+      var shown = null
+
+      function count(v) { var n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0 }
+
+      function render(state) {
+        if (!state || typeof state !== 'object') return
+        var max = Math.max(1, Math.min(10, count(state.maxLives) || 3))
+        var lives = Math.min(max, count(state.lives))
+
+        if (heartsEl.childElementCount !== max) {
+          heartsEl.textContent = ''
+          for (var i = 0; i < max; i++) {
+            var h = document.createElement('div')
+            h.className = 'heart'
+            var empty = document.createElement('img')
+            empty.className = 'h-empty'
+            empty.src = BASE + '/assets/EmptyHeart.png'
+            empty.alt = ''
+            var full = document.createElement('img')
+            full.className = 'h-full'
+            full.src = BASE + '/assets/FullHeart.png'
+            full.alt = ''
+            h.appendChild(empty)
+            h.appendChild(full)
+            heartsEl.appendChild(h)
+          }
+          shown = null
+        }
+
+        for (var j = 0; j < heartsEl.children.length; j++) {
+          var node = heartsEl.children[j]
+          var on = j < lives
+          var was = shown == null ? on : j < shown
+          node.classList.toggle('off', !on)
+          if (was !== on) {
+            node.classList.remove('lost', 'gained')
+            void node.offsetWidth
+            node.classList.add(on ? 'gained' : 'lost')
+          }
+        }
+        shown = lives
+        root.setAttribute('aria-label', lives + ' of ' + max + ' lives')
+
+        var label = typeof state.accountLabel === 'string' ? state.accountLabel.trim() : ''
+        labelEl.textContent = label
+        labelEl.hidden = hideLabel || !label
+        root.classList.add('ready')
       }
 
-      const solHtml = showSol
-        ? `<div class="divider"></div><div class="sol ${solReady ? 'ready' : 'used'}" title="${solReady ? 'Sign of Life Ready' : 'Sign of Life On Cooldown'}"><img src="/p/rs3-tracker/assets/SignOfLife.png" alt="Sign of Life" /></div>`
-        : ''
+      var es = null
+      function connect() {
+        fetch(BASE + '/state.json', { cache: 'no-store' })
+          .then(function (r) { return r.json() })
+          .then(render)
+          .catch(function () {})
 
-      const labelHtml = !hideLabel && label
-        ? `<div class="label">${escapeHtml(label)}</div>`
-        : ''
-
-      root.innerHTML = `${labelHtml}<div class="row"><div class="hearts">${heartsHtml}</div>${solHtml}</div>`
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    }
-
-    function connect() {
-      fetch('/p/rs3-tracker/state.json', { cache: 'no-store' })
-        .then((r) => r.json())
-        .then((s) => render(s))
-        .catch(() => {})
-
-      const es = new EventSource('/p/rs3-tracker/events')
-      es.addEventListener('state', (e) => {
-        try { render(JSON.parse(e.data)) } catch {}
-      })
-      es.onerror = () => {
-        es.close()
-        setTimeout(connect, 2500)
+        es = new EventSource(BASE + '/events')
+        es.addEventListener('state', function (e) {
+          try { render(JSON.parse(e.data)) } catch (err) {}
+        })
+        es.onerror = function () {
+          es.close()
+          setTimeout(connect, 2500)
+        }
       }
-    }
 
-    connect()
+      connect()
+    })()
   </script>
 </body>
 </html>

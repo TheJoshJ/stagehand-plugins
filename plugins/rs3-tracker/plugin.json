@@ -1,13 +1,18 @@
 {
   "id": "rs3-tracker",
   "name": "RuneScape 3 Tracker",
-  "version": "1.0.0",
-  "description": "Hardcore Ironman lives tracker (3 hearts), all 49 RS3 Boss Collection Logs with authentic sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).",
+  "version": "1.0.1",
+  "description": "Hardcore Ironman lives tracker with clickable pixel hearts, all 49 RS3 boss collection logs (506 drops with authentic sprites) and real-time local OBS Browser Sources for lives, the active boss log, or a static boss log.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/rs3-tracker",
   "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/rs3-tracker/banner.png",
-  "tags": ["RuneScape", "Overlay", "OBS", "Tracker"],
-  "changelog": "v1.0.0\n- Hardcore Ironman lives tracker with 3 hearts and Sign of Life status\n- Complete collection logs for all 49 RuneScape 3 bosses with bundled item sprites and kill counts\n- Built-in local OBS Browser Sources with instant SSE updates: HCIM Lives, Dynamic Active Boss Log (auto-switches as you click), and Static Boss Logs",
+  "tags": [
+    "RuneScape",
+    "Overlay",
+    "OBS",
+    "Tracker"
+  ],
+  "changelog": "v1.0.1\n- Complete UI/UX redesign: eliminated all pills across the panel and OBS overlays in favor of crisp flat obsidian tabs, hairline borders, and tabular readouts\n- Removed Sign of Life (HCIM lives now breathe on a clean full-width card with crossfading pixel hearts and lose/restore animations)\n- Added keyboard-navigable boss & drop search combobox (/, Ctrl+K, arrows, Enter/Escape), horizontal pinned tabs with edge fades, optimistic instant clicks, and overflow menu with armed two-click Reset\n- Fixed worker startup hydration race\n\nv1.0.0\n- Initial release with HCIM 3-heart tracker, all 49 RS3 boss collection logs (506 drops), and local SSE OBS Browser Sources",
   "icon": {
     "type": "heroicon",
     "name": "HeartIcon"
@@ -24,12 +29,6 @@
       "type": "number",
       "default": 3,
       "description": "Standard Hardcore Ironman with both Divine Coins has 3 total lives."
-    },
-    {
-      "key": "showSignOfLife",
-      "label": "Show Sign of Life tracker",
-      "type": "boolean",
-      "default": true
     },
     {
       "key": "accountLabel",
