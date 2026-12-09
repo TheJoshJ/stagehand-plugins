@@ -1,7 +1,7 @@
 {
   "id": "now-playing",
   "name": "Now Playing",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Display your current track, artist, album art, and progress in a sleek OBS Browser Source and answer !song in Twitch chat via Last.fm, Spotify, or Manual mode.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/now-playing",
