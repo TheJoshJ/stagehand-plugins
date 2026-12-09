@@ -4,7 +4,7 @@
     {
       "id": "automations",
       "name": "Automations",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Connect Twitch events, chat commands, global hotkeys, and every Stagehand plugin together with visual When → Do automation rules.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/automations",
@@ -19,7 +19,7 @@
         "Hotkeys",
         "Bus"
       ],
-      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
+      "changelog": "v1.0.2\n- Removed the panel's Refresh buttons: the pane header owns Reload\n- Plugin actions, hotkeys and rewards now refresh automatically when you open New rule or Edit\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
       "permissions": [
         "twitch:events:read",
         "twitch:chat:read",
@@ -29,13 +29,13 @@
         "hotkeys",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.1.zip",
-      "sha256": "d515ca37804abfce62c218b64b68b5db9ddc2c75b73d76b54d0b6e139fcb9a1f"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.2.zip",
+      "sha256": "b4c265fa58fcc5923e103293ce26b75c1efaa750fff961ab483e62600a9fa3bc"
     },
     {
       "id": "chat-commands",
       "name": "Chat Commands",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Manage custom !commands and inspect every chat command registered across Stagehand plugins in one searchable table.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-commands",
@@ -56,8 +56,8 @@
         "twitch:stream:read",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.0.zip",
-      "sha256": "4db474eb9c3afdf67143d3086f839a11a205077b49c25bc547975212e549817f"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.1.zip",
+      "sha256": "776735d1bf4dc0e91c9ee59ed88252b19c413ad1c4f5df4e9405301e43f5ff0e"
     },
     {
       "id": "chat-overlay",
@@ -84,7 +84,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.1.zip",
-      "sha256": "32a2d2bbb53da01aa8eb3daaa276774030a9751c4aac42dc4d657d2abd287aef"
+      "sha256": "b3a5c94ad6513afa9f64042d6f63325f0bc36f9bc1564b8399825f188fbe8f63"
     },
     {
       "id": "chat-timers",
@@ -111,12 +111,12 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.1.zip",
-      "sha256": "c631c7e0d2e6c3356799fe2dba0c081fbc979251976b29663083ac7e56dc0809"
+      "sha256": "d8750d15a0478efcfdceb09fbdc28795bae51a951323f005000e8900eba19d75"
     },
     {
       "id": "govee-lights",
       "name": "Govee Lights",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "description": "Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/govee-lights",
@@ -130,19 +130,19 @@
         "Twitch",
         "Automation"
       ],
-      "changelog": "v1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
+      "changelog": "v2.0.1\n- Removed the in-panel Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
       "permissions": [
         "twitch:events:read",
         "network:https://openapi.api.govee.com/*",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.0.zip",
-      "sha256": "e7688aad1b4affd5ef2d2fb2896949aba0f2146f3105af58853504d57997baeb"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.1.zip",
+      "sha256": "0d3618d656f26cb84abd7e9789a9d12c7d8f69c5dda2b87697ba962af435a84b"
     },
     {
       "id": "now-playing",
       "name": "Now Playing",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "description": "Display your current track, artist, album art, and progress in a sleek OBS Browser Source and answer !song in Twitch chat via Last.fm, Spotify, or Manual mode.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/now-playing",
@@ -157,7 +157,7 @@
         "Overlay",
         "Commands"
       ],
-      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Real-time OBS Now Playing overlay with Card, Compact, and Minimal themes\n- Supports Last.fm (works with Spotify, Apple Music, YouTube Music, Foobar), Spotify Web API, and Manual mode\n- Automatic !song chat command and cross-plugin bus integration",
+      "changelog": "v1.0.3\n- Pane header now owns Reload and Settings: removed the panel's duplicate Refresh and Setup icon buttons\n- Source status (e.g. Last.fm · Playing) now sits quietly in the Now Playing section\n- Setup and Retry appear only in the error / needs-setup prompt\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Real-time OBS Now Playing overlay with Card, Compact, and Minimal themes\n- Supports Last.fm (works with Spotify, Apple Music, YouTube Music, Foobar), Spotify Web API, and Manual mode\n- Automatic !song chat command and cross-plugin bus integration",
       "permissions": [
         "overlay",
         "twitch:chat:read",
@@ -168,13 +168,13 @@
         "secrets",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.2.zip",
-      "sha256": "17dd98e0079560b4183213c773cbeb7a5e5ba5223cd9b86f43dead3be06936af"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.3.zip",
+      "sha256": "63eadc9992ab8a95e58a8da327c48bd0d53e016af3bca5d87176c1110d37142c"
     },
     {
       "id": "obs-controls",
       "name": "OBS Studio",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "description": "Control OBS Studio via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/obs-controls",
@@ -189,15 +189,15 @@
         "Streaming",
         "Twitch"
       ],
-      "changelog": "v2.0.0\n- Panel is now a live broadcast deck: outputs, scenes and audio mixer only\n- Connection and Channel Point rules moved to a dedicated Setup window\n- Stopping the stream or a recording takes a confirm click; live timecodes tick every second\n- Fix: Channel Point redemptions now match the reward title Stagehand delivers\n- Fix: RPC errors and Twitch reward lists are unwrapped correctly\n\nv1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
+      "changelog": "v2.0.1\n- Removed the in-panel Refresh/Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv2.0.0\n- Panel is now a live broadcast deck: outputs, scenes and audio mixer only\n- Connection and Channel Point rules moved to a dedicated Setup window\n- Stopping the stream or a recording takes a confirm click; live timecodes tick every second\n- Fix: Channel Point redemptions now match the reward title Stagehand delivers\n- Fix: RPC errors and Twitch reward lists are unwrapped correctly\n\nv1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
       "permissions": [
         "network:ws://127.0.0.1:4455/*",
         "network:ws://localhost:4455/*",
         "twitch:events:read",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.0.0.zip",
-      "sha256": "ca3a9724ce907e7ba3e09137653e289fa3f7605dc1297043f0ea6e9fa19272a0"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.0.1.zip",
+      "sha256": "be5e784ac65c96df0bd6a08043a43dcb6f84b3b1342af2611e13ad804a1f4a1d"
     },
     {
       "id": "polls-giveaways",
@@ -226,7 +226,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.1.zip",
-      "sha256": "8a0c24d13bf552490d2e90738f82de89838681e56946f6ebbf6c7cdca376c082"
+      "sha256": "0d4582c6b3cbe004d1c6472123f4ccad7573407ce069067a853999d2ec7b32d7"
     },
     {
       "id": "rs3-tracker",
@@ -251,12 +251,12 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
-      "sha256": "7def99059c2fc681a8b42430deccda5d876f7faa135137aa54c7995626b029bb"
+      "sha256": "dbe0ec53a026e1dc4c861a203c447ba2cad43f6ab18acdc1e0de893a2873aca8"
     },
     {
       "id": "soundboard-tts",
       "name": "Soundboard & TTS",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Hotkey sound pads, Channel Point audio redemptions, and a live TTS queue — all routed through a single local OBS Browser Source with custom uploaded audio.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/soundboard-tts",
@@ -280,8 +280,8 @@
         "hotkeys",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.0.zip",
-      "sha256": "df6b2abd4df99bfbfa9a19819bc4fca5ba8ce29cb4f89f2fe7f58f2f11158543"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.1.zip",
+      "sha256": "9e7fdd3716f8266b0a7287a1128dbd8de2c40a1c56979a8a777a7d2989d60843"
     },
     {
       "id": "sponsor-slideshow",
@@ -310,12 +310,12 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.1.zip",
-      "sha256": "a76807c09b4997cb023a6ff11c334d6dd413ea40b7a753f7943ae40511da95ba"
+      "sha256": "7ca983e6325f06ffb3d5e37e1ddb0e5be803fd6392a549fd14864a6f9231d059"
     },
     {
       "id": "stream-alerts",
       "name": "Stream Alerts & Goals",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Local OBS Browser Source alert box and live goal bar for Twitch subs, gifts, cheers, follows, raids, and redemptions — zero cloud lag, custom media & sounds.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/stream-alerts",
@@ -330,7 +330,7 @@
         "Alerts",
         "Twitch"
       ],
-      "changelog": "v1.0.0\n- Real-time local OBS Alert Box with queue controls (pause, skip, replay, test)\n- Dedicated Setup window for per-event templates, colors, custom uploaded images/videos and sounds\n- Local OBS Goal Bar overlay for Sub, Follower, and Bits goals\n- Cross-plugin bus action triggerAlert for custom automations",
+      "changelog": "v1.0.1\n- Removed the panel's Setup… button: the pane header's Settings button opens Setup in place\n- Flatter live deck: Now Playing and Goal no longer sit in bordered cards\n\nv1.0.0\n- Real-time local OBS Alert Box with queue controls (pause, skip, replay, test)\n- Dedicated Setup window for per-event templates, colors, custom uploaded images/videos and sounds\n- Local OBS Goal Bar overlay for Sub, Follower, and Bits goals\n- Cross-plugin bus action triggerAlert for custom automations",
       "permissions": [
         "overlay",
         "twitch:events:read",
@@ -338,8 +338,8 @@
         "plugins:bus",
         "hotkeys"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.0.0.zip",
-      "sha256": "c900a435f28e357fb5b392c7e65de7bbf37faed10acf19df21beafe1a76eb2b6"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.0.1.zip",
+      "sha256": "c135e96e8bc278cc4c40c192e446443368cf9a25dfe359b975702661afe16f8f"
     }
   ]
 }
