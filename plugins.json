@@ -4,7 +4,7 @@
     {
       "id": "automations",
       "name": "Automations",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Connect Twitch events, chat commands, global hotkeys, and every Stagehand plugin together with visual When → Do automation rules.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/automations",
@@ -19,7 +19,7 @@
         "Hotkeys",
         "Bus"
       ],
-      "changelog": "v1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
+      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
       "permissions": [
         "twitch:events:read",
         "twitch:chat:read",
@@ -29,8 +29,8 @@
         "hotkeys",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.0.zip",
-      "sha256": "b156c7f690d48f8a8862db4be1817d1069fbd07d0c27561f9672c82869fc86fb"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.1.zip",
+      "sha256": "47cfca8963105d1620e0351b34c13a6c3b0af4a273f5c3a56c8455703e211bb9"
     },
     {
       "id": "chat-commands",
@@ -57,12 +57,12 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.0.zip",
-      "sha256": "2f44c87981f8e7236eae3c07fce8e55d2995f66073bffd6b36c036e74e6935b2"
+      "sha256": "32fadd637d630e8d4ead0198e416ed6950b9f8b6127b43335407d568d0740fae"
     },
     {
       "id": "chat-overlay",
       "name": "Chat Overlay",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Clean, transparent OBS Browser Source chat box with customizable layout, auto fade-out, bot filtering, and instant deleted-message removal.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-overlay",
@@ -77,19 +77,19 @@
         "Overlay",
         "Twitch"
       ],
-      "changelog": "v1.0.0\n- Transparent OBS chat overlay with Stack, Compact, and Ticker layouts\n- Instant message removal when moderators delete messages (wired to twitch.onChatDelete)\n- Bot ignore list, hide !commands toggle, fade-out timer, and live test messages",
+      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Transparent OBS chat overlay with Stack, Compact, and Ticker layouts\n- Instant message removal when moderators delete messages (wired to twitch.onChatDelete)\n- Bot ignore list, hide !commands toggle, fade-out timer, and live test messages",
       "permissions": [
         "overlay",
         "twitch:chat:read",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.0.zip",
-      "sha256": "62cc4c0a69ba8fd49f787ba9a77aa517afa3f1beae8fc7890cdc2e0623a8c429"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.1.zip",
+      "sha256": "0c9d76b53a2d45b662fbef6515d341268659a2704ff6de90a727aa5cf2af1746"
     },
     {
       "id": "chat-timers",
       "name": "Chat Timers",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Schedule recurring Twitch chat messages gated by interval, minimum chat activity, and live status so you never spam a quiet chat.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-timers",
@@ -103,15 +103,15 @@
         "Timers",
         "Automation"
       ],
-      "changelog": "v1.0.0\n- Scheduled chat messages with interval (minutes) and minimum chat-line gating\n- Automatic pause when stream is offline (with per-timer override)\n- Quick-add bar, live next-fire countdown, Send Now, and template variables",
+      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Scheduled chat messages with interval (minutes) and minimum chat-line gating\n- Automatic pause when stream is offline (with per-timer override)\n- Quick-add bar, live next-fire countdown, Send Now, and template variables",
       "permissions": [
         "twitch:chat:read",
         "twitch:chat:send",
         "twitch:stream:read",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.0.zip",
-      "sha256": "77583fc95447c4c50ad7e91164ac6cae9ec466d4304d2e29dad6d9f50c22fccd"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.1.zip",
+      "sha256": "2c7cc5cf1d6afd1de6f529ba0937685fe69152558b79075f3543bfde2706c514"
     },
     {
       "id": "govee-lights",
@@ -137,12 +137,12 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.0.zip",
-      "sha256": "3b0e51931045802d560abdbda395619026756aef82721274918d5e22824180cf"
+      "sha256": "534674b1af89891e5a84bda3e17389d66ceccfab30bdd70299da7c179416ea38"
     },
     {
       "id": "now-playing",
       "name": "Now Playing",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Display your current track, artist, album art, and progress in a sleek OBS Browser Source and answer !song in Twitch chat via Last.fm, Spotify, or Manual mode.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/now-playing",
@@ -157,7 +157,7 @@
         "Overlay",
         "Commands"
       ],
-      "changelog": "v1.0.0\n- Real-time OBS Now Playing overlay with Card, Compact, and Minimal themes\n- Supports Last.fm (works with Spotify, Apple Music, YouTube Music, Foobar), Spotify Web API, and Manual mode\n- Automatic !song chat command and cross-plugin bus integration",
+      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Real-time OBS Now Playing overlay with Card, Compact, and Minimal themes\n- Supports Last.fm (works with Spotify, Apple Music, YouTube Music, Foobar), Spotify Web API, and Manual mode\n- Automatic !song chat command and cross-plugin bus integration",
       "permissions": [
         "overlay",
         "twitch:chat:read",
@@ -168,8 +168,8 @@
         "secrets",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.0.zip",
-      "sha256": "ea8bdf5025ad573126e65c68e59861409ddf16255baeb16225b67c96e5de9705"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.1.zip",
+      "sha256": "1f2c4c453c3947715dc2e8b41fc6073107cf9f796c36f53cc7a8403c2991fca7"
     },
     {
       "id": "obs-controls",
@@ -197,12 +197,12 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.0.0.zip",
-      "sha256": "3eb5679ed54cece4b0b8d450e3e118f666871a1107a2e035a82b0b57a7dfe918"
+      "sha256": "b1c6bdaeb0f32518e3e8a115ba83b8cba653b2edf1f9b38c9823cfb48ac919b7"
     },
     {
       "id": "polls-giveaways",
       "name": "Polls & Giveaways",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Launch saved Twitch Poll and Prediction presets in one click, and run fair chat giveaways with sub luck multipliers and a live OBS winner overlay.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/polls-giveaways",
@@ -217,7 +217,7 @@
         "Giveaways",
         "Overlay"
       ],
-      "changelog": "v1.0.0\n- Saved Twitch Poll presets & 1-click launch via Stagehand's native Twitch API\n- Saved Twitch Prediction presets & 1-click launch\n- Chat Giveaway / Raffle manager with custom !keyword, sub luck multiplier, weighted draw/reroll, and local OBS overlay",
+      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Saved Twitch Poll presets & 1-click launch via Stagehand's native Twitch API\n- Saved Twitch Prediction presets & 1-click launch\n- Chat Giveaway / Raffle manager with custom !keyword, sub luck multiplier, weighted draw/reroll, and local OBS overlay",
       "permissions": [
         "overlay",
         "twitch:chat:read",
@@ -225,8 +225,8 @@
         "twitch:stream:write",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.0.zip",
-      "sha256": "df2bd70a3e73e6ed77f8f660a2b4f09c3d62dd2c475c20fbb3e5acdd31979eb9"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.1.zip",
+      "sha256": "3f12e7e089eb7fc10f322530e9415683b1316a08f92b7ee4beb7ac1cd86c4ee7"
     },
     {
       "id": "rs3-tracker",
@@ -251,7 +251,7 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
-      "sha256": "3a79599b9fa4d80343a610e47f7c3860948b39647ba910cf67d17e3fcca11997"
+      "sha256": "ac4be5d1987bde4de078afce1217bc98bbb5fdfbabca9aa2b40d782c441cd74c"
     },
     {
       "id": "soundboard-tts",
@@ -281,12 +281,12 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.0.zip",
-      "sha256": "238651775b90a89e668d5734a79de13795006c0c822fbd5c49b7297cd7950e3b"
+      "sha256": "9e8c6856583cee0508d1649fe368820640d1c17fa26622d895e6ececd228e4d0"
     },
     {
       "id": "sponsor-slideshow",
       "name": "Sponsor Slideshow",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Upload sponsor logos, promo cards, GIFs, or videos and cycle them cleanly in an OBS Browser Source on a continuous or periodic schedule.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/sponsor-slideshow",
@@ -301,7 +301,7 @@
         "Sponsors",
         "Media"
       ],
-      "changelog": "v1.0.0\n- Upload PNG, JPG, WebP, GIF, WebM, and MP4 sponsor slides locally\n- Continuous rotation or periodic cadence (e.g. show for 15s every 10 minutes)\n- Live Next/Prev/Pause/Show-Now deck, optional chat promo post, and OBS Browser Source",
+      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Upload PNG, JPG, WebP, GIF, WebM, and MP4 sponsor slides locally\n- Continuous rotation or periodic cadence (e.g. show for 15s every 10 minutes)\n- Live Next/Prev/Pause/Show-Now deck, optional chat promo post, and OBS Browser Source",
       "permissions": [
         "overlay",
         "twitch:chat:read",
@@ -309,8 +309,8 @@
         "plugins:bus",
         "hotkeys"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.0.zip",
-      "sha256": "c8ed2caa4b7752829459f4fd2fddaabfeee93e8dc42f4b68cdd04fb44202f166"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.1.zip",
+      "sha256": "c6d81582c3ad081a1e75bbdff77928c226244ad6e75b6133e565786460d0a97d"
     },
     {
       "id": "stream-alerts",
@@ -339,7 +339,7 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.0.0.zip",
-      "sha256": "9a17d93b99fad59144151578c2c2e36b15df635c62f8d370bb3f08e2b880d671"
+      "sha256": "dd2db544835685336b1895c808933021913f0cd73527945309fdbb44893a03ac"
     }
   ]
 }
