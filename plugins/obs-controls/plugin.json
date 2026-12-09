@@ -1,13 +1,13 @@
 {
   "id": "obs-controls",
   "name": "OBS Studio",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Control OBS Studio via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/obs-controls",
   "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/obs-controls/banner.png",
   "tags": ["OBS", "Controls", "Streaming", "Twitch"],
-  "changelog": "v2.0.0\n- Panel is now a live broadcast deck: outputs, scenes and audio mixer only\n- Connection and Channel Point rules moved to a dedicated Setup window\n- Stopping the stream or a recording takes a confirm click; live timecodes tick every second\n- Fix: Channel Point redemptions now match the reward title Stagehand delivers\n- Fix: RPC errors and Twitch reward lists are unwrapped correctly\n\nv1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
+  "changelog": "v2.0.1\n- Removed the in-panel Refresh/Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv2.0.0\n- Panel is now a live broadcast deck: outputs, scenes and audio mixer only\n- Connection and Channel Point rules moved to a dedicated Setup window\n- Stopping the stream or a recording takes a confirm click; live timecodes tick every second\n- Fix: Channel Point redemptions now match the reward title Stagehand delivers\n- Fix: RPC errors and Twitch reward lists are unwrapped correctly\n\nv1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
   "icon": {
     "type": "heroicon",
     "name": "VideoCameraIcon"

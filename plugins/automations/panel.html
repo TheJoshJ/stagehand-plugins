@@ -364,7 +364,6 @@
           </label>
           <button class="btn sm ghost" id="clearLogBtn" type="button" hidden></button>
         </div>
-        <button class="icon-btn" id="refreshBtn" type="button" title="Refresh plugin actions, hotkeys and rewards" aria-label="Refresh"></button>
         <button class="btn primary" id="newBtn" type="button" title="New rule" aria-label="New rule"></button>
       </header>
 
@@ -386,7 +385,6 @@
       <header class="top">
         <button class="icon-btn" id="edBack" type="button" title="Back" aria-label="Back to rules"></button>
         <span class="ed-title" id="edTitle"></span>
-        <button class="icon-btn" id="edRefresh" type="button" title="Refresh plugin actions, hotkeys and rewards" aria-label="Refresh"></button>
       </header>
       <div class="ed-body" id="edBody"></div>
       <footer class="ed-foot">
@@ -847,20 +845,19 @@
         renderAll()
       }
 
+      // Stagehand's pane header owns Reload, so there is no manual Refresh button.
+      // Discovery (plugin bus actions, hotkey bindings, channel rewards) is
+      // re-fetched quietly whenever the rule editor opens; applyState() then
+      // re-renders the open editor if anything changed.
       async function refreshDiscovery() {
         if (refreshing) return
         refreshing = true
-        renderTopButtons()
         try {
           await afterMutation(await call('refreshDiscovery'))
-          const n = busActions().length
-          const hk = hotkeyList().filter((b) => b && b.accelerator).length
-          note(plural(n, 'plugin action', 'plugin actions') + ' · ' + hk + '/4 hotkeys · ' + plural(rewardList().length, 'reward', 'rewards'))
         } catch (e) {
           note(errMsg(e), { err: true })
         } finally {
           refreshing = false
-          renderTopButtons()
         }
       }
 
@@ -899,11 +896,6 @@
       }
 
       function renderTopButtons() {
-        for (const id of ['refreshBtn', 'edRefresh']) {
-          const b = $(id)
-          b.disabled = refreshing
-          b.replaceChildren(icon('refresh', refreshing ? 'spin' : ''))
-        }
         $('newBtn').replaceChildren(icon('plus'), h('span', { class: 't', text: 'New rule' }))
       }
 
@@ -1213,6 +1205,7 @@
         renderEditor()
         const nameEl = $('edBody').querySelector('[data-fk="name"]')
         if (nameEl) { nameEl.focus({ preventScroll: true }); if (!rule) nameEl.select() }
+        refreshDiscovery()
       }
 
       function closeEditor(force) {
@@ -1707,6 +1700,8 @@
           for (const a of ED.draft.actions) {
             if (a.type === 'bus_invoke' && a._custom && busActions().some((b) => b.pluginId === a.targetPluginId && b.action === a.action)) a._custom = false
           }
+          const tb = ED.draft.t
+          if (tb.rewardCustom && tb.rewardTitle && rewardList().some((rw) => rw.title.toLowerCase() === tb.rewardTitle.toLowerCase())) tb.rewardCustom = false
           renderEditor()
         }
         discoverySig = sig
@@ -1717,8 +1712,6 @@
       $('edBack').append(icon('back'))
       renderTopButtons()
 
-      $('refreshBtn').addEventListener('click', refreshDiscovery)
-      $('edRefresh').addEventListener('click', refreshDiscovery)
       $('newBtn').addEventListener('click', () => openEditor(null))
       $('clearLogBtn').addEventListener('click', clearLog)
       $('edBack').addEventListener('click', () => closeEditor(false))

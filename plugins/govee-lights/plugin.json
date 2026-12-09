@@ -1,13 +1,13 @@
 {
   "id": "govee-lights",
   "name": "Govee Lights",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/govee-lights",
   "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/govee-lights/banner.png",
   "tags": ["Lighting", "Twitch", "Automation"],
-  "changelog": "v1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
+  "changelog": "v2.0.1\n- Removed the in-panel Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
   "icon": {
     "type": "heroicon",
     "name": "LightBulbIcon"

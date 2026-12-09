@@ -6,7 +6,7 @@
   <title>Soundboard &amp; TTS</title>
   <style>
     :root {
-      --canvas: #0d0d0d;
+      --canvas: #0c0c0b;
       --surface: #141413;
       --raised: #191918;
       --hover: #1c1c1b;
@@ -152,12 +152,12 @@
     #app { height: 100%; display: flex; flex-direction: column; min-width: 0; }
 
     /* Deck bar */
-    .deck { flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--hairline); padding: 10px 12px 9px; display: flex; flex-direction: column; gap: 9px; }
+    .deck { flex-shrink: 0; border-bottom: 1px solid var(--hairline); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
     .deck-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
     .stop-btn {
       height: 32px; padding: 0 13px 0 11px;
       background: var(--accent); border-color: var(--accent); color: #fff;
-      font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; font-size: 11.5px;
+      font-weight: 600;
       border-radius: 4px;
     }
     .stop-btn:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
@@ -166,19 +166,18 @@
     .mute-btn { height: 32px; padding: 0 11px; font-weight: 600; color: var(--muted); border-radius: 4px; }
     .mute-btn:hover:not(:disabled) { color: var(--fg); }
     .mute-btn[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent-line); color: #f0a3a3; }
-    .master { display: flex; align-items: center; gap: 8px; flex: 1 1 170px; min-width: 150px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--canvas); }
-    .master .cap { color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+    .master { display: flex; align-items: center; gap: 8px; flex: 1 1 170px; min-width: 150px; height: 32px; padding: 0 2px 0 6px; }
+    .master .cap { color: var(--faint); font-size: 11.5px; font-weight: 500; }
     .master input { flex: 1 1 auto; width: 40px; }
     .master .val { width: 34px; text-align: right; color: var(--fg); font-size: 11.5px; }
     body.is-muted .master { opacity: 0.55; }
 
     .obs-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-    .obs-url { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 9px; border: 1px solid var(--hairline); border-radius: 4px; background: var(--canvas); }
-    .obs-url .tag { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; flex-shrink: 0; }
-    .obs-url code { font-family: var(--mono); font-size: 11px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; user-select: text; }
-    .copy-btn { height: 28px; padding: 0 10px; font-weight: 600; font-size: 11.5px; }
+    .obs-url { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 8px; height: 28px; }
+    .obs-url .tag { font-size: 11.5px; font-weight: 500; color: var(--faint); flex-shrink: 0; white-space: nowrap; }
+    .obs-url code { font-family: var(--mono); font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; user-select: text; }
+    .copy-btn { height: 26px; padding: 0 10px; font-weight: 500; font-size: 11.5px; flex-shrink: 0; }
     .copy-btn.done { color: var(--live); border-color: #1f3d31; }
-    .obs-hint { flex: 1 0 100%; margin: -3px 0 0; color: var(--faint); font-size: 11px; }
 
     /* Tabs */
     .tabs { flex-shrink: 0; display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--hairline); background: var(--canvas); }
@@ -189,15 +188,15 @@
     .tab:hover:not(:disabled) { background: transparent; color: var(--fg); }
     .tab[aria-selected="true"] { color: var(--fg); }
     .tab[aria-selected="true"]::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: var(--accent); }
-    .count { font-family: var(--mono); font-size: 10.5px; color: var(--muted); padding: 1px 5px; border: 1px solid var(--border); border-radius: 3px; min-width: 18px; text-align: center; }
-    .count.hot { color: #fff; background: var(--accent); border-color: var(--accent); }
+    .count { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--faint); }
+    .count.hot { color: #f0a3a3; }
 
     .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-height: 0; }
     .page { padding: 12px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
     /* Soundboard toolbar */
     .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .synth-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 5px; }
+    .synth-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
     .synth-opt { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 4px; background: var(--canvas); overflow: hidden; min-width: 0; }
     .synth-opt .add { flex: 1 1 auto; justify-content: flex-start; height: 30px; padding: 0 9px; border: 0; border-radius: 0; background: transparent; font-weight: 600; min-width: 0; }
     .synth-opt .add span.t { overflow: hidden; text-overflow: ellipsis; }
@@ -205,7 +204,7 @@
     .synth-opt .aud { width: 30px; height: 30px; border: 0; border-left: 1px solid var(--border); border-radius: 0; background: transparent; color: var(--muted); }
     .synth-opt .aud:hover:not(:disabled) { color: var(--fg); }
 
-    .muted-strip { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; border: 1px solid var(--accent-line); background: var(--accent-tint); border-radius: 4px; color: #f0a3a3; font-weight: 500; }
+    .muted-strip { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; background: var(--accent-tint); color: #f0a3a3; font-weight: 500; }
     .muted-strip span { flex: 1 1 auto; min-width: 0; }
 
     /* Pad grid */
@@ -259,25 +258,24 @@
     .pad-foot { margin-top: auto; padding-top: 8px; padding-right: 26px; display: flex; flex-direction: column; gap: 5px; min-width: 0; width: 100%; }
     .cp-badge {
       display: inline-flex; align-items: center; gap: 4px; max-width: 100%; align-self: flex-start;
-      padding: 1px 5px; border: 1px solid #2c2540; background: #17141f; color: #c4b5fd;
-      border-radius: 3px; font-size: 10.5px; font-weight: 600;
+      color: #c4b5fd; font-size: 10.5px; font-weight: 500;
     }
     .cp-badge svg.i { width: 11px; height: 11px; }
     .cp-badge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 10.5px; }
-    .meta .k { font-size: 9.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .meta .k { font-size: 10.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .plays { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-family: var(--mono); font-size: 10.5px; flex-shrink: 0; }
     .plays svg.i { width: 9px; height: 9px; }
     .pad-edit { position: absolute; right: 5px; bottom: 5px; z-index: 3; width: 26px; height: 26px; padding: 0; color: var(--muted); background: transparent; border-color: transparent; border-radius: 4px; }
     .pad-edit:hover:not(:disabled) { color: var(--fg); background: var(--hover); border-color: var(--border); }
     .pad.editing .pad-edit { color: var(--fg); background: var(--hover); border-color: var(--border); }
 
-    .empty { color: var(--muted); text-align: center; padding: 28px 12px; border: 1px dashed var(--border); border-radius: 5px; }
+    .empty { color: var(--muted); text-align: center; padding: 28px 12px; }
     .empty.sm { padding: 14px 10px; }
-    .empty b { color: var(--fg); display: block; margin-bottom: 4px; font-size: 13px; }
+    .empty b { color: var(--muted); font-weight: 500; }
 
     /* Pad editor drawer */
-    .drawer { grid-column: 1 / -1; min-width: 0; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--raised); position: relative; overflow: hidden; }
+    .drawer { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); position: relative; overflow: hidden; }
     .drawer::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--dc, var(--accent)); }
     .drawer-head { display: flex; align-items: center; gap: 9px; padding: 9px 8px 9px 13px; border-bottom: 1px solid var(--hairline); min-width: 0; }
     .drawer-head .sw { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; background: var(--dc, var(--accent)); }
@@ -286,8 +284,8 @@
     .dh-sub { color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 14px; padding: 12px 13px; }
     .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    .field > span:first-child, .field-label { color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
-    .field-label b, .field > span:first-child b { margin-left: auto; color: var(--fg); font-weight: 500; letter-spacing: 0; font-family: var(--mono); text-transform: none; }
+    .field > span:first-child, .field-label { color: var(--faint); font-size: 11.5px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+    .field-label b, .field > span:first-child b { margin-left: auto; color: var(--fg); font-weight: 500; font-family: var(--mono); }
     .field .range-wrap { height: 30px; display: flex; align-items: center; }
     .field .range-wrap input { width: 100%; }
     .field-hint { color: var(--faint); font-size: 10.5px; }
@@ -298,17 +296,17 @@
     .drawer-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 13px 12px; border-top: 1px solid var(--hairline); }
 
     /* TTS */
-    .card { border: 1px solid var(--border); border-radius: 5px; background: var(--surface); min-width: 0; }
-    .card-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--hairline); min-width: 0; }
-    .card-head h3 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .page#pageTts { padding: 0; gap: 0; }
+    .card { border-bottom: 1px solid var(--hairline); min-width: 0; }
+    .card-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 4px; min-width: 0; }
+    .card-head h3 { margin: 0; font-size: 11.5px; font-weight: 500; color: var(--faint); }
     .card-body { padding: 11px 12px; }
 
     .now { position: relative; overflow: hidden; }
-    .now.active { border-color: var(--accent-line); }
-    .now.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
-    .now-head { display: flex; align-items: center; gap: 8px; padding: 9px 10px 0 13px; flex-wrap: wrap; }
+        .now.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+    .now-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; flex-wrap: wrap; }
     .now-actions { margin-left: auto; display: inline-flex; gap: 6px; }
-    .kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+    .kicker { font-size: 11.5px; font-weight: 500; color: var(--faint); }
     .now.active .kicker { color: #f0a3a3; }
     .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; width: 13px; }
     .eq i { display: block; width: 3px; height: 3px; background: var(--faint); border-radius: 1px; }
@@ -316,7 +314,7 @@
     .now.active .eq i:nth-child(2) { animation-delay: -0.3s; }
     .now.active .eq i:nth-child(3) { animation-delay: -0.6s; }
     @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 12px; } }
-    .now-body { padding: 8px 13px 12px; min-width: 0; }
+    .now-body { padding: 8px 12px 12px; min-width: 0; }
     .now-user { font-weight: 700; font-size: 12px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .now-user:empty { display: none; }
     .now-text { margin-top: 3px; font-size: 14px; line-height: 1.4; color: var(--fg); word-break: break-word; user-select: text; }
@@ -333,17 +331,17 @@
     .queue .q-body { min-width: 0; flex: 1 1 auto; }
     .queue .q-user { font-weight: 700; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .queue .q-text { color: var(--muted); word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .queue-empty { padding: 12px; color: var(--faint); }
+    .queue-empty { padding: 6px 12px 12px; color: var(--faint); }
 
-    .speak-row { display: flex; gap: 8px; padding: 11px 12px 4px; min-width: 0; }
+    .speak-row { display: flex; gap: 8px; padding: 6px 12px 12px; min-width: 0; }
     .speak-row input { flex: 1 1 auto; height: 32px; }
     .speak-row button { height: 32px; flex-shrink: 0; }
-    .hint { margin: 0; padding: 4px 12px 11px; color: var(--faint); font-size: 11px; }
+    .hint { margin: -6px 0 0; padding: 0 12px 10px; color: var(--faint); font-size: 11px; }
     .hint.warn { color: #f0a3a3; }
 
     .set-list { display: flex; flex-direction: column; }
     .set-row { display: flex; align-items: center; gap: 10px 14px; padding: 10px 12px; border-top: 1px solid var(--hairline); flex-wrap: wrap; min-width: 0; }
-    .set-row:first-child { border-top: 0; }
+    .set-list { margin-top: 4px; }
     .set-text { flex: 1 1 180px; min-width: 0; }
     .set-title { font-weight: 600; font-size: 12.5px; }
     .set-desc { color: var(--faint); font-size: 11px; margin-top: 1px; }
@@ -353,7 +351,7 @@
     .set-ctrl input[type="number"] { width: 84px; }
     .set-ctrl input[type="range"] { flex: 1 1 auto; width: 60px; }
     .set-ctrl .val { font-family: var(--mono); font-size: 11.5px; width: 40px; text-align: right; flex-shrink: 0; }
-    .set-row.sub { padding-left: 26px; background: rgba(255, 255, 255, 0.008); }
+    .set-row.sub { padding-left: 26px; }
     .set-row.off .set-ctrl, .set-row.off .set-text { opacity: 0.45; }
     .set-row select { min-width: 0; }
 
@@ -406,13 +404,12 @@
       </div>
       <div class="obs-row">
         <div class="obs-url" title="OBS Browser Source URL">
-          <span class="tag">OBS</span>
+          <span class="tag">OBS URL</span>
           <code id="obsUrl">—</code>
         </div>
         <button id="copyUrl" class="secondary-btn copy-btn" type="button">
-          <i data-icon="copy"></i><span>Copy OBS Audio URL</span>
+          <i data-icon="copy"></i><span>Copy</span>
         </button>
-        <p class="obs-hint">Add as OBS Browser Source and enable 'Control audio via OBS'</p>
       </div>
     </header>
 
@@ -445,14 +442,13 @@
         <div id="synthMenu" class="synth-menu" hidden></div>
 
         <div id="mutedStrip" class="muted-strip" hidden>
-          <i data-icon="mute"></i><span>Stream output is muted — pads and TTS won't play in OBS.</span>
+          <i data-icon="mute"></i><span>Stream output muted</span>
           <button id="unmuteBtn" class="secondary-btn sm" type="button">Unmute</button>
         </div>
 
         <div id="grid" class="grid" aria-label="Sound pads"></div>
         <div id="emptyBoard" class="empty" hidden>
-          <b>No pads yet</b>
-          Upload MP3 / WAV / OGG clips or add a built-in synth pad.
+          <b>No pads</b>
         </div>
       </section>
 
@@ -469,7 +465,7 @@
           </div>
           <div class="now-body">
             <div class="now-user" id="nowUser"></div>
-            <div class="now-text" id="nowText">Nothing is being read right now.</div>
+            <div class="now-text" id="nowText">Nothing playing</div>
           </div>
           <div class="progress"><span id="nowBar"></span></div>
         </div>
@@ -477,27 +473,27 @@
         <div class="card">
           <div class="card-head"><h3>Up Next</h3><span class="grow"></span><span class="count" id="queueCount">0</span></div>
           <ol class="queue" id="queueList"></ol>
-          <div class="queue-empty" id="queueEmpty">Queue is empty.</div>
+          <div class="queue-empty" id="queueEmpty">Empty</div>
         </div>
 
         <div class="card">
           <div class="card-head"><h3>Quick Speak</h3></div>
           <form class="speak-row" id="speakForm" autocomplete="off">
             <input id="speakText" type="text" maxlength="500" placeholder="Type a message to read on stream…" aria-label="Message to speak" />
-            <button class="primary-btn" type="submit" id="speakBtn"><i data-icon="speak"></i>Speak on OBS</button>
+            <button class="primary-btn" type="submit" id="speakBtn"><i data-icon="speak"></i>Speak</button>
           </form>
-          <p class="hint" id="speakHint">Joins the same queue as cheers &amp; redemptions.</p>
+          <p class="hint" id="speakHint" hidden></p>
         </div>
 
         <div class="card">
-          <div class="card-head"><h3>TTS Settings</h3></div>
+          <div class="card-head"><h3>Reading</h3></div>
           <div class="set-list">
             <div class="set-row">
-              <div class="set-text"><div class="set-title">Enable TTS</div><div class="set-desc">Read Twitch cheers &amp; redemptions aloud through OBS.</div></div>
+              <div class="set-text"><div class="set-title">Enable TTS</div></div>
               <div class="set-ctrl"><label class="tog"><input type="checkbox" id="tEnabled" aria-label="Enable TTS" /><span class="track"></span></label></div>
             </div>
             <div class="set-row sub" id="rowCheer">
-              <div class="set-text"><div class="set-title">Cheer TTS</div><div class="set-desc">Read bit messages (cheermotes stripped).</div></div>
+              <div class="set-text"><div class="set-title">Cheers</div></div>
               <div class="set-ctrl">
                 <span class="mini-label">Min bits</span>
                 <input type="number" id="tMinBits" min="0" max="1000000" step="1" aria-label="Minimum bits" />
@@ -505,14 +501,14 @@
               </div>
             </div>
             <div class="set-row sub" id="rowRedeem">
-              <div class="set-text"><div class="set-title">Redemption TTS</div><div class="set-desc">Read the message of one Channel Point reward.</div></div>
+              <div class="set-text"><div class="set-title">Redemption</div></div>
               <div class="set-ctrl wide">
                 <input type="text" id="tReward" list="rewardList" maxlength="120" placeholder="Reward title" aria-label="Redemption reward title" />
                 <label class="tog"><input type="checkbox" id="tRedeem" aria-label="Redemption TTS" /><span class="track"></span></label>
               </div>
             </div>
             <div class="set-row">
-              <div class="set-text"><div class="set-title">Voice</div><div class="set-desc" id="voiceDesc">System voices on this PC.</div></div>
+              <div class="set-text"><div class="set-title">Voice</div><div class="set-desc" id="voiceDesc"></div></div>
               <div class="set-ctrl wide">
                 <select id="tVoice" aria-label="TTS voice"></select>
                 <button class="secondary-btn sm" type="button" id="previewVoice" title="Preview this voice locally"><i data-icon="headphones"></i>Preview</button>
@@ -531,11 +527,11 @@
               <div class="set-ctrl wide"><input type="range" id="tVolume" min="0" max="100" step="1" aria-label="TTS volume" /><span class="val" id="tVolumeVal">90%</span></div>
             </div>
             <div class="set-row">
-              <div class="set-text"><div class="set-title">Max length</div><div class="set-desc">Longer messages are trimmed.</div></div>
+              <div class="set-text"><div class="set-title">Max length</div></div>
               <div class="set-ctrl"><input type="number" id="tMaxChars" min="20" max="500" step="10" aria-label="Maximum characters" /><span class="mini-label">chars</span></div>
             </div>
             <div class="set-row">
-              <div class="set-text"><div class="set-title">Prefix username</div><div class="set-desc">“name says: …” before each message.</div></div>
+              <div class="set-text"><div class="set-title">Prefix username</div></div>
               <div class="set-ctrl"><label class="tog"><input type="checkbox" id="tPrefix" aria-label="Prefix username" /><span class="track"></span></label></div>
             </div>
           </div>
@@ -572,7 +568,6 @@
         <label class="field">
           <span>Cooldown (sec)</span>
           <input type="number" id="dCooldown" min="0" max="3600" step="1" />
-          <span class="field-hint">Applies to reward triggers.</span>
         </label>
       </div>
       <div class="drawer-actions">
@@ -1438,7 +1433,7 @@
         $('clearBtn').disabled = q.length === 0
         const bar = $('nowBar')
         if (a) {
-          $('nowKicker').textContent = 'Speaking on OBS'
+          $('nowKicker').textContent = 'Speaking'
           $('nowUser').textContent = a.user || ''
           $('nowText').textContent = a.text || a.spokenText || ''
           const key = a.id + ':' + a.startedAt
@@ -1457,7 +1452,7 @@
           bar.classList.remove('run')
           $('nowKicker').textContent = 'Idle'
           $('nowUser').textContent = ''
-          $('nowText').textContent = 'Nothing is being read right now.'
+          $('nowText').textContent = 'Nothing playing'
         }
 
         const list = $('queueList')
@@ -1491,13 +1486,9 @@
         renderVoices()
 
         const hint = $('speakHint')
-        if (S.config.muted) {
-          hint.textContent = 'Stream output is muted — unmute to hear TTS in OBS.'
-          hint.classList.add('warn')
-        } else {
-          hint.textContent = 'Joins the same queue as cheers & redemptions.'
-          hint.classList.remove('warn')
-        }
+        hint.hidden = !S.config.muted
+        hint.textContent = S.config.muted ? 'Stream output muted' : ''
+        hint.classList.toggle('warn', Boolean(S.config.muted))
       }
       function syncTtsRange(id, value, fmt) {
         const r = $(id)
@@ -1537,8 +1528,8 @@
         }
         if (document.activeElement !== sel) sel.value = current
         $('voiceDesc').textContent = names.length
-          ? names.length + ' system voice' + (names.length === 1 ? '' : 's') + ' — OBS uses the same voices on this PC.'
-          : 'No system voices reported yet — OBS will use its default voice.'
+          ? names.length + ' voice' + (names.length === 1 ? '' : 's')
+          : 'Default voice'
       }
       if (window.speechSynthesis && typeof window.speechSynthesis.addEventListener === 'function') {
         window.speechSynthesis.addEventListener('voiceschanged', () => renderVoices())
@@ -1693,7 +1684,7 @@
           if (ok) {
             b.classList.add('done')
             b.querySelector('span').textContent = 'Copied'
-            setTimeout(() => { b.classList.remove('done'); b.querySelector('span').textContent = 'Copy OBS Audio URL' }, 1600)
+            setTimeout(() => { b.classList.remove('done'); b.querySelector('span').textContent = 'Copy' }, 1600)
           } else {
             toast('Copy failed — select the URL and copy it manually.', true)
           }

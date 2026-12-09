@@ -1,7 +1,7 @@
 {
   "id": "chat-commands",
   "name": "Chat Commands",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Manage custom !commands and inspect every chat command registered across Stagehand plugins in one searchable table.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-commands",

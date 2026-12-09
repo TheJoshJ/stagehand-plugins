@@ -7,11 +7,11 @@
   <style>
     :root {
       color-scheme: dark;
-      --canvas: #0b0b0b;
+      --canvas: #0c0c0b;
       --bar: #131312;
-      --input: #0a0a0a;
+      --input: #0c0c0b;
       --hover: #1a1a19;
-      --hairline: #1e1e1d;
+      --hairline: #1f1f1e;
       --border: #262624;
       --border-hi: #3a3a37;
       --fg: #faf9f5;
@@ -106,7 +106,7 @@
     #app { height: 100%; display: flex; flex-direction: column; }
 
     /* Quick-add */
-    .qa { flex-shrink: 0; background: var(--bar); border-bottom: 1px solid var(--hairline); }
+    .qa { flex-shrink: 0; border-bottom: 1px solid var(--hairline); }
     .qa-row {
       display: grid;
       grid-template-columns: 116px minmax(0, 1fr) 104px 58px auto auto;
@@ -129,7 +129,7 @@
       padding: 0 8px 8px var(--pad);
     }
     .qa-more .alias-wrap { width: 236px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
-    .lbl { color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+    .lbl { color: var(--faint); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
 
     .chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; align-items: center; }
     .chip {
@@ -213,10 +213,10 @@
     .thead {
       position: sticky; top: 0; z-index: 2;
       height: 28px;
-      background: var(--bar);
+      background: var(--canvas);
       border-bottom: 1px solid var(--hairline);
       color: var(--faint);
-      font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      font-size: 11.5px; font-weight: 500;
     }
     .thead > div { white-space: nowrap; overflow: hidden; }
     .c-cmd { grid-area: cmd; min-width: 0; }
@@ -261,16 +261,14 @@
     .resp .usage { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-right: 6px; }
 
     .role {
-      display: inline-flex; align-items: center;
-      height: 18px; padding: 0 6px; max-width: 100%;
-      border-radius: 3px; border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.03); color: var(--muted);
-      font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden;
+      display: inline-block; max-width: 100%;
+      color: var(--muted);
+      font-size: 11.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .role.subscriber { color: #c4b2f5; background: rgba(150, 110, 240, 0.1); border-color: rgba(150, 110, 240, 0.24); }
-    .role.vip { color: #f3abcf; background: rgba(236, 100, 170, 0.1); border-color: rgba(236, 100, 170, 0.24); }
-    .role.moderator { color: #7fdcae; background: rgba(52, 211, 153, 0.09); border-color: rgba(52, 211, 153, 0.22); }
-    .role.broadcaster { color: var(--var); background: rgba(200, 50, 50, 0.12); border-color: rgba(200, 50, 50, 0.3); }
+    .role.subscriber { color: #c4b2f5; }
+    .role.vip { color: #f3abcf; }
+    .role.moderator { color: #7fdcae; }
+    .role.broadcaster { color: var(--var); }
 
     .sw {
       position: relative; width: 26px; height: 14px; padding: 0; flex-shrink: 0;
@@ -329,10 +327,9 @@
       display: flex; align-items: center; gap: 8px;
       min-height: 32px; padding: 4px 8px 4px var(--pad);
       border-top: 1px solid var(--hairline);
-      background: var(--bar);
       font-size: 12px; color: var(--muted);
     }
-    .note .tag { color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; flex-shrink: 0; }
+    .note .tag { color: var(--faint); flex-shrink: 0; }
     .note .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg); user-select: text; }
     .note.err .txt { color: var(--err-fg); }
     .note.ok .txt { color: var(--muted); }

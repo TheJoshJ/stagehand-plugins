@@ -1,7 +1,7 @@
 {
   "id": "soundboard-tts",
   "name": "Soundboard & TTS",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Hotkey sound pads, Channel Point audio redemptions, and a live TTS queue — all routed through a single local OBS Browser Source with custom uploaded audio.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/soundboard-tts",

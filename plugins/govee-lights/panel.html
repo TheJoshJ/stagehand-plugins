@@ -71,19 +71,6 @@
     .btn:disabled { opacity: 0.45; cursor: default; }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
-    .icon-btn {
-      width: 26px;
-      height: 26px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 5px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      padding: 0;
-    }
-    .icon-btn:hover { background: var(--hover); color: var(--fg); }
 
     /* Empty state */
     .empty {
@@ -107,26 +94,6 @@
     .scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
     .sec { padding: 12px 14px; border-bottom: 1px solid var(--hairline); }
     .sec:last-child { border-bottom: none; }
-
-    .head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 8px 6px 14px;
-      border-bottom: 1px solid var(--hairline);
-      color: var(--muted);
-      font-size: 12px;
-    }
-    .head .chip {
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      flex-shrink: 0;
-    }
-    .head .cur-hex { color: var(--fg); font-weight: 500; letter-spacing: 0.01em; }
-    .head .sep { color: var(--faint); }
-    .head .grow { flex: 1; }
 
     .power-row { display: flex; align-items: center; gap: 12px; }
     .power {
@@ -296,19 +263,8 @@
     </button>
   </div>
 
-  <!-- Live deck -->
+  <!-- Live deck. Reload and Settings/Setup live in Stagehand's pane header — no in-panel top bar. -->
   <div class="deck" id="liveView" hidden>
-    <div class="head">
-      <span class="chip" id="curChip"></span>
-      <span class="cur-hex" id="curHex">#FFFFFF</span>
-      <span class="sep">·</span>
-      <span id="lightCount">0 lights</span>
-      <span class="grow"></span>
-      <button class="icon-btn" id="openSetupBtn" title="Setup" aria-label="Open Setup">
-        <svg class="i"><use href="#i-sliders" /></svg>
-      </button>
-    </div>
-
     <div class="revert" id="revertBar" hidden>
       <svg class="i" id="revertIcon"><use href="#i-clock" /></svg>
       <span class="txt" id="revertText"></span>
@@ -355,7 +311,6 @@
     const $ = (id) => document.getElementById(id)
     const els = {
       emptyView: $('emptyView'), emptySub: $('emptySub'), liveView: $('liveView'),
-      curChip: $('curChip'), curHex: $('curHex'), lightCount: $('lightCount'),
       revertBar: $('revertBar'), revertText: $('revertText'), revertBtn: $('revertBtn'), revertIcon: $('revertIcon'),
       powerBtn: $('powerBtn'), powerLabel: $('powerLabel'), bri: $('bri'), briVal: $('briVal'),
       swatches: $('swatches'), whites: $('whites'), picker: $('picker'), hexInput: $('hexInput'), applyHex: $('applyHex'),
@@ -447,9 +402,6 @@
       }
 
       const live = liveOf(state)
-      els.curChip.style.background = live.color
-      els.curHex.textContent = live.color.toUpperCase()
-      els.lightCount.textContent = count + (count === 1 ? ' light' : ' lights')
 
       els.powerBtn.setAttribute('aria-pressed', String(live.powerOn))
       els.powerLabel.textContent = live.powerOn ? 'On' : 'Off'
@@ -529,9 +481,11 @@
         els.statusAgo.textContent = last.timestamp ? relTime(last.timestamp) : ''
       } else {
         const n = (state.rules || []).filter((r) => r.enabled).length
+        const lights = selectedCount(state)
         els.status.className = 'status'
         els.statusIcon.hidden = true
-        els.statusText.textContent = n + (n === 1 ? ' reward rule' : ' reward rules') + ' active'
+        els.statusText.textContent = lights + (lights === 1 ? ' light' : ' lights') + ' · ' +
+          n + (n === 1 ? ' reward rule' : ' reward rules') + ' active'
         els.statusAgo.textContent = ''
       }
     }
@@ -592,7 +546,6 @@
       }
     }
     $('openSetupEmpty').onclick = openSetup
-    $('openSetupBtn').onclick = openSetup
 
     els.powerBtn.onclick = () => {
       const next = !(state && liveOf(state).powerOn)

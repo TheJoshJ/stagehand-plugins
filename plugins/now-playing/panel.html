@@ -91,37 +91,38 @@
 
     #app { height: 100%; display: flex; flex-direction: column; }
 
-    /* Utility bar */
-    .util {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      height: 34px;
-      padding: 0 8px 0 14px;
-      border-bottom: 1px solid var(--line);
-      flex-shrink: 0;
-      min-width: 0;
-    }
+    /* Source status (inside the Now playing section) */
     .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
     .dot.playing { background: var(--live); }
     .dot.setup, .dot.connecting { background: var(--amber); }
     .dot.error { background: var(--accent); }
-    .util .label { flex: 1; min-width: 0; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .util .tools { display: flex; gap: 2px; }
+    .head.src { font-weight: 500; gap: 7px; }
 
+    /* Error / needs-setup prompt: only rendered when there is something to act on */
     .alert {
       flex-shrink: 0;
-      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 34px;
+      padding: 3px 8px 3px 14px;
       border-bottom: 1px solid var(--line);
       color: var(--accent-text);
       font-size: 11.5px;
+      min-width: 0;
+    }
+    .alert.warn { color: var(--amber); }
+    .alert .msg {
+      flex: 1;
+      min-width: 0;
+      margin-right: 4px;
       overflow-wrap: anywhere;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .alert.warn { color: var(--amber); }
+    .alert button.ghost { height: 24px; font-size: 11.5px; }
 
     .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; }
     .grid { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -256,23 +257,22 @@
 </head>
 <body>
   <div id="app">
-    <header class="util">
-      <i class="dot" id="dot"></i>
-      <span class="label" id="utilLabel" role="status" aria-live="polite"></span>
-      <span class="tools">
-        <button type="button" class="icon-btn" id="refreshBtn" title="Refresh" aria-label="Refresh"></button>
-        <button type="button" class="icon-btn" id="setupBtn" title="Setup" aria-label="Setup"></button>
-      </span>
-    </header>
-    <div class="alert" id="alert" hidden></div>
+    <div class="alert" id="alert" role="alert" hidden>
+      <span class="msg" id="alertMsg"></span>
+      <button type="button" class="ghost" id="retryBtn" title="Poll the source again now">Retry</button>
+      <button type="button" class="ghost" id="setupBtn">Setup</button>
+    </div>
 
     <div class="scroll">
       <div class="boot" id="boot"></div>
       <div class="grid" id="grid" hidden>
         <section aria-label="Now playing">
+          <div class="head src">
+            <i class="dot" id="dot"></i>
+            <span class="t" id="srcLabel" role="status" aria-live="polite"></span>
+          </div>
           <div class="idle" id="idle">
             <span class="line">Nothing playing</span>
-            <button type="button" class="ghost" id="setupIdleBtn" hidden>Setup</button>
             <button type="button" id="demoBtn">Demo track</button>
           </div>
           <div id="npWrap" hidden>
@@ -346,8 +346,6 @@
 
       // Static, trusted icon markup only.
       var ICONS = {
-        refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
-        sliders: '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
         note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
         image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
         copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
@@ -367,6 +365,10 @@
       function clearKids(el) { while (el.firstChild) el.removeChild(el.firstChild) }
       function setIcon(el, name) { clearKids(el); el.appendChild(icon(name)) }
       function errMsg(e) { return e && e.message ? e.message : String(e || 'Something went wrong') }
+
+      // Stagehand's pane header owns Reload and Settings; Setup is only offered
+      // contextually from the error / needs-setup prompt.
+      var canSetup = Boolean(api && typeof api.openSetup === 'function')
 
       var PROVIDERS = { manual: 'Manual', lastfm: 'Last.fm', spotify: 'Spotify' }
       var DIMS = { card: '460 × 120', compact: '420 × 64', minimal: '420 × 80' }
@@ -453,14 +455,14 @@
         $('boot').hidden = true
         $('grid').hidden = false
         $('obsRow').hidden = false
-        renderUtil()
+        renderStatus()
         renderTrack()
         renderManual()
         renderObs()
         renderControls()
       }
 
-      function renderUtil() {
+      function renderStatus() {
         var cfg = state.config
         var src = PROVIDERS[cfg.provider] || PROVIDERS.manual
         var tr = state.track
@@ -474,17 +476,20 @@
         var text = src + ' · ' + label
         if (cfg.provider !== 'manual' && state.status === 'connected') text += ' · every ' + cfg.pollIntervalSec + 's'
         $('dot').className = 'dot' + (cls ? ' ' + cls : '')
-        $('utilLabel').textContent = text
-        $('utilLabel').title = text
+        $('srcLabel').textContent = text
+        $('srcLabel').title = text
 
         var alert = $('alert')
-        var showErr = (state.status === 'error' || state.status === 'needs_setup') && state.lastError
-        alert.hidden = !showErr
-        if (showErr) {
-          alert.textContent = state.lastError
-          alert.title = state.lastError
-          alert.className = 'alert' + (state.status === 'needs_setup' ? ' warn' : '')
-        }
+        var isErr = state.status === 'error'
+        var needsSetup = state.status === 'needs_setup'
+        alert.hidden = !(isErr || needsSetup)
+        if (alert.hidden) return
+        var msg = state.lastError || (needsSetup ? 'Finish setup to connect ' + src : 'Could not reach ' + src)
+        $('alertMsg').textContent = msg
+        $('alertMsg').title = msg
+        alert.className = 'alert' + (needsSetup ? ' warn' : '')
+        $('retryBtn').hidden = !isErr || cfg.provider === 'manual'
+        $('setupBtn').hidden = !canSetup
       }
 
       function renderArt(container, url, fallbackIcon) {
@@ -513,7 +518,6 @@
         var tr = state.track
         $('idle').hidden = Boolean(tr)
         $('npWrap').hidden = !tr
-        $('setupIdleBtn').hidden = !(state.config.provider !== 'manual' && (state.status === 'needs_setup' || state.status === 'error'))
         if (!tr) return
         // CSP-safe: only local Stagehand media URLs (artPanelUrl) reach <img>.
         renderArt($('art'), tr.artPanelUrl || '', 'note')
@@ -598,7 +602,7 @@
 
       // ---------- Actions ----------
       function openSetup() {
-        if (!api || typeof api.openSetup !== 'function') return
+        if (!canSetup) return
         Promise.resolve(api.openSetup()).then(function (res) {
           if (res && res.ok === false) note(res.error || 'Could not open Setup', true)
         }).catch(function (e) { note(errMsg(e), true) })
@@ -640,24 +644,17 @@
       }
 
       function bind() {
-        setIcon($('refreshBtn'), 'refresh')
-        setIcon($('setupBtn'), 'sliders')
         setIcon($('copyBtn'), 'copy')
         setIcon($('clearArtBtn'), 'x')
-        if (!api || typeof api.openSetup !== 'function') {
-          $('setupBtn').hidden = true
-          $('setupIdleBtn').remove()
-        }
 
-        $('refreshBtn').addEventListener('click', function () {
-          withBusy($('refreshBtn'), function () {
+        $('retryBtn').addEventListener('click', function () {
+          withBusy($('retryBtn'), function () {
             return rpc('pollNow').then(function (st) {
               if (st && st.lastError && st.status !== 'connected') note(st.lastError, true)
             })
           })
         })
         $('setupBtn').addEventListener('click', openSetup)
-        if ($('setupIdleBtn')) $('setupIdleBtn').addEventListener('click', openSetup)
 
         $('demoBtn').addEventListener('click', function () {
           withBusy($('demoBtn'), function () { return rpc('loadDemoTrack') })
@@ -745,7 +742,6 @@
 
       if (!api || !api.ipc) {
         $('boot').textContent = 'Plugin bridge unavailable'
-        $('utilLabel').textContent = 'Offline'
         return
       }
       if (typeof api.ipc.on === 'function') {

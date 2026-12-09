@@ -66,11 +66,6 @@
     .icon-btn:hover:not(:disabled) { color: var(--fg); }
     .icon-btn.on { color: #f0a3a3; background: var(--accent-tint); border-color: #3a2020; }
     .icon-btn.on:hover:not(:disabled) { background: #261818; color: #f5b8b8; }
-    .ghost-btn {
-      height: 28px; padding: 0 10px;
-      background: transparent; border-color: var(--border); color: var(--muted); font-weight: 500;
-    }
-    .ghost-btn:hover:not(:disabled) { color: var(--fg); }
     .small-btn { height: 24px; padding: 0 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); background: transparent; }
     .small-btn:hover:not(:disabled) { color: var(--fg); }
 
@@ -81,8 +76,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      height: 40px;
-      padding: 0 8px 0 14px;
+      height: 36px;
+      padding: 0 6px 0 14px;
       border-bottom: 1px solid var(--hairline);
       flex-shrink: 0;
       min-width: 0;
@@ -95,7 +90,6 @@
     .status .state { font-weight: 600; white-space: nowrap; }
     .status .extra { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-    .tools .sep { width: 1px; height: 18px; background: var(--hairline); margin: 0 4px; }
 
     .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; }
     .cols { display: block; }
@@ -116,16 +110,9 @@
     .none { color: var(--faint); font-size: 11.5px; padding: 2px 0; }
 
     /* Now playing */
-    .now {
-      position: relative;
-      display: flex;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--surface);
-      overflow: hidden;
-    }
-    .now .bar { width: 3px; flex-shrink: 0; background: var(--a, var(--accent)); }
-    .now .body { flex: 1; min-width: 0; padding: 10px 12px 11px; }
+    .now { display: flex; gap: 10px; min-width: 0; }
+    .now .bar { width: 2px; flex-shrink: 0; border-radius: 1px; background: var(--a, var(--accent)); }
+    .now .body { flex: 1; min-width: 0; padding: 1px 0 2px; }
     .now .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
     .tag {
       font-family: var(--mono);
@@ -143,12 +130,12 @@
     .prog { height: 3px; margin-top: 10px; background: var(--hairline); border-radius: 2px; overflow: hidden; }
     .prog i { display: block; height: 100%; width: 0; background: var(--a, var(--accent)); }
     .empty-now {
-      display: flex; align-items: center; gap: 10px;
-      height: 54px; padding: 0 12px;
-      border: 1px dashed var(--border); border-radius: 6px;
+      display: flex; align-items: center; gap: 8px;
+      min-height: 28px;
       color: var(--faint); font-size: 12px;
     }
-    .empty-now.paused { border-style: solid; border-color: #3a3220; background: #17150f; color: #cdb27a; }
+    .empty-now span { min-width: 0; }
+    .empty-now.paused { color: var(--amber); }
     .queue-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 11.5px; }
     .queue-line .q { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -172,7 +159,7 @@
     .test.off .sw { opacity: 0.35; }
 
     /* Goal */
-    .goal { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); padding: 10px 12px 10px; }
+    .goal { min-width: 0; }
     .goal-top { display: flex; align-items: baseline; gap: 8px; }
     .goal-title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .goal-num { white-space: nowrap; color: var(--muted); }
@@ -184,7 +171,7 @@
     .steps { display: flex; gap: 4px; flex-shrink: 0; }
     .steps button { height: 26px; min-width: 34px; padding: 0 8px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
     .goal.hidden-goal { opacity: 0.6; }
-    .flag { font-size: 10.5px; font-weight: 600; color: var(--faint); border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; }
+    .flag { font-weight: 500; color: var(--faint); white-space: nowrap; }
 
     /* History */
     .hist { margin: 0 -14px; }
@@ -251,7 +238,6 @@
         skip: '<path d="M5 5v14l9-7z"/><path d="M18 5v14"/>',
         speaker: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
         speakerOff: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/>',
-        sliders: '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
         replay: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
         x: '<path d="M18 6 6 18"/><path d="M6 6l12 12"/>',
         bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'
@@ -367,9 +353,7 @@
             h('span', { class: 'tools' }, [
               h('button', { class: 'icon-btn', id: 'bPause', data: { act: 'pause' } }),
               h('button', { class: 'icon-btn', id: 'bSkip', data: { act: 'skip' }, title: 'Skip current alert', 'aria-label': 'Skip current alert' }, [icon('skip')]),
-              h('button', { class: 'icon-btn', id: 'bMute', data: { act: 'mute' } }),
-              h('span', { class: 'sep' }),
-              h('button', { class: 'ghost-btn', data: { act: 'setup' }, title: 'Open Setup window' }, [icon('sliders'), h('span', { text: 'Setup…' })])
+              h('button', { class: 'icon-btn', id: 'bMute', data: { act: 'mute' } })
             ])
           ]),
           h('div', { class: 'scroll' }, [
@@ -600,12 +584,6 @@
         if (d.act === 'mute') return run('mute', () => call('queueAction', { action: 'toggleMute' }))
         if (d.act === 'skip') return run('skip', () => call('queueAction', { action: 'skip' }))
         if (d.act === 'clearQueue') return run('clear', () => call('queueAction', { action: 'clearQueue' }), 'Queue cleared')
-        if (d.act === 'setup') {
-          return run('setup', async () => {
-            const res = await api.openSetup()
-            if (res && res.ok === false) throw new Error(res.error || 'Could not open Setup')
-          })
-        }
         if (d.test) return run('test:' + d.test, () => call('testAlert', { type: d.test }))
         if (d.delta) return run('goal:' + d.delta, () => call('adjustGoal', { delta: Number(d.delta) }))
         if (d.replay) return run('replay:' + d.replay, () => call('queueAction', { action: 'replay', alertId: d.replay }), 'Replay queued')
