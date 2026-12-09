@@ -1,0 +1,39 @@
+{
+  "id": "chat-commands",
+  "name": "Chat Commands",
+  "version": "1.0.0",
+  "description": "Manage custom !commands and inspect every chat command registered across Stagehand plugins in one searchable table.",
+  "author": "TheJoshJ",
+  "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-commands",
+  "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/chat-commands/banner.png",
+  "tags": ["Chat", "Commands", "Moderation"],
+  "changelog": "v1.0.0\n- Searchable table of all custom and plugin-registered chat commands\n- Quick-add bar for instant !commands with role gating, aliases, cooldowns, and template variables\n- Built on Stagehand's Managed Chat Commands, Command Palette, and Cross-Plugin Bus APIs",
+  "icon": {
+    "type": "heroicon",
+    "name": "CommandLineIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "permissions": [
+    "twitch:chat:read",
+    "twitch:chat:send",
+    "twitch:stream:read",
+    "plugins:bus"
+  ],
+  "settings": [
+    {
+      "key": "defaultCooldown",
+      "label": "Default global cooldown (seconds)",
+      "type": "number",
+      "default": 5,
+      "description": "Applied to newly created custom commands."
+    },
+    {
+      "key": "replyToMessage",
+      "label": "Reply to command message",
+      "type": "boolean",
+      "default": false,
+      "description": "Thread command responses as Twitch chat replies to the triggering message."
+    }
+  ]
+}

@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chat Commands</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #0b0b0b;
+      --bar: #131312;
+      --input: #0a0a0a;
+      --hover: #1a1a19;
+      --hairline: #1e1e1d;
+      --border: #262624;
+      --border-hi: #3a3a37;
+      --fg: #faf9f5;
+      --muted: #9c9a90;
+      --faint: #5f5e58;
+      --accent: #c83232;
+      --accent-hi: #dc3b3b;
+      --accent-tint: #1d1313;
+      --var: #ff9a91;
+      --err-fg: #f0a3a3;
+      --font: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
+      --pad: 14px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    body { user-select: none; }
+    button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    svg.i {
+      width: 14px; height: 14px; flex-shrink: 0;
+      fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    /* ---------- Controls ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 28px; padding: 0 12px;
+      border-radius: 5px; border: 1px solid var(--border);
+      background: var(--bar); color: var(--fg);
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+      transition: background 90ms, border-color 90ms, color 90ms;
+    }
+    .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--border-hi); }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
+    .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn.ghost:hover:not(:disabled) { background: var(--hover); border-color: transparent; color: var(--fg); }
+    .btn.sm { height: 24px; padding: 0 8px; font-size: 11.5px; border-radius: 4px; }
+    .btn.danger { color: var(--err-fg); }
+    .btn.armed { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.armed:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
+
+    .field {
+      height: 28px; min-width: 0; width: 100%;
+      padding: 0 8px;
+      border-radius: 5px; border: 1px solid var(--border);
+      background: var(--input); color: var(--fg);
+      font-size: 12.5px;
+      user-select: text;
+      transition: border-color 90ms;
+    }
+    .field::placeholder { color: var(--faint); }
+    .field:hover { border-color: var(--border-hi); }
+    .field:focus { outline: none; border-color: #4a4a46; }
+    .field.mono { font-family: var(--mono); font-size: 12px; letter-spacing: -0.01em; }
+    .field.bad { border-color: var(--accent); }
+    textarea.field { height: auto; min-height: 52px; padding: 6px 8px; line-height: 1.45; resize: vertical; display: block; }
+    select.field {
+      appearance: none; -webkit-appearance: none; cursor: pointer;
+      padding-right: 22px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 11px) 12px, calc(100% - 7px) 12px;
+      background-size: 4px 4px, 4px 4px;
+      background-repeat: no-repeat;
+    }
+    select.field option { background: var(--bar); color: var(--fg); }
+    .secs { position: relative; min-width: 0; }
+    .secs .field { padding-right: 18px; text-align: right; }
+    .secs::after { content: 's'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 11.5px; pointer-events: none; }
+    input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* ---------- App frame ---------- */
+    #app { height: 100%; display: flex; flex-direction: column; }
+
+    /* Quick-add */
+    .qa { flex-shrink: 0; background: var(--bar); border-bottom: 1px solid var(--hairline); }
+    .qa-row {
+      display: grid;
+      grid-template-columns: 116px minmax(0, 1fr) 104px 58px auto auto;
+      grid-template-areas: 'trig resp role cd opt add';
+      gap: 6px;
+      align-items: center;
+      padding: 8px 8px 8px var(--pad);
+    }
+    .qa-trig { grid-area: trig; }
+    .qa-resp { grid-area: resp; }
+    .qa-role { grid-area: role; }
+    .qa-cd { grid-area: cd; }
+    .qa-opt { grid-area: opt; }
+    .qa-add { grid-area: add; }
+    .qa-opt .chev { width: 12px; height: 12px; transition: transform 120ms; }
+    .qa-opt[aria-expanded='true'] { color: var(--fg); }
+    .qa-opt[aria-expanded='true'] .chev { transform: rotate(45deg); }
+    .qa-more {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 8px 8px var(--pad);
+    }
+    .qa-more .alias-wrap { width: 236px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+    .lbl { color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; align-items: center; }
+    .chip {
+      height: 22px; padding: 0 6px;
+      border-radius: 4px; border: 1px solid var(--border);
+      background: var(--input); color: var(--var);
+      font-family: var(--mono); font-size: 11px;
+      transition: border-color 90ms, background 90ms;
+    }
+    .chip:hover { border-color: #4a2a28; background: var(--accent-tint); }
+
+    .errbar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px 6px var(--pad);
+      border-top: 1px solid #3a2020;
+      background: var(--accent-tint);
+      color: var(--err-fg); font-size: 12px;
+    }
+    .errbar .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+    .x-btn {
+      width: 22px; height: 22px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 0; border-radius: 4px; background: transparent; color: inherit; opacity: 0.8;
+    }
+    .x-btn:hover { opacity: 1; background: rgba(255, 255, 255, 0.05); }
+    .x-btn svg.i { width: 12px; height: 12px; }
+
+    /* Filter strip */
+    .strip {
+      flex-shrink: 0;
+      display: flex; align-items: stretch; gap: 12px;
+      height: 36px;
+      padding: 0 var(--pad);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .search { position: relative; flex: 1 1 220px; min-width: 0; max-width: 340px; display: flex; align-items: center; }
+    .search svg.i { position: absolute; left: 0; width: 13px; height: 13px; color: var(--faint); pointer-events: none; }
+    .search input {
+      width: 100%; height: 100%; min-width: 0;
+      padding: 0 22px 0 20px;
+      border: 0; background: transparent; color: var(--fg);
+      font-size: 12.5px; user-select: text;
+    }
+    .search input::placeholder { color: var(--faint); }
+    .search input:focus { outline: none; }
+    .search input::-webkit-search-cancel-button { display: none; }
+    .search .kbd {
+      position: absolute; right: 0;
+      min-width: 16px; height: 16px; padding: 0 4px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); border-radius: 3px;
+      color: var(--faint); font-family: var(--mono); font-size: 10px; pointer-events: none;
+    }
+    .search .clear { position: absolute; right: -4px; }
+    .tabs { display: flex; align-items: stretch; flex-shrink: 0; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 0 8px;
+      border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+      background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+      margin-bottom: -1px;
+    }
+    .tab:hover { color: var(--fg); }
+    .tab .n { color: var(--faint); font-size: 11px; }
+    .tab[aria-selected='true'] { color: var(--fg); border-bottom-color: var(--accent); }
+    .tab[aria-selected='true'] .n { color: var(--muted); }
+    .summary { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--faint); font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
+    .summary .dot { width: 6px; height: 6px; border-radius: 1px; background: #34d399; }
+
+    /* Table */
+    .list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(124px, 1fr) minmax(0, 2fr) 84px 48px 48px 176px;
+      grid-template-areas: 'cmd resp role cd uses act';
+      column-gap: 12px;
+      align-items: center;
+      padding: 0 8px 0 var(--pad);
+    }
+    .thead {
+      position: sticky; top: 0; z-index: 2;
+      height: 28px;
+      background: var(--bar);
+      border-bottom: 1px solid var(--hairline);
+      color: var(--faint);
+      font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .thead > div { white-space: nowrap; overflow: hidden; }
+    .c-cmd { grid-area: cmd; min-width: 0; }
+    .c-resp { grid-area: resp; min-width: 0; }
+    .c-role { grid-area: role; min-width: 0; }
+    .c-cd { grid-area: cd; text-align: right; color: var(--muted); }
+    .c-uses { grid-area: uses; text-align: right; color: var(--muted); }
+    .c-act { grid-area: act; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+
+    .row {
+      min-height: 46px;
+      padding-top: 7px; padding-bottom: 7px;
+      border-bottom: 1px solid var(--hairline);
+      transition: background 90ms;
+    }
+    .row:hover { background: #0f0f0e; }
+    .row.editing { background: #0f0f0e; }
+    .row.flash { animation: flash 1.6s ease-out; }
+    @keyframes flash { 0%, 30% { background: var(--accent-tint); } 100% { background: transparent; } }
+
+    .trig {
+      font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--fg);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      user-select: text;
+    }
+    .sub { display: flex; align-items: center; gap: 6px; margin-top: 2px; min-width: 0; color: var(--faint); font-size: 11px; }
+    .sub > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .aliases { font-family: var(--mono); font-size: 10.5px; }
+    .src { color: var(--muted); flex-shrink: 0; }
+    .src.own { color: var(--faint); }
+    .meta { display: none; }
+    .off .trig, .off .c-resp, .off .c-role, .off .c-cd, .off .c-uses { opacity: 0.45; }
+
+    .resp {
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; overflow-wrap: anywhere;
+      color: #d9d7cf; font-size: 12px; line-height: 1.45;
+      user-select: text;
+    }
+    .resp .v { color: var(--var); font-family: var(--mono); font-size: 11.5px; }
+    .resp.desc { color: var(--muted); }
+    .resp .usage { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-right: 6px; }
+
+    .role {
+      display: inline-flex; align-items: center;
+      height: 18px; padding: 0 6px; max-width: 100%;
+      border-radius: 3px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03); color: var(--muted);
+      font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden;
+    }
+    .role.subscriber { color: #c4b2f5; background: rgba(150, 110, 240, 0.1); border-color: rgba(150, 110, 240, 0.24); }
+    .role.vip { color: #f3abcf; background: rgba(236, 100, 170, 0.1); border-color: rgba(236, 100, 170, 0.24); }
+    .role.moderator { color: #7fdcae; background: rgba(52, 211, 153, 0.09); border-color: rgba(52, 211, 153, 0.22); }
+    .role.broadcaster { color: var(--var); background: rgba(200, 50, 50, 0.12); border-color: rgba(200, 50, 50, 0.3); }
+
+    .sw {
+      position: relative; width: 26px; height: 14px; padding: 0; flex-shrink: 0;
+      border: 1px solid var(--border-hi); border-radius: 3px; background: var(--input);
+      margin-right: 4px;
+      transition: background 120ms, border-color 120ms;
+    }
+    .sw::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 8px; height: 8px; border-radius: 2px; background: var(--faint);
+      transition: transform 120ms, background 120ms;
+    }
+    .sw[aria-checked='true'] { background: var(--accent); border-color: var(--accent); }
+    .sw[aria-checked='true']::after { transform: translateX(12px); background: #fff; }
+    .sw:disabled { opacity: 0.5; cursor: default; }
+    .act-btn { min-width: 0; }
+    .act-btn svg.i { width: 13px; height: 13px; display: none; }
+    .act-btn.on { color: var(--fg); border-color: var(--border-hi); background: var(--hover); }
+    .managed {
+      display: inline-flex; align-items: center; gap: 5px; min-width: 0;
+      color: var(--faint); font-size: 11.5px;
+    }
+    .managed svg.i { width: 12px; height: 12px; }
+    .managed span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Inline edit drawer */
+    .drawer {
+      padding: 10px 8px 10px var(--pad);
+      border-bottom: 1px solid var(--hairline);
+      background: #0f0f0e;
+      box-shadow: inset 2px 0 0 var(--accent);
+    }
+    .d-grid {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr) 120px 72px 72px;
+      gap: 8px;
+    }
+    .d-grid label, .d-resp label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .d-resp { margin-top: 8px; }
+    .d-resp .chips { margin-top: 6px; }
+    .d-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .d-foot .stat { color: var(--faint); font-size: 11.5px; margin-right: 2px; }
+    .d-foot .grow { flex: 1; }
+    .d-foot .derr { color: var(--err-fg); font-size: 11.5px; flex-basis: 100%; order: 10; overflow-wrap: anywhere; }
+
+    .empty {
+      padding: 36px 16px;
+      text-align: center; color: var(--muted); font-size: 12.5px;
+      overflow-wrap: anywhere;
+    }
+    .empty .tk { font-family: var(--mono); color: var(--fg); }
+
+    /* Feedback line */
+    .note {
+      flex-shrink: 0;
+      display: flex; align-items: center; gap: 8px;
+      min-height: 32px; padding: 4px 8px 4px var(--pad);
+      border-top: 1px solid var(--hairline);
+      background: var(--bar);
+      font-size: 12px; color: var(--muted);
+    }
+    .note .tag { color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; flex-shrink: 0; }
+    .note .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg); user-select: text; }
+    .note.err .txt { color: var(--err-fg); }
+    .note.ok .txt { color: var(--muted); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 799px) {
+      .grid { grid-template-columns: minmax(110px, 1fr) minmax(0, 1.8fr) 84px 44px 44px 120px; }
+      .act-btn { width: 26px; height: 24px; padding: 0; }
+      .act-btn svg.i { display: block; }
+      .act-btn .t { display: none; }
+      .act-btn.armed { width: auto; padding: 0 7px; }
+      .act-btn.armed svg.i { display: none; }
+      .act-btn.armed .t { display: inline; }
+    }
+    @media (max-width: 639px) {
+      .grid { grid-template-columns: minmax(104px, 1fr) minmax(0, 1.6fr) 84px 120px; grid-template-areas: 'cmd resp role act'; }
+      .c-cd, .c-uses { display: none; }
+      .meta { display: block; }
+      .d-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+      .d-grid .w2 { grid-column: span 2; }
+      .d-grid .w3 { grid-column: 1 / -1; }
+      .summary { display: none; }
+      .qa-more { flex-direction: column; align-items: stretch; gap: 6px; }
+      .qa-more .alias-wrap { width: auto; }
+    }
+    @media (max-width: 519px) {
+      :root { --pad: 12px; }
+      .qa-row {
+        grid-template-columns: 104px 58px minmax(0, 1fr) auto auto;
+        grid-template-areas: 'trig resp resp resp resp' 'role cd . opt add';
+      }
+      .grid { grid-template-columns: minmax(0, 1fr) auto 120px; grid-template-areas: 'cmd role act'; row-gap: 4px; column-gap: 8px; }
+      .src.ext { display: none; }
+      .thead .c-resp { display: none; }
+      .row .c-resp { grid-area: auto; grid-column: 1 / -1; }
+      .resp { -webkit-line-clamp: 2; }
+      .tab { padding: 0 6px; }
+      .search { flex-basis: 120px; }
+      .search .kbd { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <form class="qa" id="qa" autocomplete="off" novalidate>
+      <div class="qa-row">
+        <input class="field mono qa-trig" id="qaTrig" type="text" placeholder="!command" maxlength="33" spellcheck="false" aria-label="Command trigger" />
+        <input class="field qa-resp" id="qaResp" type="text" placeholder="Response text… supports {user}, {target}, {count}" maxlength="500" aria-label="Response" />
+        <select class="field qa-role" id="qaRole" aria-label="Minimum role"></select>
+        <span class="secs qa-cd" title="Global cooldown (seconds)"><input class="field" id="qaCd" type="number" min="0" max="86400" step="1" value="5" aria-label="Cooldown in seconds" /></span>
+        <button class="btn ghost qa-opt" id="qaOpt" type="button" aria-expanded="false" aria-controls="qaMore" title="Aliases and variables"></button>
+        <button class="btn primary qa-add" id="qaAdd" type="submit">Add</button>
+      </div>
+      <div class="qa-more" id="qaMore" hidden>
+        <div class="alias-wrap">
+          <span class="lbl">Aliases</span>
+          <input class="field mono" id="qaAliases" type="text" placeholder="!dc, !server" spellcheck="false" aria-label="Aliases" />
+        </div>
+        <div class="chips" id="qaChips" aria-label="Insert variable"></div>
+      </div>
+      <div class="errbar" id="qaErr" role="alert" hidden>
+        <span class="txt" id="qaErrTxt"></span>
+        <button class="x-btn" id="qaErrX" type="button" aria-label="Dismiss"></button>
+      </div>
+    </form>
+
+    <div class="strip">
+      <label class="search">
+        <span id="searchIco"></span>
+        <input id="search" type="search" placeholder="Search commands, responses, or plugins…" spellcheck="false" aria-label="Search commands" />
+        <span class="kbd" id="searchKbd">/</span>
+      </label>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="summary" id="summary"></div>
+    </div>
+
+    <div class="list" id="list">
+      <div class="grid thead" role="row" id="thead">
+        <div class="c-cmd">Command</div>
+        <div class="c-resp">Response / Description</div>
+        <div class="c-role">Role</div>
+        <div class="c-cd">CD</div>
+        <div class="c-uses">Uses</div>
+        <div class="c-act"></div>
+      </div>
+      <div id="rows" role="rowgroup"></div>
+    </div>
+
+    <div class="note" id="note" role="status" hidden></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict'
+
+      const api = window.stagehandPlugin
+      const OWN_ID = 'chat-commands'
+      const TRIGGER_RE = /^![A-Za-z0-9_-]{1,32}$/
+      const MAX_ALIASES = 8
+
+      const ROLES = [
+        { value: 'everyone', label: 'Everyone' },
+        { value: 'subscriber', label: 'Sub' },
+        { value: 'vip', label: 'VIP' },
+        { value: 'moderator', label: 'Mod' },
+        { value: 'broadcaster', label: 'Broadcaster' }
+      ]
+      const ROLE_LABEL = Object.fromEntries(ROLES.map((r) => [r.value, r.label]))
+      const DEFAULT_VARS = [
+        { token: '{user}', label: 'Chatter name', example: 'TheJoshJ' },
+        { token: '{target}', label: 'First argument or chatter', example: 'NightBot' },
+        { token: '{args}', label: 'Everything after the command', example: 'hello there' },
+        { token: '{count}', label: 'Times this command has run', example: '42' },
+        { token: '{game}', label: 'Current category', example: 'RuneScape' },
+        { token: '{title}', label: 'Stream title', example: 'Grinding bosses' },
+        { token: '{viewers}', label: 'Live viewer count', example: '128' },
+        { token: '{uptime}', label: 'Stream uptime', example: '2h 14m' }
+      ]
+
+      // Static icon markup only (never user data).
+      const ICONS = {
+        plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+        x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+        search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+        play: '<path d="M7 5v14l11-7z"/>',
+        pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
+        lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+        send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/>'
+      }
+      const iconTpl = document.createElement('template')
+      function icon(name, cls) {
+        iconTpl.innerHTML = '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'
+        return iconTpl.content.firstChild
+      }
+
+      function h(tag, props, ...kids) {
+        const el = document.createElement(tag)
+        if (props) {
+          for (const k in props) {
+            const v = props[k]
+            if (v == null || v === false) continue
+            if (k === 'class') el.className = v
+            else if (k === 'text') el.textContent = v
+            else if (k === 'dataset') Object.assign(el.dataset, v)
+            else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+            else if (k in el && typeof v !== 'string') el[k] = v
+            else el.setAttribute(k, v === true ? '' : v)
+          }
+        }
+        for (const kid of kids.flat()) {
+          if (kid == null || kid === false) continue
+          el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)))
+        }
+        return el
+      }
+
+      function unwrap(res) {
+        if (res && typeof res === 'object' && 'ok' in res) {
+          if (res.ok) return res.data
+          throw new Error(res.error || 'Request failed')
+        }
+        return res
+      }
+      async function call(channel, payload) {
+        if (!api || !api.ipc) throw new Error('Plugin bridge unavailable')
+        return unwrap(await api.ipc.invoke(channel, payload))
+      }
+      function errMsg(e) { return e && e.message ? e.message : String(e) }
+
+      const store = {
+        get(k) { try { return localStorage.getItem(k) } catch { return null } },
+        set(k, v) { try { localStorage.setItem(k, v) } catch { /* ignore */ } }
+      }
+
+      // ---------- State ----------
+      let S = null
+      let tab = ['all', 'custom', 'plugins'].includes(store.get('cc.tab')) ? store.get('cc.tab') : 'all'
+      let query = ''
+      let editing = null // { id, el, refs }
+      let armed = null // key of a two-click action awaiting confirmation
+      let armTimer = null
+      let flashKey = null
+      let addBusy = false
+      const busy = new Set()
+      const optimistic = new Map() // customId -> enabled
+
+      const $ = (id) => document.getElementById(id)
+      const rowsEl = $('rows')
+      const listEl = $('list')
+
+      // ---------- Helpers ----------
+      function normTrigger(raw) {
+        const t = String(raw || '').trim()
+        if (!t) return ''
+        return t.startsWith('!') ? t : '!' + t
+      }
+      function parseAliases(raw) {
+        return String(raw || '').split(/[\s,]+/).map(normTrigger).filter(Boolean)
+      }
+      function parseSecs(raw) {
+        const n = Math.floor(Number(String(raw).trim() || 0))
+        if (!Number.isFinite(n) || n < 0) return 0
+        return Math.min(n, 86400)
+      }
+      function fmtSecs(s) {
+        s = Number(s) || 0
+        if (s <= 0) return ''
+        if (s < 60) return s + 's'
+        if (s < 3600) return (s % 60 ? Math.floor(s / 60) + 'm' + (s % 60) + 's' : s / 60 + 'm')
+        return (s % 3600 ? Math.floor(s / 3600) + 'h' + Math.round((s % 3600) / 60) + 'm' : s / 3600 + 'h')
+      }
+      function fmtAgo(ts) {
+        if (!ts) return 'never'
+        const d = Math.max(0, Date.now() - ts) / 1000
+        if (d < 45) return 'just now'
+        if (d < 3600) return Math.round(d / 60) + 'm ago'
+        if (d < 86400) return Math.round(d / 3600) + 'h ago'
+        return Math.round(d / 86400) + 'd ago'
+      }
+      function fmtCount(n) {
+        n = Number(n) || 0
+        return n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : n.toLocaleString()
+      }
+      function variables() {
+        const v = S && Array.isArray(S.variables) && S.variables.length ? S.variables : DEFAULT_VARS
+        return v.filter((x) => x && typeof x.token === 'string')
+      }
+
+      function buildRows() {
+        if (!S) return []
+        const custom = Array.isArray(S.custom) ? S.custom : []
+        const all = Array.isArray(S.all) ? S.all : []
+        const byId = new Map(custom.map((c) => [c.id, c]))
+        const seen = new Set()
+        const rows = []
+        const fromCustom = (c, a) => ({
+          key: 'c:' + c.id,
+          isCustom: true,
+          id: c.id,
+          cmd: c,
+          trigger: c.trigger,
+          aliases: c.aliases || [],
+          text: c.response || '',
+          usage: '',
+          minRole: c.minRole || 'everyone',
+          cooldownSec: c.cooldownSec || 0,
+          userCooldownSec: c.userCooldownSec || 0,
+          enabled: optimistic.has(c.id) ? optimistic.get(c.id) : c.enabled !== false,
+          usageCount: Math.max(Number(c.usageCount) || 0, a ? Number(a.usageCount) || 0 : 0),
+          lastUsedAt: Math.max(c.lastUsedAt || 0, (a && a.lastUsedAt) || 0) || null,
+          pluginName: 'Custom'
+        })
+        for (const a of all) {
+          if (!a || typeof a.trigger !== 'string') continue
+          if (a.pluginId === OWN_ID) {
+            const c = (a.customId && byId.get(a.customId)) || custom.find((x) => x.trigger === a.trigger)
+            if (c) {
+              if (seen.has(c.id)) continue
+              seen.add(c.id)
+              rows.push(fromCustom(c, a))
+              continue
+            }
+          }
+          rows.push({
+            key: 'p:' + a.pluginId + ':' + a.trigger,
+            isCustom: false,
+            id: null,
+            trigger: a.trigger,
+            aliases: a.aliases || [],
+            text: a.pluginId === OWN_ID ? a.response || a.description || '' : a.description || '',
+            usage: a.usage || '',
+            minRole: a.minRole || 'everyone',
+            cooldownSec: a.cooldownSec || 0,
+            userCooldownSec: a.userCooldownSec || 0,
+            enabled: a.enabled !== false,
+            usageCount: Number(a.usageCount) || 0,
+            lastUsedAt: a.lastUsedAt || null,
+            pluginName: a.pluginName || a.pluginId || 'Plugin'
+          })
+        }
+        for (const c of custom) if (c && !seen.has(c.id)) rows.push(fromCustom(c, null))
+        rows.sort((x, y) => x.trigger.localeCompare(y.trigger, undefined, { sensitivity: 'base' }))
+        return rows
+      }
+
+      function matches(r, q) {
+        if (!q) return true
+        const hay = [r.trigger, r.aliases.join(' '), r.text, r.usage, r.pluginName].join('\n').toLowerCase()
+        return q.split(/\s+/).every((part) => hay.includes(part))
+      }
+
+      function findOwner(trigger, exceptId) {
+        const t = trigger.toLowerCase()
+        for (const r of buildRows()) {
+          if (r.isCustom && r.id === exceptId) continue
+          if (r.trigger.toLowerCase() === t || r.aliases.some((a) => a.toLowerCase() === t)) return r
+        }
+        return null
+      }
+
+      function validate(trigger, aliases, response, exceptId) {
+        if (!trigger) return { msg: 'Enter a trigger like !discord.', field: 'trig' }
+        if (!TRIGGER_RE.test(trigger)) return { msg: trigger + ' is not a valid trigger. Use letters, numbers, - or _ (max 32).', field: 'trig' }
+        for (const a of aliases) {
+          if (!TRIGGER_RE.test(a)) return { msg: 'Alias ' + a + ' is not valid. Use letters, numbers, - or _ (max 32).', field: 'alias' }
+          if (a.toLowerCase() === trigger.toLowerCase()) return { msg: 'Alias ' + a + ' repeats the trigger.', field: 'alias' }
+        }
+        if (aliases.length > MAX_ALIASES) return { msg: 'Up to ' + MAX_ALIASES + ' aliases per command.', field: 'alias' }
+        for (const t of [trigger].concat(aliases)) {
+          const owner = findOwner(t, exceptId)
+          if (owner) {
+            const who = owner.isCustom ? 'another custom command' : owner.pluginName
+            const as = owner.trigger.toLowerCase() === t.toLowerCase() ? '' : ' (alias of ' + owner.trigger + ')'
+            return { msg: t + ' is already used by ' + who + as + '.', field: t === trigger ? 'trig' : 'alias' }
+          }
+        }
+        if (!response.trim()) return { msg: 'Add a response for ' + trigger + '.', field: 'resp' }
+        return null
+      }
+
+      // ---------- Variable chips ----------
+      function insertAtCursor(input, token) {
+        const start = input.selectionStart ?? input.value.length
+        const end = input.selectionEnd ?? input.value.length
+        const before = input.value.slice(0, start)
+        const pad = before && !/\s$/.test(before) ? ' ' : ''
+        input.focus()
+        input.setRangeText(pad + token, start, end, 'end')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      function chipRow(getTarget) {
+        const wrap = h('div', { class: 'chips' })
+        for (const v of variables()) {
+          wrap.append(h('button', {
+            class: 'chip',
+            type: 'button',
+            title: (v.label || '') + (v.example ? ' — e.g. ' + v.example : ''),
+            text: v.token,
+            onmousedown: (e) => e.preventDefault(),
+            onclick: () => insertAtCursor(getTarget(), v.token)
+          }))
+        }
+        return wrap
+      }
+      function renderQaChips() {
+        const box = $('qaChips')
+        const next = chipRow(() => $('qaResp'))
+        box.replaceChildren(h('span', { class: 'lbl', text: 'Insert' }), ...next.childNodes)
+      }
+
+      // ---------- Note line ----------
+      let noteTimer = null
+      function note(text, opts) {
+        opts = opts || {}
+        const el = $('note')
+        const kids = []
+        if (opts.tag) kids.push(h('span', { class: 'tag', text: opts.tag }))
+        kids.push(h('span', { class: 'txt', text, title: text }))
+        if (opts.action) kids.push(h('button', { class: 'btn sm', type: 'button', onclick: opts.action.fn }, opts.action.icon ? icon(opts.action.icon) : null, opts.action.label))
+        kids.push(h('button', { class: 'x-btn', type: 'button', 'aria-label': 'Dismiss', onclick: hideNote }, icon('x')))
+        el.replaceChildren(...kids)
+        el.className = 'note' + (opts.err ? ' err' : opts.ok ? ' ok' : '')
+        el.hidden = false
+        clearTimeout(noteTimer)
+        noteTimer = setTimeout(hideNote, opts.ms || (opts.err ? 5000 : 2600))
+      }
+      function hideNote() { $('note').hidden = true; clearTimeout(noteTimer) }
+
+      // ---------- Two-click arming ----------
+      function arm(key) {
+        armed = key
+        clearTimeout(armTimer)
+        armTimer = setTimeout(() => { armed = null; render() }, 3000)
+        render()
+      }
+      function disarm() {
+        if (!armed) return
+        armed = null
+        clearTimeout(armTimer)
+        render()
+      }
+
+      // ---------- Mutations ----------
+      async function afterMutation(data) {
+        if (data && typeof data === 'object' && Array.isArray(data.custom) && Array.isArray(data.all)) {
+          applyState(data)
+          return
+        }
+        try { applyState(await call('getState')) } catch { /* the live 'state' event will catch up */ }
+      }
+
+      async function toggle(r) {
+        const key = 'toggle:' + r.id
+        if (busy.has(key)) return
+        busy.add(key)
+        const next = !r.enabled
+        optimistic.set(r.id, next)
+        render()
+        try {
+          await afterMutation(await call('toggleCommand', { id: r.id, enabled: next }))
+        } catch (e) {
+          note(errMsg(e), { err: true })
+        } finally {
+          optimistic.delete(r.id)
+          busy.delete(key)
+          render()
+        }
+      }
+
+      async function test(r, sendToChat) {
+        const key = 'test:' + r.id
+        if (busy.has(key)) return
+        busy.add(key)
+        try {
+          const data = await call('testCommand', { id: r.id, sendToChat: !!sendToChat }) || {}
+          const preview = String(data.preview ?? '')
+          if (sendToChat) {
+            if (data.sent) note(r.trigger + ' sent to chat', { tag: 'Sent', ok: true })
+            else note(preview || r.trigger, { tag: 'Not sent', err: true, ms: 6000 })
+          } else {
+            note(preview || '(empty response)', {
+              tag: r.trigger,
+              ms: 9000,
+              action: { label: 'Send to chat', icon: 'send', fn: () => test(r, true) }
+            })
+          }
+        } catch (e) {
+          note(errMsg(e), { err: true })
+        } finally {
+          busy.delete(key)
+        }
+      }
+
+      async function remove(r) {
+        const key = 'del:' + r.id
+        if (armed !== key) return arm(key)
+        disarm()
+        if (busy.has(key)) return
+        busy.add(key)
+        try {
+          await afterMutation(await call('deleteCommand', { id: r.id }))
+          if (editing && editing.id === r.id) editing = null
+          note(r.trigger + ' deleted', { ok: true })
+        } catch (e) {
+          note(errMsg(e), { err: true })
+        } finally {
+          busy.delete(key)
+          render()
+        }
+      }
+
+      async function resetCounter(r) {
+        const key = 'reset:' + r.id
+        if (armed !== key) return arm(key)
+        disarm()
+        try {
+          await afterMutation(await call('resetCounter', { id: r.id }))
+          note(r.trigger + ' counter reset', { ok: true })
+        } catch (e) {
+          note(errMsg(e), { err: true })
+        }
+      }
+
+      // ---------- Quick add ----------
+      function qaError(msg, field) {
+        $('qaErrTxt').textContent = msg
+        $('qaErr').hidden = false
+        $('qaTrig').classList.toggle('bad', field === 'trig')
+        $('qaResp').classList.toggle('bad', field === 'resp')
+        $('qaAliases').classList.toggle('bad', field === 'alias')
+        if (field === 'alias') setOptions(true)
+        const target = field === 'resp' ? $('qaResp') : field === 'alias' ? $('qaAliases') : field === 'trig' ? $('qaTrig') : null
+        if (target) target.focus()
+      }
+      function qaClearError() {
+        $('qaErr').hidden = true
+        for (const id of ['qaTrig', 'qaResp', 'qaAliases']) $(id).classList.remove('bad')
+      }
+      function setOptions(open) {
+        $('qaMore').hidden = !open
+        const b = $('qaOpt')
+        b.setAttribute('aria-expanded', open ? 'true' : 'false')
+        b.replaceChildren(icon('plus', 'chev'), 'Options')
+        store.set('cc.opts', open ? '1' : '0')
+      }
+
+      async function quickAdd() {
+        if (addBusy) return
+        const trigger = normTrigger($('qaTrig').value)
+        const aliases = parseAliases($('qaAliases').value)
+        const response = $('qaResp').value
+        const bad = validate(trigger, aliases, response, null)
+        if (bad) return qaError(bad.msg, bad.field)
+        qaClearError()
+        addBusy = true
+        $('qaAdd').disabled = true
+        try {
+          const data = await call('addCommand', {
+            trigger,
+            response: response.trim(),
+            aliases,
+            description: '',
+            minRole: $('qaRole').value,
+            cooldownSec: parseSecs($('qaCd').value),
+            userCooldownSec: 0,
+            enabled: true
+          })
+          $('qaTrig').value = ''
+          $('qaResp').value = ''
+          $('qaAliases').value = ''
+          flashKey = trigger.toLowerCase()
+          if (tab === 'plugins') setTab('custom', true)
+          if (query) {
+            const q = query
+            const probe = { trigger, aliases, text: response, usage: '', pluginName: 'Custom' }
+            if (!matches(probe, q)) { query = ''; $('search').value = ''; syncSearchUi() }
+          }
+          await afterMutation(data)
+          $('qaTrig').focus()
+        } catch (e) {
+          qaError(errMsg(e), /already|trigger/i.test(errMsg(e)) ? 'trig' : null)
+        } finally {
+          addBusy = false
+          $('qaAdd').disabled = false
+        }
+      }
+
+      // ---------- Edit drawer ----------
+      function openEdit(r) {
+        disarm()
+        if (editing && editing.id === r.id) { editing = null; render(); return }
+        editing = { id: r.id, el: buildDrawer(r.cmd), focusOnMount: true }
+        render()
+      }
+      function closeEdit() {
+        if (!editing) return
+        const id = editing.id
+        editing = null
+        render()
+        const btn = rowsEl.querySelector('[data-edit="' + CSS.escape(id) + '"]')
+        if (btn) btn.focus()
+      }
+      function buildDrawer(c) {
+        const refs = {}
+        const roleSel = h('select', { class: 'field', 'aria-label': 'Minimum role' },
+          ROLES.map((ro) => h('option', { value: ro.value, text: ro.label })))
+        roleSel.value = c.minRole || 'everyone'
+        refs.trig = h('input', { class: 'field mono', type: 'text', value: c.trigger, maxlength: '33', spellcheck: 'false' })
+        refs.aliases = h('input', { class: 'field mono', type: 'text', value: (c.aliases || []).join(', '), placeholder: '!dc, !server', spellcheck: 'false' })
+        refs.role = roleSel
+        refs.cd = h('input', { class: 'field', type: 'number', min: '0', max: '86400', value: String(c.cooldownSec || 0) })
+        refs.ucd = h('input', { class: 'field', type: 'number', min: '0', max: '86400', value: String(c.userCooldownSec || 0) })
+        refs.resp = h('textarea', { class: 'field', rows: '2', maxlength: '500', spellcheck: 'true' })
+        refs.resp.value = c.response || ''
+        refs.err = h('span', { class: 'derr', hidden: true })
+        refs.stat = h('span', { class: 'stat' })
+        refs.reset = h('button', { class: 'btn sm ghost', type: 'button', onclick: () => resetCounter(rowFor(c.id)) })
+        refs.save = h('button', { class: 'btn sm primary', type: 'submit', text: 'Save' })
+
+        const L = (text, ctl, cls) => h('label', { class: cls || null }, h('span', { class: 'lbl', text }), ctl)
+        const form = h('form', { class: 'drawer', novalidate: true, autocomplete: 'off',
+          onsubmit: (e) => { e.preventDefault(); saveEdit(c.id, refs) },
+          onkeydown: (e) => {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeEdit() }
+            else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveEdit(c.id, refs) }
+            else if (e.key === 'Enter' && e.target.tagName === 'TEXTAREA' && !e.shiftKey) { e.preventDefault(); saveEdit(c.id, refs) }
+          },
+          oninput: () => { refs.err.hidden = true; for (const k of ['trig', 'aliases', 'resp']) refs[k].classList.remove('bad') }
+        },
+          h('div', { class: 'd-grid' },
+            L('Trigger', refs.trig),
+            L('Aliases', refs.aliases, 'w2'),
+            L('Role', refs.role),
+            h('label', null, h('span', { class: 'lbl', text: 'Cooldown' }), h('span', { class: 'secs', title: 'Global cooldown' }, refs.cd)),
+            h('label', null, h('span', { class: 'lbl', text: 'Per user' }), h('span', { class: 'secs', title: 'Per-user cooldown' }, refs.ucd))
+          ),
+          h('div', { class: 'd-resp' },
+            L('Response', refs.resp),
+            chipRow(() => refs.resp)
+          ),
+          h('div', { class: 'd-foot' },
+            refs.stat, refs.reset,
+            h('span', { class: 'grow' }),
+            h('button', { class: 'btn sm ghost', type: 'button', text: 'Cancel', onclick: closeEdit }),
+            refs.save,
+            refs.err
+          )
+        )
+        return { form, refs }
+      }
+      function rowFor(id) { return buildRows().find((r) => r.isCustom && r.id === id) }
+      function syncDrawer(r) {
+        const { refs } = editing.el
+        refs.stat.textContent = 'Used ' + fmtCount(r.usageCount) + '× · last ' + fmtAgo(r.lastUsedAt)
+        const isArmed = armed === 'reset:' + r.id
+        refs.reset.textContent = isArmed ? 'Confirm reset?' : 'Reset counter'
+        refs.reset.className = 'btn sm ' + (isArmed ? 'armed' : 'ghost')
+        refs.reset.disabled = !r.usageCount && !isArmed
+      }
+      async function saveEdit(id, refs) {
+        const r = rowFor(id)
+        if (!r) return closeEdit()
+        const trigger = normTrigger(refs.trig.value)
+        const aliases = parseAliases(refs.aliases.value)
+        const response = refs.resp.value
+        const bad = validate(trigger, aliases, response, id)
+        const showErr = (msg, field) => {
+          refs.err.textContent = msg
+          refs.err.hidden = false
+          const map = { trig: refs.trig, alias: refs.aliases, resp: refs.resp }
+          if (map[field]) { map[field].classList.add('bad'); map[field].focus() }
+        }
+        if (bad) return showErr(bad.msg, bad.field)
+        if (busy.has('save:' + id)) return
+        busy.add('save:' + id)
+        refs.save.disabled = true
+        try {
+          const data = await call('updateCommand', {
+            id,
+            trigger,
+            response: response.trim(),
+            aliases,
+            description: r.cmd.description || '',
+            minRole: refs.role.value,
+            cooldownSec: parseSecs(refs.cd.value),
+            userCooldownSec: parseSecs(refs.ucd.value),
+            enabled: r.enabled
+          })
+          editing = null
+          flashKey = trigger.toLowerCase()
+          await afterMutation(data)
+          render()
+          const btn = rowsEl.querySelector('[data-edit="' + CSS.escape(id) + '"]')
+          if (btn) btn.focus()
+        } catch (e) {
+          showErr(errMsg(e), /already|trigger/i.test(errMsg(e)) ? 'trig' : null)
+        } finally {
+          busy.delete('save:' + id)
+          refs.save.disabled = false
+        }
+      }
+
+      // ---------- Rendering ----------
+      function respNode(r) {
+        if (!r.isCustom) {
+          const el = h('div', { class: 'resp desc' })
+          if (r.usage) el.append(h('span', { class: 'usage', text: r.usage }))
+          el.append(r.text || 'No description')
+          el.title = (r.usage ? r.usage + ' — ' : '') + (r.text || '')
+          return el
+        }
+        const el = h('div', { class: 'resp', title: r.text })
+        const parts = String(r.text).split(/(\{[A-Za-z0-9_.:-]+\})/g)
+        for (let i = 0; i < parts.length; i++) {
+          if (!parts[i]) continue
+          if (i % 2 === 1) el.append(h('span', { class: 'v', text: parts[i] }))
+          else el.append(parts[i])
+        }
+        return el
+      }
+
+      function rowNode(r) {
+        const cd = fmtSecs(r.cooldownSec)
+        const ucd = fmtSecs(r.userCooldownSec)
+        const cdText = cd || (ucd ? ucd + '/u' : '—')
+        const cdTitle = 'Global ' + (cd || 'none') + ' · Per user ' + (ucd || 'none')
+        const metaBits = [cd ? cd + ' cd' : ucd ? ucd + '/u cd' : 'no cd', fmtCount(r.usageCount) + ' uses']
+
+        const sub = h('div', { class: 'sub' })
+        if (tab === 'all') sub.append(h('span', { class: 'src' + (r.isCustom ? ' own' : ' ext'), text: r.isCustom ? 'Custom' : r.pluginName }))
+        if (r.aliases.length) sub.append(h('span', { class: 'aliases', text: r.aliases.join(' · '), title: r.aliases.join(', ') }))
+        sub.append(h('span', { class: 'meta', text: metaBits.join(' · ') }))
+
+        const act = h('div', { class: 'c-act' })
+        if (r.isCustom) {
+          const delKey = 'del:' + r.id
+          const delArmed = armed === delKey
+          act.append(
+            h('button', {
+              class: 'sw', type: 'button', role: 'switch',
+              'aria-checked': r.enabled ? 'true' : 'false',
+              'aria-label': (r.enabled ? 'Disable ' : 'Enable ') + r.trigger,
+              title: r.enabled ? 'Enabled' : 'Disabled',
+              disabled: busy.has('toggle:' + r.id),
+              onclick: () => toggle(r)
+            }),
+            h('button', { class: 'btn sm act-btn', type: 'button', title: 'Preview ' + r.trigger + ' (Shift-click sends to chat)', 'aria-label': 'Test ' + r.trigger,
+              onclick: (e) => test(r, e.shiftKey) }, icon('play'), h('span', { class: 't', text: 'Test' })),
+            h('button', { class: 'btn sm act-btn' + (editing && editing.id === r.id ? ' on' : ''), type: 'button', title: 'Edit ' + r.trigger, 'aria-label': 'Edit ' + r.trigger,
+              'aria-expanded': editing && editing.id === r.id ? 'true' : 'false', dataset: { edit: r.id },
+              onclick: () => openEdit(r) }, icon('pen'), h('span', { class: 't', text: 'Edit' })),
+            h('button', { class: 'btn sm act-btn ' + (delArmed ? 'armed' : 'danger'), type: 'button', title: delArmed ? 'Click again to delete' : 'Delete ' + r.trigger,
+              'aria-label': delArmed ? 'Confirm delete ' + r.trigger : 'Delete ' + r.trigger, dataset: { del: r.id },
+              onclick: () => remove(r) }, icon('trash'), h('span', { class: 't', text: delArmed ? 'Confirm?' : 'Delete' }))
+          )
+        } else {
+          act.append(h('span', { class: 'managed', title: 'Managed by ' + r.pluginName }, icon('lock'), h('span', { text: r.pluginName })))
+        }
+
+        const row = h('div', {
+          class: 'grid row' + (r.enabled ? '' : ' off') + (editing && editing.id === r.id ? ' editing' : ''),
+          role: 'row', dataset: { key: r.key }
+        },
+          h('div', { class: 'c-cmd' },
+            h('div', { class: 'trig', text: r.trigger, title: r.trigger + (r.enabled ? '' : ' (disabled)') }),
+            sub.childNodes.length ? sub : null),
+          h('div', { class: 'c-resp' }, respNode(r)),
+          h('div', { class: 'c-role' }, h('span', { class: 'role ' + r.minRole, text: ROLE_LABEL[r.minRole] || r.minRole })),
+          h('div', { class: 'c-cd', text: cdText, title: cdTitle }),
+          h('div', { class: 'c-uses', text: fmtCount(r.usageCount), title: 'Last used ' + fmtAgo(r.lastUsedAt) }),
+          act
+        )
+        return row
+      }
+
+      function setTab(next, silent) {
+        tab = next
+        store.set('cc.tab', next)
+        if (!silent) render()
+      }
+
+      function renderTabs(counts) {
+        const box = $('tabs')
+        const defs = [['all', 'All'], ['custom', 'Custom'], ['plugins', 'Plugins']]
+        box.replaceChildren(...defs.map(([k, label]) => h('button', {
+          class: 'tab', type: 'button', role: 'tab',
+          'aria-selected': tab === k ? 'true' : 'false',
+          onclick: () => setTab(k)
+        }, label, h('span', { class: 'n', text: String(counts[k]) }))))
+      }
+
+      function render() {
+        const loading = !S
+        const rows = buildRows()
+        const q = query.trim().toLowerCase()
+        const hit = rows.filter((r) => matches(r, q))
+        const counts = {
+          all: hit.length,
+          custom: hit.filter((r) => r.isCustom).length,
+          plugins: hit.filter((r) => !r.isCustom).length
+        }
+        renderTabs(counts)
+        const active = rows.filter((r) => r.enabled).length
+        $('summary').replaceChildren(h('span', { class: 'dot' }), active + ' active')
+        $('summary').hidden = loading
+
+        const view = hit.filter((r) => tab === 'all' || (tab === 'custom' ? r.isCustom : !r.isCustom))
+
+        if (editing && !rows.some((r) => r.isCustom && r.id === editing.id)) editing = null
+
+        // Preserve scroll + focus across rebuilds.
+        const scrollTop = listEl.scrollTop
+        const ae = document.activeElement
+        let restore = null
+        if (ae && rowsEl.contains(ae)) {
+          if (editing && editing.el.form.contains(ae)) {
+            restore = { el: ae, start: ae.selectionStart, end: ae.selectionEnd }
+          } else {
+            const btn = ae.closest('[data-edit],[data-del]')
+            const rowEl = ae.closest('.row')
+            if (rowEl) restore = { key: rowEl.dataset.key, sel: btn ? (btn.dataset.edit ? 'data-edit' : 'data-del') : ae.classList.contains('sw') ? 'sw' : null }
+          }
+        }
+
+        const frag = document.createDocumentFragment()
+        let flashEl = null
+        for (const r of view) {
+          const el = rowNode(r)
+          frag.append(el)
+          if (flashKey && r.trigger.toLowerCase() === flashKey) flashEl = el
+          if (editing && r.isCustom && r.id === editing.id) {
+            syncDrawer(r)
+            frag.append(editing.el.form)
+          }
+        }
+        if (!view.length) {
+          const msg = h('div', { class: 'empty' })
+          if (loading) msg.textContent = 'Loading commands…'
+          else if (q) msg.append('No commands match ', h('span', { class: 'tk', text: '"' + query.trim() + '"' }))
+          else if (tab === 'plugins') msg.textContent = 'No other plugins have registered commands.'
+          else msg.append('Add your first ', h('span', { class: 'tk', text: '!command' }), ' above.')
+          frag.append(msg)
+        }
+        rowsEl.replaceChildren(frag)
+        $('thead').hidden = !view.length
+        listEl.scrollTop = scrollTop
+
+        if (restore) {
+          if (restore.el && restore.el.isConnected) {
+            restore.el.focus({ preventScroll: true })
+            if (restore.start != null) try { restore.el.setSelectionRange(restore.start, restore.end) } catch { /* not a text input */ }
+          } else if (restore.key) {
+            const rowEl = rowsEl.querySelector('.row[data-key="' + CSS.escape(restore.key) + '"]')
+            const target = rowEl && (restore.sel === 'sw' ? rowEl.querySelector('.sw') : restore.sel ? rowEl.querySelector('[' + restore.sel + ']') : null)
+            if (target) target.focus({ preventScroll: true })
+          }
+        }
+        if (editing && editing.focusOnMount) {
+          editing.focusOnMount = false
+          const f = editing.el.refs.resp
+          f.focus({ preventScroll: true })
+          f.setSelectionRange(f.value.length, f.value.length)
+          editing.el.form.scrollIntoView({ block: 'nearest' })
+        }
+        if (flashEl) {
+          flashKey = null
+          flashEl.classList.add('flash')
+          flashEl.scrollIntoView({ block: 'nearest' })
+        }
+      }
+
+      function applyState(next) {
+        if (!next || typeof next !== 'object') return
+        S = next
+        const sig = JSON.stringify(variables().map((v) => v.token))
+        if (sig !== applyState.sig) { applyState.sig = sig; renderQaChips() }
+        render()
+      }
+
+      function syncSearchUi() {
+        const has = !!$('search').value
+        $('searchKbd').hidden = has || document.activeElement === $('search')
+      }
+
+      // ---------- Wiring ----------
+      $('qaRole').replaceChildren(...ROLES.map((r) => h('option', { value: r.value, text: r.label })))
+      $('searchIco').replaceWith(icon('search'))
+      $('qaErrX').append(icon('x'))
+      setOptions(store.get('cc.opts') === '1')
+      renderQaChips()
+
+      $('qa').addEventListener('submit', (e) => { e.preventDefault(); quickAdd() })
+      $('qaTrig').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !$('qaResp').value.trim() && $('qaTrig').value.trim()) {
+          e.preventDefault()
+          $('qaResp').focus()
+        } else if (e.key === ' ' && $('qaTrig').value.trim() && $('qaTrig').selectionStart === $('qaTrig').value.length) {
+          e.preventDefault()
+          $('qaResp').focus()
+        }
+      })
+      for (const id of ['qaTrig', 'qaResp', 'qaAliases']) {
+        $(id).addEventListener('input', () => { if (!$('qaErr').hidden) qaClearError() })
+        $(id).addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('qaErr').hidden) { e.stopPropagation(); qaClearError() } })
+      }
+      $('qaOpt').addEventListener('click', () => setOptions($('qaMore').hidden))
+      $('qaErrX').addEventListener('click', qaClearError)
+
+      const search = $('search')
+      search.addEventListener('input', () => { query = search.value; syncSearchUi(); render() })
+      search.addEventListener('focus', syncSearchUi)
+      search.addEventListener('blur', syncSearchUi)
+      search.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          if (search.value) { search.value = ''; query = ''; render() } else search.blur()
+          syncSearchUi()
+        }
+      })
+
+      document.addEventListener('keydown', (e) => {
+        const t = e.target
+        const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
+        if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault()
+          search.focus()
+          search.select()
+        } else if (e.key === 'Escape') {
+          if (armed) disarm()
+          else if (!typing && query) { search.value = ''; query = ''; syncSearchUi(); render() }
+        }
+      })
+
+      if (api && api.ipc) {
+        api.ipc.on('state', (next) => applyState(next))
+        api.ipc.on('focus-quick-add', () => {
+          const el = $('qaTrig')
+          el.focus()
+          el.select()
+          el.scrollIntoView({ block: 'nearest' })
+        })
+      }
+
+      render()
+      call('getState')
+        .then((data) => { if (data && typeof data === 'object') applyState(data) })
+        .catch((e) => {
+          if (!S) applyState({ custom: [], all: [], variables: [] })
+          note(errMsg(e), { err: true })
+        })
+    })()
+  </script>
+</body>
+</html>

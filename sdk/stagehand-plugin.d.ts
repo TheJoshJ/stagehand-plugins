@@ -98,10 +98,129 @@ export interface StagehandStreamInfo {
   subscriberCount: number
 }
 
+export interface StagehandChatSettings {
+  slowMode: boolean
+  slowModeWaitTime: number
+  followerMode: boolean
+  followerModeDuration: number
+  subscriberMode: boolean
+  emoteMode: boolean
+  uniqueChatMode: boolean
+}
+
 export interface StagehandActionResult<T = void> {
   ok: boolean
   data?: T
   error?: string
+}
+
+export type StagehandChatCommandRole =
+  | 'everyone'
+  | 'subscriber'
+  | 'vip'
+  | 'moderator'
+  | 'broadcaster'
+
+export interface StagehandChatCommandDefinition {
+  trigger: string
+  aliases?: string[]
+  description?: string
+  usage?: string
+  minRole?: StagehandChatCommandRole
+  cooldownSec?: number
+  userCooldownSec?: number
+  broadcasterBypassCooldown?: boolean
+  enabled?: boolean
+}
+
+export interface StagehandRegisteredChatCommand {
+  trigger: string
+  aliases: string[]
+  description: string
+  usage?: string
+  minRole: StagehandChatCommandRole
+  cooldownSec: number
+  userCooldownSec: number
+  broadcasterBypassCooldown: boolean
+  enabled: boolean
+  pluginId: string
+  pluginName: string
+  usageCount: number
+  lastUsedAt: number | null
+}
+
+export interface StagehandChatCommandInvocation {
+  trigger: string
+  matchedAlias: string
+  args: string[]
+  rawArgs: string
+  target?: string
+  message: StagehandChatMessage
+}
+
+export interface StagehandHotkeyBinding {
+  id: string
+  label: string
+  description?: string
+  defaultAccelerator?: string
+  accelerator: string | null
+  active: boolean
+  conflict?: string
+}
+
+export interface StagehandPaletteCommandInput {
+  id: string
+  label: string
+  description?: string
+  keywords?: string
+}
+
+export interface StagehandToastOptions {
+  level?: 'info' | 'success' | 'warn' | 'error'
+  title: string
+  description?: string
+}
+
+export interface StagehandBusActionInfo {
+  pluginId: string
+  pluginName: string
+  action: string
+  description?: string
+}
+
+export interface StagehandBusEvent<T = unknown> {
+  fromPluginId: string
+  fromPluginName: string
+  topic: string
+  payload: T
+  timestamp: number
+}
+
+export interface StagehandTwitchRewardPatch {
+  title?: string
+  prompt?: string
+  cost?: number
+  isEnabled?: boolean
+  isPaused?: boolean
+}
+
+export interface StagehandTwitchPollInput {
+  title: string
+  choices: string[]
+  durationSeconds: number
+  channelPointsPerVote?: number
+}
+
+export interface StagehandTwitchPredictionInput {
+  title: string
+  outcomes: string[]
+  durationSeconds: number
+}
+
+export interface StagehandTwitchClipResult {
+  id: string
+  editUrl: string
+  url: string
 }
 
 export interface StagehandPluginApi {
@@ -128,8 +247,14 @@ export interface StagehandPluginApi {
   twitch: {
     onEvent: (cb: (event: StagehandStreamEvent) => void) => StagehandPluginUnsubscribe
     onChat: (cb: (msg: StagehandChatMessage) => void) => StagehandPluginUnsubscribe
+    onStreamInfoChange: (cb: (info: StagehandStreamInfo) => void) => StagehandPluginUnsubscribe
+    onChatDelete: (cb: (messageId: string) => void) => StagehandPluginUnsubscribe
     getRewards: () => Promise<StagehandTwitchReward[]>
     getStreamInfo: () => Promise<StagehandStreamInfo>
+    getChatSettings: () => Promise<StagehandChatSettings>
+    updateChatSettings: (
+      patch: Partial<StagehandChatSettings>
+    ) => Promise<StagehandActionResult<StagehandChatSettings>>
     sendChat: (message: string, replyParentMessageId?: string) => Promise<StagehandActionResult>
     sendAnnouncement: (message: string, color?: string) => Promise<StagehandActionResult>
     createMarker: (description?: string) => Promise<StagehandActionResult>
@@ -145,6 +270,86 @@ export interface StagehandPluginApi {
     }) => Promise<StagehandActionResult>
     unbanUser: (userId: string) => Promise<StagehandActionResult>
     deleteMessage: (messageId: string) => Promise<StagehandActionResult>
+    runCommercial: (length: 30 | 60 | 90 | 120 | 150 | 180) => Promise<StagehandActionResult>
+    shoutout: (targetLogin: string) => Promise<StagehandActionResult>
+    updateRedemptionStatus: (
+      rewardId: string,
+      redemptionId: string,
+      status: 'FULFILLED' | 'CANCELED'
+    ) => Promise<StagehandActionResult>
+    updateReward: (
+      rewardId: string,
+      patch: StagehandTwitchRewardPatch
+    ) => Promise<StagehandActionResult>
+    createClip: () => Promise<StagehandActionResult<StagehandTwitchClipResult>>
+    createPoll: (
+      input: StagehandTwitchPollInput
+    ) => Promise<StagehandActionResult<{ id: string; title: string }>>
+    createPrediction: (
+      input: StagehandTwitchPredictionInput
+    ) => Promise<StagehandActionResult<{ id: string; title: string }>>
+  }
+
+  commands: {
+    /** Register a managed `!command` with role gating, cooldowns, and collision protection (requires `twitch:chat:read`). */
+    register: (
+      def: StagehandChatCommandDefinition,
+      handler: (invocation: StagehandChatCommandInvocation) => void | Promise<void>
+    ) => Promise<StagehandPluginUnsubscribe>
+    /** Unregister a previously registered command owned by this plugin. */
+    unregister: (trigger: string) => Promise<boolean>
+    /** List all currently registered managed chat commands across Stagehand. */
+    list: () => Promise<StagehandRegisteredChatCommand[]>
+    /** Subscribe to updates whenever registered chat commands change (requires `twitch:chat:read`). */
+    onChange: (cb: (commands: StagehandRegisteredChatCommand[]) => void) => StagehandPluginUnsubscribe
+  }
+
+  hotkeys: {
+    /** Returns the current bindings and active/conflict status for hotkeys declared in `plugin.json` (requires `hotkeys`). */
+    list: () => Promise<StagehandHotkeyBinding[]>
+    /** Subscribe to triggers for a hotkey ID declared in `plugin.json` (requires `hotkeys`). */
+    onTrigger: (hotkeyId: string, cb: () => void) => StagehandPluginUnsubscribe
+    /** Subscribe to updates whenever this plugin's hotkey bindings change (requires `hotkeys`). */
+    onChange: (cb: (bindings: StagehandHotkeyBinding[]) => void) => StagehandPluginUnsubscribe
+  }
+
+  bus: {
+    /** Expose a callable action to other plugins (requires `plugins:bus`). */
+    expose: (
+      action: string,
+      handler: (
+        payload: unknown,
+        meta: { fromPluginId: string; fromPluginName: string }
+      ) => unknown | Promise<unknown>,
+      description?: string
+    ) => Promise<StagehandPluginUnsubscribe>
+    /** Invoke an action exposed by another plugin (requires `plugins:bus`). */
+    invoke: <T = unknown>(
+      targetPluginId: string,
+      action: string,
+      payload?: unknown
+    ) => Promise<StagehandActionResult<T>>
+    /** List all actions currently exposed by plugins (requires `plugins:bus`). */
+    listActions: () => Promise<StagehandBusActionInfo[]>
+    /** Broadcast a pub/sub event topic to other plugins (requires `plugins:bus`). */
+    emit: (topic: string, payload?: unknown) => Promise<void>
+    /** Subscribe to pub/sub events on a topic (requires `plugins:bus`). */
+    on: <T = unknown>(
+      topic: string,
+      cb: (event: StagehandBusEvent<T>) => void
+    ) => StagehandPluginUnsubscribe
+  }
+
+  ui: {
+    /** Show a non-intrusive toast notification in Stagehand. */
+    toast: (options: StagehandToastOptions) => Promise<void>
+    /** Set or clear a short badge label on this plugin's left-rail icon. */
+    setBadge: (badge: string | null) => Promise<void>
+    /** Register a command in Stagehand's Command Palette (`Ctrl+K`). */
+    registerPaletteCommand: (
+      cmd: StagehandPaletteCommandInput,
+      handler: () => void | Promise<void>
+    ) => Promise<StagehandPluginUnsubscribe>
   }
 
   settings: {

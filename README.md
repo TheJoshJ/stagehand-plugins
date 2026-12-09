@@ -10,6 +10,7 @@ Community plugin authors can host their own plugin collections using this same l
 
 ## Official Plugins
 
+- **Chat Commands** (`plugins/chat-commands`) — Searchable table of every `!command` across Stagehand (custom responses + commands registered by other plugins) with an instant quick-add bar, template variables, role gating, cooldowns, and usage counters.
 - **OBS Studio** (`plugins/obs-controls`) — Control OBS Studio 28+ via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.
 - **Govee Lights** (`plugins/govee-lights`) — Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.
 - **RuneScape 3 Tracker** (`plugins/rs3-tracker`) — Hardcore Ironman lives tracker (3 hearts), all 49 RS3 Boss Collection Logs with bundled item sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).
