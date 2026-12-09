@@ -1,0 +1,53 @@
+{
+  "id": "now-playing",
+  "name": "Now Playing",
+  "version": "1.0.0",
+  "description": "Display your current track, artist, album art, and progress in a sleek OBS Browser Source and answer !song in Twitch chat via Last.fm, Spotify, or Manual mode.",
+  "author": "TheJoshJ",
+  "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/now-playing",
+  "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/now-playing/banner.png",
+  "tags": [
+    "Music",
+    "OBS",
+    "Overlay",
+    "Commands"
+  ],
+  "changelog": "v1.0.0\n- Real-time OBS Now Playing overlay with Card, Compact, and Minimal themes\n- Supports Last.fm (works with Spotify, Apple Music, YouTube Music, Foobar), Spotify Web API, and Manual mode\n- Automatic !song chat command and cross-plugin bus integration",
+  "icon": {
+    "type": "heroicon",
+    "name": "MusicalNoteIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "setupUi": "setup.html",
+  "permissions": [
+    "overlay",
+    "twitch:chat:read",
+    "twitch:chat:send",
+    "network:https://api.spotify.com/*",
+    "network:https://accounts.spotify.com/*",
+    "network:https://ws.audioscrobbler.com/*",
+    "secrets",
+    "plugins:bus"
+  ],
+  "settings": [
+    {
+      "key": "lastfmApiKey",
+      "label": "Last.fm API Key",
+      "type": "secret",
+      "description": "Free API key from last.fm/api/account/create"
+    },
+    {
+      "key": "spotifyClientSecret",
+      "label": "Spotify Client Secret",
+      "type": "secret",
+      "description": "Optional — only needed for Spotify Web API mode"
+    },
+    {
+      "key": "spotifyRefreshToken",
+      "label": "Spotify Refresh Token",
+      "type": "secret",
+      "description": "OAuth refresh token with user-read-currently-playing scope"
+    }
+  ]
+}

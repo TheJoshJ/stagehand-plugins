@@ -1,0 +1,29 @@
+{
+  "id": "polls-giveaways",
+  "name": "Polls & Giveaways",
+  "version": "1.0.0",
+  "description": "Launch saved Twitch Poll and Prediction presets in one click, and run fair chat giveaways with sub luck multipliers and a live OBS winner overlay.",
+  "author": "TheJoshJ",
+  "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/polls-giveaways",
+  "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/polls-giveaways/banner.png",
+  "tags": [
+    "Twitch",
+    "Polls",
+    "Giveaways",
+    "Overlay"
+  ],
+  "changelog": "v1.0.0\n- Saved Twitch Poll presets & 1-click launch via Stagehand's native Twitch API\n- Saved Twitch Prediction presets & 1-click launch\n- Chat Giveaway / Raffle manager with custom !keyword, sub luck multiplier, weighted draw/reroll, and local OBS overlay",
+  "icon": {
+    "type": "heroicon",
+    "name": "TrophyIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "permissions": [
+    "overlay",
+    "twitch:chat:read",
+    "twitch:chat:send",
+    "twitch:stream:write",
+    "plugins:bus"
+  ]
+}

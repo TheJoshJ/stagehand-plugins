@@ -223,6 +223,30 @@ export interface StagehandTwitchClipResult {
   url: string
 }
 
+export type StagehandMediaKind = 'image' | 'audio' | 'video'
+
+export interface StagehandMediaAsset {
+  id: string
+  name: string
+  kind: StagehandMediaKind
+  mime: string
+  sizeBytes: number
+  createdAt: number
+  /** URL usable inside this plugin's panel.html / setup.html (`stagehand-plugin://...`). */
+  panelUrl: string
+  /** URL usable inside this plugin's OBS Browser Source overlay (non-null only when `overlay` permission is granted). */
+  overlayUrl: string | null
+}
+
+export interface StagehandMediaPickOptions {
+  /** Filter native picker by media category (default: `'all'`). */
+  accept?: StagehandMediaKind | 'all'
+  /** Allow selecting multiple files at once (default: `false`). */
+  multiple?: boolean
+  /** Optional native file picker dialog title. */
+  title?: string
+}
+
 export interface StagehandPluginApi {
   getInfo: () => Promise<StagehandPluginInfo>
 
@@ -242,6 +266,15 @@ export interface StagehandPluginApi {
     getBaseUrl: () => Promise<string>
     /** Publishes JSON state to `/state.json` and pushes an instant SSE `state` event to connected OBS overlays. */
     setState: (state: unknown) => Promise<{ ok: true; url: string }>
+  }
+
+  media: {
+    /** Open a native file picker to import local images, audio, or video into this plugin's sandboxed media library. */
+    pick: (options?: StagehandMediaPickOptions) => Promise<StagehandMediaAsset[]>
+    /** List all media assets currently stored in this plugin's sandboxed media library. */
+    list: () => Promise<StagehandMediaAsset[]>
+    /** Delete a media asset by ID from this plugin's sandboxed media library. */
+    delete: (assetId: string) => Promise<boolean>
   }
 
   twitch: {

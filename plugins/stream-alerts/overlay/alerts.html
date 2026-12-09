@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stream Alerts · OBS Alert Box</title>
+  <!--
+    OBS Browser Source — recommended 800 × 400 with "Control audio via OBS" ticked.
+    Layout, position, animation and volume come from the Stagehand Setup window (pushed live over SSE).
+    Optional: ?demo=1 loops a sample alert (silent) so you can position the source in OBS.
+  -->
+  <style>
+    :root {
+      --a: #e53935;
+      --ink: #faf9f5;
+      --ink-2: #d4d2cb;
+      --ink-3: #a9a7a0;
+      --card: rgba(14, 14, 13, 0.93);
+      --edge: rgba(255, 255, 255, 0.08);
+      --font: 'Figtree Variable', 'Figtree', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+      --fs: clamp(15px, 3.4vw, 34px);
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      padding: clamp(10px, 3vh, 28px) clamp(10px, 3vw, 28px);
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+    .alert {
+      grid-area: 1 / 1;
+      justify-self: center;
+      align-self: start;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(8px, 2vh, 16px);
+      max-width: 100%;
+      min-width: 0;
+      will-change: transform, opacity;
+    }
+    .pos-center .alert { align-self: center; }
+    .pos-bottom .alert { align-self: end; }
+
+    /* Media */
+    .media { display: flex; justify-content: center; max-width: 100%; }
+    .media img, .media video {
+      display: block;
+      max-width: min(70vw, 560px);
+      max-height: 42vh;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    /* Card layout */
+    .card {
+      position: relative;
+      box-sizing: border-box;
+      min-width: min(380px, 92vw);
+      max-width: min(720px, 94vw);
+      background: var(--card);
+      border: 1px solid var(--edge);
+      border-radius: 6px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      text-align: center;
+    }
+    .accent {
+      position: absolute;
+      left: 0; top: 0; right: 0;
+      height: 4px;
+      background: var(--a);
+      transform-origin: left center;
+    }
+    .body { padding: calc(var(--fs) * 0.62) calc(var(--fs) * 0.9) calc(var(--fs) * 0.66); min-width: 0; }
+    .label {
+      font-family: var(--mono);
+      font-size: calc(var(--fs) * 0.36);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--a);
+      margin-bottom: calc(var(--fs) * 0.22);
+    }
+    .headline {
+      font-size: var(--fs);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .headline .u { color: var(--a); }
+    .subtext {
+      margin-top: calc(var(--fs) * 0.2);
+      font-size: calc(var(--fs) * 0.52);
+      font-weight: 600;
+      color: var(--ink-2);
+      overflow-wrap: anywhere;
+    }
+    .message {
+      margin-top: calc(var(--fs) * 0.36);
+      padding-top: calc(var(--fs) * 0.32);
+      border-top: 1px solid var(--edge);
+      font-size: calc(var(--fs) * 0.48);
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .message::before { content: '“'; color: var(--a); font-weight: 800; }
+    .message::after { content: '”'; color: var(--a); font-weight: 800; }
+
+    /* Banner layout: horizontal bar, media inset left */
+    .layout-banner { width: min(760px, 96vw); }
+    .layout-banner .media { display: none; }
+    .layout-banner .card {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      text-align: left;
+    }
+    .layout-banner .accent { right: auto; bottom: 0; width: 5px; height: auto; transform-origin: center top; }
+    .layout-banner .inset {
+      flex-shrink: 0;
+      width: calc(var(--fs) * 3.4);
+      height: calc(var(--fs) * 3.4);
+      margin: calc(var(--fs) * 0.4) 0 calc(var(--fs) * 0.4) calc(var(--fs) * 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .layout-banner .inset img, .layout-banner .inset video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; display: block; }
+    .layout-banner .body { flex: 1; padding: calc(var(--fs) * 0.55) calc(var(--fs) * 0.8) calc(var(--fs) * 0.6) calc(var(--fs) * 0.75); }
+    .layout-banner .headline { font-size: calc(var(--fs) * 0.86); }
+    .layout-banner .message { -webkit-line-clamp: 2; }
+    .inset { display: none; }
+    .layout-banner .inset { display: flex; }
+
+    /* Minimal layout: no card, strong legibility shadow */
+    .layout-minimal .card { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+    .layout-minimal .accent {
+      position: static;
+      width: calc(var(--fs) * 1.6);
+      height: 3px;
+      margin: 0 auto calc(var(--fs) * 0.3);
+      border-radius: 2px;
+      transform-origin: center;
+    }
+    .layout-minimal .body { padding: 0 calc(var(--fs) * 0.4); }
+    .layout-minimal .headline { font-size: calc(var(--fs) * 1.08); }
+    .layout-minimal .headline,
+    .layout-minimal .subtext,
+    .layout-minimal .label,
+    .layout-minimal .message {
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.7);
+    }
+    .layout-minimal .message { border-top: 0; padding-top: 0; }
+
+    /* Animations */
+    .alert { --dy: -36px; }
+    .pos-center .alert { --dy: 26px; }
+    .pos-bottom .alert { --dy: 36px; }
+
+    .anim-slide.enter { animation: slideIn 560ms cubic-bezier(.16, 1, .3, 1) both; }
+    .anim-slide.leave { animation: slideOut 420ms cubic-bezier(.5, 0, .75, 0) both; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(var(--dy)); } to { opacity: 1; transform: none; } }
+    @keyframes slideOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(var(--dy)); } }
+
+    .anim-pop.enter { animation: popIn 520ms cubic-bezier(.34, 1.56, .64, 1) both; }
+    .anim-pop.leave { animation: popOut 320ms cubic-bezier(.5, 0, .75, 0) both; }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.72); } to { opacity: 1; transform: scale(1); } }
+    @keyframes popOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.88); } }
+
+    .anim-fade.enter { animation: fadeIn 480ms ease-out both; }
+    .anim-fade.leave { animation: fadeOut 420ms ease-in both; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+    .enter .accent { animation: wipe 520ms 160ms cubic-bezier(.16, 1, .3, 1) both; }
+    .layout-banner.enter .accent { animation-name: wipeV; }
+    @keyframes wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes wipeV { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .alert.enter, .alert.leave, .enter .accent { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" class="pos-top" aria-live="polite"></div>
+  <script>
+    ;(function () {
+      'use strict'
+      // "/p/<plugin-id>" — keeps state/event/media URLs correct regardless of trailing slashes.
+      var m = /^\/p\/[^/]+/.exec(location.pathname)
+      var BASE = m ? m[0] : '.'
+      var params = new URLSearchParams(location.search)
+      var DEMO = params.get('demo') === '1'
+
+      var LABELS = {
+        sub: 'New Subscriber', resub: 'Resubscriber', gift_sub: 'Gift Subs', cheer: 'Cheer',
+        follow: 'New Follower', raid: 'Raid', redemption: 'Channel Points', custom: 'Alert'
+      }
+      var LAYOUTS = { card: 1, banner: 1, minimal: 1 }
+      var POSITIONS = { top: 1, center: 1, bottom: 1 }
+      var ANIMS = { slide: 1, pop: 1, fade: 1 }
+
+      var stage = document.getElementById('stage')
+      var current = null          // { id, el, alert }
+      var lastPlayedAlertId = null
+      var dismissedId = null
+      var safetyTimer = null
+      var global = { muted: false, masterVolume: 0.75, layout: 'card', position: 'top', animation: 'slide' }
+      var activeAudio = null
+      var audioCtx = null
+
+      function safeColor(c) {
+        return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : '#e53935'
+      }
+      function clamp01(n) {
+        n = Number(n)
+        return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.75
+      }
+      // Media is served by Stagehand at /p/<id>/media/<assetId>; prefer a same-origin path so the
+      // overlay keeps working whether OBS loads it via 127.0.0.1 or localhost.
+      function localize(url) {
+        if (typeof url !== 'string' || !url) return null
+        try {
+          var u = new URL(url, location.href)
+          if (/^\/p\/[^/]+\/media\//.test(u.pathname)) return u.pathname + u.search
+          return u.href
+        } catch (e) {
+          return null
+        }
+      }
+      function el(tag, cls, text) {
+        var n = document.createElement(tag)
+        if (cls) n.className = cls
+        if (text != null) n.textContent = text
+        return n
+      }
+
+      // ---------- Audio ----------
+      function getCtx() {
+        var AC = window.AudioContext || window.webkitAudioContext
+        if (!AC) return null
+        if (!audioCtx) {
+          try { audioCtx = new AC() } catch (e) { return null }
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {})
+        return audioCtx
+      }
+      function playPreset(name, volume) {
+        if (!name || name === 'none') return 0
+        var ctx = getCtx()
+        if (!ctx) return 0
+        var master = ctx.createGain()
+        master.gain.value = volume
+        master.connect(ctx.destination)
+        var t0 = ctx.currentTime + 0.03
+        function tone(freq, start, dur, type, peak, opt) {
+          opt = opt || {}
+          var o = ctx.createOscillator()
+          o.type = type
+          o.frequency.setValueAtTime(freq, t0 + start)
+          var g = ctx.createGain()
+          var atk = opt.attack || 0.006
+          g.gain.setValueAtTime(0.0001, t0 + start)
+          g.gain.exponentialRampToValueAtTime(peak, t0 + start + atk)
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + start + dur)
+          var node = o
+          if (opt.lp) {
+            var f = ctx.createBiquadFilter()
+            f.type = 'lowpass'
+            f.frequency.value = opt.lp
+            o.connect(f)
+            node = f
+          }
+          node.connect(g)
+          g.connect(master)
+          o.start(t0 + start)
+          o.stop(t0 + start + dur + 0.05)
+        }
+        switch (name) {
+          case 'chime':
+            tone(1318.5, 0, 0.9, 'sine', 0.32)
+            tone(2637, 0, 0.35, 'sine', 0.05)
+            tone(1975.5, 0.13, 1.1, 'sine', 0.26)
+            tone(3951, 0.13, 0.4, 'sine', 0.03)
+            return 1.3
+          case 'fanfare':
+            tone(523.25, 0.0, 0.2, 'sawtooth', 0.14, { lp: 2600 })
+            tone(659.25, 0.11, 0.2, 'sawtooth', 0.14, { lp: 2600 })
+            tone(783.99, 0.22, 0.2, 'sawtooth', 0.14, { lp: 2600 })
+            tone(1046.5, 0.34, 0.95, 'sawtooth', 0.16, { lp: 3000, attack: 0.015 })
+            tone(783.99, 0.34, 0.95, 'triangle', 0.12, { attack: 0.015 })
+            tone(523.25, 0.34, 0.95, 'triangle', 0.1, { attack: 0.015 })
+            return 1.35
+          case 'coins':
+            tone(987.77, 0.0, 0.08, 'square', 0.08)
+            tone(1318.5, 0.075, 0.42, 'square', 0.08)
+            tone(987.77, 0.3, 0.08, 'square', 0.06)
+            tone(1318.5, 0.375, 0.45, 'square', 0.06)
+            return 0.9
+          case 'horn':
+            tone(196, 0, 0.42, 'sawtooth', 0.2, { lp: 1100, attack: 0.03 })
+            tone(261.63, 0.4, 1.05, 'sawtooth', 0.22, { lp: 1400, attack: 0.03 })
+            tone(392, 0.4, 1.05, 'sawtooth', 0.09, { lp: 1600, attack: 0.03 })
+            tone(130.81, 0.4, 1.05, 'triangle', 0.16, { attack: 0.03 })
+            return 1.5
+          case 'soft':
+            tone(880, 0, 1.2, 'sine', 0.18, { attack: 0.06 })
+            tone(1108.73, 0.18, 1.2, 'sine', 0.13, { attack: 0.06 })
+            tone(1318.5, 0.36, 1.1, 'sine', 0.08, { attack: 0.06 })
+            return 1.5
+          default:
+            return 0
+        }
+      }
+
+      function stopAudio() {
+        if (activeAudio) {
+          try { activeAudio.pause() } catch (e) { /* ignore */ }
+          if (activeAudio.parentNode) activeAudio.parentNode.removeChild(activeAudio)
+          activeAudio = null
+        }
+        if (window.speechSynthesis) {
+          try { window.speechSynthesis.cancel() } catch (e) { /* ignore */ }
+        }
+      }
+
+      function speak(alert, volume) {
+        if (!alert.ttsEnabled || !alert.message || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return
+        if (!current || current.id !== alert.alertId) return
+        try {
+          var u = new SpeechSynthesisUtterance(String(alert.message).slice(0, 300))
+          u.volume = volume
+          u.rate = 1
+          u.pitch = 1
+          window.speechSynthesis.cancel()
+          window.speechSynthesis.speak(u)
+        } catch (e) { /* TTS unavailable */ }
+      }
+
+      function playAlertAudio(alert) {
+        if (global.muted) return
+        var volume = clamp01(global.masterVolume)
+        var id = alert.alertId
+        var spoke = false
+        function thenSpeak(delayMs) {
+          if (spoke) return
+          spoke = true
+          setTimeout(function () { speak(alert, volume) }, Math.max(0, delayMs))
+        }
+        function synthFallback() {
+          var dur = playPreset(alert.soundPreset, volume)
+          thenSpeak(dur * 1000 + 150)
+        }
+
+        var src = localize(alert.soundOverlayUrl)
+        if (src) {
+          var a = document.createElement('audio')
+          a.preload = 'auto'
+          a.src = src
+          a.volume = volume
+          a.style.display = 'none'
+          document.body.appendChild(a)
+          activeAudio = a
+          var capped = setTimeout(function () { thenSpeak(0) }, 8000)
+          a.addEventListener('ended', function () { clearTimeout(capped); thenSpeak(120) })
+          a.addEventListener('error', function () {
+            clearTimeout(capped)
+            if (current && current.id === id && !spoke) synthFallback()
+          })
+          var p = a.play()
+          if (p && typeof p.catch === 'function') {
+            p.catch(function () {
+              clearTimeout(capped)
+              if (current && current.id === id && !spoke) synthFallback()
+            })
+          }
+        } else {
+          synthFallback()
+        }
+      }
+
+      // ---------- Rendering ----------
+      function buildMedia(alert) {
+        var src = localize(alert.mediaOverlayUrl)
+        if (!src) return null
+        var kind = alert.mediaKind === 'video' ? 'video' : 'image'
+        if (kind === 'video') {
+          var v = document.createElement('video')
+          v.muted = true
+          v.defaultMuted = true
+          v.autoplay = true
+          v.loop = true
+          v.playsInline = true
+          v.setAttribute('muted', '')
+          v.setAttribute('playsinline', '')
+          v.src = src
+          var pr = v.play()
+          if (pr && typeof pr.catch === 'function') pr.catch(function () {})
+          return v
+        }
+        var img = document.createElement('img')
+        img.alt = ''
+        img.decoding = 'async'
+        img.src = src
+        return img
+      }
+
+      function buildHeadline(alert) {
+        var node = el('div', 'headline')
+        var text = String(alert.headline || '')
+        var user = String(alert.user || '')
+        var idx = user ? text.indexOf(user) : -1
+        if (idx >= 0) {
+          node.appendChild(document.createTextNode(text.slice(0, idx)))
+          node.appendChild(el('span', 'u', user))
+          node.appendChild(document.createTextNode(text.slice(idx + user.length)))
+        } else {
+          node.textContent = text
+        }
+        return node
+      }
+
+      function buildAlert(alert) {
+        var layout = LAYOUTS[global.layout] ? global.layout : 'card'
+        var anim = ANIMS[global.animation] ? global.animation : 'slide'
+        var root = el('div', 'alert layout-' + layout + ' anim-' + anim + ' enter')
+        root.style.setProperty('--a', safeColor(alert.accentColor))
+
+        var mediaWrap = el('div', 'media')
+        var inset = el('div', 'inset')
+        var media = buildMedia(alert)
+        if (media) {
+          if (layout === 'banner') inset.appendChild(media)
+          else mediaWrap.appendChild(media)
+        }
+
+        var card = el('div', 'card')
+        card.appendChild(el('div', 'accent'))
+        if (layout === 'banner' && media) card.appendChild(inset)
+        var body = el('div', 'body')
+        body.appendChild(el('div', 'label', LABELS[alert.type] || 'Alert'))
+        body.appendChild(buildHeadline(alert))
+        if (alert.subtext) body.appendChild(el('div', 'subtext', alert.subtext))
+        if (alert.message) body.appendChild(el('div', 'message', alert.message))
+        card.appendChild(body)
+
+        if (media && layout !== 'banner') root.appendChild(mediaWrap)
+        root.appendChild(card)
+        return root
+      }
+
+      function applyStagePosition() {
+        var pos = POSITIONS[global.position] ? global.position : 'top'
+        stage.className = 'pos-' + pos
+      }
+
+      function leave(entry) {
+        if (!entry) return
+        var node = entry.el
+        node.classList.remove('enter')
+        node.classList.add('leave')
+        var done = false
+        function remove() {
+          if (done) return
+          done = true
+          if (node.parentNode) node.parentNode.removeChild(node)
+        }
+        node.addEventListener('animationend', function (e) { if (e.target === node) remove() })
+        setTimeout(remove, 700)
+      }
+
+      function hideCurrent() {
+        clearTimeout(safetyTimer)
+        if (!current) return
+        stopAudio()
+        leave(current)
+        current = null
+      }
+
+      function showAlert(alert) {
+        hideCurrent()
+        applyStagePosition()
+        var node = buildAlert(alert)
+        stage.appendChild(node)
+        current = { id: alert.alertId, el: node, alert: alert }
+
+        var startedAt = Number(alert.startedAt) || Date.now()
+        var age = Date.now() - startedAt
+        if (lastPlayedAlertId !== alert.alertId) {
+          lastPlayedAlertId = alert.alertId
+          // Don't replay sound when OBS reloads the source mid-alert.
+          if (age < 2500 && !DEMO) playAlertAudio(alert)
+        }
+
+        // Safety net: hide locally if the "alert ended" update never arrives (e.g. dropped connection).
+        var dur = Math.max(500, Number(alert.durationMs) || 6000)
+        var remaining = Math.max(0, dur - Math.max(0, age)) + 2500
+        safetyTimer = setTimeout(function () {
+          if (current && current.id === alert.alertId) {
+            dismissedId = alert.alertId
+            hideCurrent()
+          }
+        }, remaining)
+      }
+
+      function render(state) {
+        if (!state || typeof state !== 'object') return
+        if (state.global && typeof state.global === 'object') {
+          global = state.global
+          if (global.muted) stopAudio()
+        }
+        var a = state.activeAlert && typeof state.activeAlert === 'object' && state.activeAlert.alertId ? state.activeAlert : null
+        if (!a) {
+          dismissedId = null
+          hideCurrent()
+          return
+        }
+        if (current && current.id === a.alertId) return
+        if (dismissedId === a.alertId) return
+        showAlert(a)
+      }
+
+      // ---------- Transport ----------
+      var es = null
+      var retry = null
+      function fetchState() {
+        return fetch(BASE + '/state.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null })
+          .then(render)
+          .catch(function () {})
+      }
+      function connect() {
+        clearTimeout(retry)
+        fetchState()
+        try {
+          es = new EventSource(BASE + '/events')
+        } catch (e) {
+          retry = setTimeout(connect, 2500)
+          return
+        }
+        es.addEventListener('state', function (e) {
+          try { render(JSON.parse(e.data)) } catch (err) { /* ignore malformed */ }
+        })
+        es.onerror = function () {
+          if (es) es.close()
+          es = null
+          clearTimeout(retry)
+          retry = setTimeout(connect, 2500)
+        }
+      }
+
+      function demo() {
+        var i = 0
+        var samples = [
+          { type: 'sub', headline: 'Starlight_Kai just subscribed!', subtext: 'Tier 1', message: "Hyped for today's stream!", accentColor: '#a855f7', user: 'Starlight_Kai' },
+          { type: 'raid', headline: 'Commander_Vex raided with 42 viewers!', subtext: 'Welcome raiders!', message: '', accentColor: '#e53935', user: 'Commander_Vex' },
+          { type: 'cheer', headline: 'BitWizard cheered 500 bits!', subtext: '', message: 'Take my energy!', accentColor: '#f59e0b', user: 'BitWizard' }
+        ]
+        function next() {
+          var s = samples[i++ % samples.length]
+          render({
+            global: { muted: true, masterVolume: 0, layout: params.get('layout') || 'card', position: params.get('position') || 'top', animation: params.get('animation') || 'slide' },
+            activeAlert: Object.assign({ alertId: 'demo_' + i, durationMs: 5000, startedAt: Date.now(), soundPreset: 'none', ttsEnabled: false }, s)
+          })
+          setTimeout(function () { render({ activeAlert: null }) }, 5000)
+        }
+        next()
+        setInterval(next, 6500)
+      }
+
+      if (DEMO) demo()
+      else connect()
+    })()
+  </script>
+</body>
+</html>

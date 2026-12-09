@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Now Playing</title>
+  <style>
+    :root {
+      --canvas: #0d0d0d;
+      --surface: #141413;
+      --raised: #181817;
+      --hover: #1c1c1b;
+      --hairline: #1f1f1e;
+      --border: #262624;
+      --border-strong: #34332f;
+      --fg: #faf9f5;
+      --soft: #d9d7d0;
+      --muted: #8f8d87;
+      --faint: #5e5c57;
+      --accent: #e53935;
+      --accent-hover: #cc2f2c;
+      --accent-tint: #1e1312;
+      --accent-line: #4a2220;
+      --live: #34d399;
+      --amber: #d9a441;
+      --a: #e53935;
+      --a-tint: rgba(229, 57, 53, 0.14);
+      --a-line: rgba(229, 57, 53, 0.38);
+      --font: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
+    ::-webkit-scrollbar-track { background: transparent; }
+    [hidden] { display: none !important; }
+
+    svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+    button, input { font: inherit; color: inherit; }
+    button {
+      color: var(--fg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      height: 28px;
+      padding: 0 10px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      user-select: none;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+    }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button:focus-visible, input:focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button.ghost { background: transparent; color: var(--muted); }
+    button.ghost:hover:not(:disabled) { color: var(--fg); }
+    button.icon-btn { width: 28px; padding: 0; background: transparent; border-color: transparent; color: var(--muted); }
+    button.icon-btn:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
+    button.busy svg.i { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    input[type=text] {
+      height: 30px;
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0 9px;
+      color: var(--fg);
+      outline: none;
+    }
+    input[type=text]:focus { border-color: #4a4944; }
+    input::placeholder { color: var(--faint); }
+    input[readonly] { color: var(--soft); font-family: var(--mono); font-size: 11.5px; background: #10100f; }
+
+    #app { height: 100%; display: flex; flex-direction: column; }
+
+    /* ---------- Utility strip ---------- */
+    .util {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 8px 0 12px;
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+      min-width: 0;
+    }
+    .prov {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      padding: 0 7px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--raised);
+      color: var(--soft);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .prov svg.i { width: 12px; height: 12px; color: var(--muted); }
+    .status { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
+    .dot.playing { background: var(--live); }
+    .dot.paused, .dot.setup, .dot.connecting { background: var(--amber); }
+    .dot.error { background: var(--accent); }
+    .status .lbl { font-weight: 600; white-space: nowrap; }
+    .status .extra { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .tools { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+    .notice {
+      display: flex; align-items: flex-start; gap: 8px;
+      margin: 10px 12px 0; padding: 8px 10px;
+      border: 1px solid var(--accent-line); background: var(--accent-tint); border-radius: 5px;
+      color: #f0a3a3; font-size: 11.5px; overflow-wrap: anywhere;
+    }
+    .notice.warn { border-color: #3a3220; background: #17150f; color: #d8be86; }
+    .notice svg.i { margin-top: 1px; }
+    .notice .msg { flex: 1; min-width: 0; }
+    .notice button { height: 22px; padding: 0 7px; font-size: 11px; background: transparent; color: inherit; border-color: currentColor; opacity: 0.85; flex-shrink: 0; }
+
+    .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+    section { padding: 12px 12px 14px; border-bottom: 1px solid var(--hairline); min-width: 0; }
+    .head {
+      display: flex; align-items: center; gap: 6px;
+      min-height: 22px; margin-bottom: 8px;
+      color: var(--muted); font-size: 11.5px; font-weight: 600;
+    }
+    .head .title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .head .hint { color: var(--faint); font-weight: 500; white-space: nowrap; }
+
+    /* ---------- Now Playing card ---------- */
+    .np {
+      display: flex; gap: 14px;
+      padding: 12px;
+      border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface);
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .np::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--a); opacity: 0; transition: opacity 0.2s; }
+    .np.playing::before { opacity: 1; }
+    .art {
+      position: relative;
+      width: 104px; height: 104px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #10100f;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .art .mono { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--a-tint); color: var(--a); }
+    .art .mono svg { width: 52%; height: 52%; }
+    .eq {
+      position: absolute; left: 6px; bottom: 6px;
+      display: flex; align-items: flex-end; gap: 2px;
+      height: 18px; padding: 3px 4px;
+      background: rgba(13, 13, 13, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 3px;
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .np.playing .eq { opacity: 1; }
+    .eq i { display: block; width: 3px; height: 30%; background: var(--a); border-radius: 1px; }
+    .np.playing .eq i { animation: eq 0.9s ease-in-out infinite alternate; }
+    .eq i:nth-child(2) { animation-delay: -0.45s !important; animation-duration: 0.7s !important; }
+    .eq i:nth-child(3) { animation-delay: -0.2s !important; animation-duration: 1.1s !important; }
+    @keyframes eq { 0% { height: 20%; } 50% { height: 100%; } 100% { height: 45%; } }
+
+    .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .tagline { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; min-width: 0; }
+    .tag {
+      font-family: var(--mono); font-size: 10px; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--a); white-space: nowrap;
+    }
+    .tag.dim { color: var(--faint); }
+    .tagline .src { margin-left: auto; color: var(--faint); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .t-title {
+      font-size: 15px; font-weight: 700; line-height: 1.25;
+      overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow-wrap: anywhere;
+    }
+    .t-artist { color: var(--soft); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t-album { color: var(--faint); font-size: 11.5px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prog { margin-top: auto; padding-top: 10px; }
+    .bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--a); border-radius: 2px; }
+    .times { display: flex; justify-content: space-between; margin-top: 4px; font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+    .np-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .np.empty .t-title { color: var(--muted); font-weight: 600; }
+    .fade { animation: fade 0.25s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- Manual quick-entry ---------- */
+    .collapser {
+      width: 100%; height: 24px; padding: 0; margin: 0 0 8px;
+      background: transparent; border: 0; color: var(--muted);
+      font-size: 11.5px; font-weight: 600; justify-content: flex-start;
+    }
+    .collapser:hover:not(:disabled) { background: transparent; color: var(--fg); }
+    .collapser .chev { transition: transform 0.12s; }
+    .collapser[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+    .collapser .title { flex: 1; text-align: left; }
+    .collapser .hint { color: var(--faint); font-weight: 500; }
+    .collapser[aria-expanded="false"] { margin-bottom: 0; }
+    .form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .form .full { grid-column: 1 / -1; }
+    .fld { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .fld label { color: var(--muted); font-size: 11px; font-weight: 500; }
+    .fld label .opt { color: var(--faint); font-weight: 400; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .row .grow { flex: 1; }
+    .cover-row {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 10px; padding: 8px;
+      border: 1px solid var(--hairline); border-radius: 5px; background: #10100f;
+      min-width: 0;
+    }
+    .thumb {
+      width: 36px; height: 36px; border-radius: 3px; border: 1px solid var(--border);
+      background: var(--a-tint); color: var(--a); overflow: hidden; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb svg { width: 18px; height: 18px; }
+    .cover-row .meta { flex: 1; min-width: 0; }
+    .cover-row .m1 { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cover-row .m2 { color: var(--faint); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cover-row .acts { display: flex; gap: 4px; flex-shrink: 0; }
+    .switch-note { color: var(--faint); font-size: 11px; margin-top: 8px; }
+
+    /* ---------- OBS copy bar ---------- */
+    .obs { display: flex; flex-direction: column; gap: 8px; }
+    .url-row { display: flex; gap: 6px; min-width: 0; }
+    .url-row input { flex: 1; }
+    .obs-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; min-width: 0; }
+    .seg button {
+      height: 26px; padding: 0 10px; border: 0; border-radius: 0;
+      background: var(--surface); color: var(--muted); font-size: 11.5px;
+    }
+    .seg button + button { border-left: 1px solid var(--border); }
+    .seg button[aria-pressed="true"] { background: var(--accent-tint); color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
+    .dims { font-family: var(--mono); font-size: 11px; color: var(--soft); border: 1px solid var(--border); border-radius: 3px; padding: 2px 6px; white-space: nowrap; }
+    .obs-meta .note { color: var(--faint); font-size: 11px; }
+
+    .loading { padding: 40px 16px; color: var(--faint); text-align: center; }
+
+    @media (min-width: 720px) {
+      .grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+      .grid > section:first-child { border-right: 1px solid var(--hairline); }
+      .grid.collapsed { grid-template-columns: minmax(0, 1fr); }
+      .grid.collapsed > section:first-child { border-right: 0; }
+      .grid.collapsed .np { max-width: 640px; }
+      section { padding: 14px 16px 16px; }
+      .util { padding-left: 16px; }
+      .art { width: 120px; height: 120px; }
+    }
+    @media (max-width: 420px) {
+      .art { width: 76px; height: 76px; }
+      .np { gap: 10px; padding: 10px; }
+      .t-title { font-size: 14px; }
+      .status .extra { display: none; }
+      .form { grid-template-columns: minmax(0, 1fr); }
+      #setupBtn .lbl { display: none; }
+      #setupBtn { width: 28px; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="util">
+      <span class="prov" id="prov" title="Active music source"></span>
+      <span class="status" role="status" aria-live="polite">
+        <i class="dot" id="dot"></i>
+        <span class="lbl" id="statusLbl">Loading…</span>
+        <span class="extra" id="statusExtra"></span>
+      </span>
+      <div class="tools">
+        <button type="button" class="icon-btn" id="refreshBtn" title="Refresh now" aria-label="Refresh now"></button>
+        <button type="button" class="ghost" id="setupBtn" title="Open Setup"></button>
+      </div>
+    </header>
+    <div class="notice" id="notice" hidden></div>
+    <div class="scroll">
+      <div class="loading" id="loading">Loading Now Playing…</div>
+      <div class="grid" id="grid" hidden>
+        <section aria-labelledby="npHead">
+          <div class="head"><span class="title" id="npHead">Now Playing</span><span class="hint" id="npHint"></span></div>
+          <div class="np empty" id="np">
+            <div class="art" id="art">
+              <div class="mono" id="artMono"></div>
+              <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
+            </div>
+            <div class="info">
+              <div class="tagline"><span class="tag dim" id="npTag">Idle</span><span class="src" id="npSrc"></span></div>
+              <div class="t-title" id="npTitle">Nothing playing</div>
+              <div class="t-artist" id="npArtist"></div>
+              <div class="t-album" id="npAlbum"></div>
+              <div class="prog" id="prog" hidden>
+                <div class="bar"><i id="progFill"></i></div>
+                <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="np-actions">
+            <button type="button" id="clearBtn"></button>
+            <button type="button" id="demoBtn"></button>
+          </div>
+        </section>
+
+        <section aria-label="Manual track">
+          <button type="button" class="collapser" id="manualToggle" aria-expanded="true" aria-controls="manualBody"></button>
+          <div id="manualBody">
+            <form class="form" id="manualForm" autocomplete="off">
+              <div class="fld full"><label for="mTitle">Title</label><input type="text" id="mTitle" maxlength="200" placeholder="Track title" /></div>
+              <div class="fld"><label for="mArtist">Artist</label><input type="text" id="mArtist" maxlength="200" placeholder="Artist" /></div>
+              <div class="fld"><label for="mAlbum">Album <span class="opt">optional</span></label><input type="text" id="mAlbum" maxlength="200" placeholder="Album" /></div>
+              <div class="fld full"><label for="mLength">Length <span class="opt">optional · m:ss — enables the progress bar</span></label><input type="text" id="mLength" maxlength="8" placeholder="3:45" inputmode="numeric" /></div>
+            </form>
+            <div class="row">
+              <button type="button" class="primary" id="setBtn"></button>
+              <button type="button" id="pauseBtn"></button>
+              <button type="button" class="ghost" id="stopBtn"></button>
+            </div>
+            <div class="cover-row">
+              <div class="thumb" id="coverThumb"></div>
+              <div class="meta"><div class="m1" id="coverM1">No cover art</div><div class="m2" id="coverM2">Shown on the deck and OBS overlay</div></div>
+              <div class="acts">
+                <button type="button" id="pickArtBtn" title="Upload cover art"></button>
+                <button type="button" class="icon-btn" id="clearArtBtn" title="Clear cover art" aria-label="Clear cover art"></button>
+              </div>
+            </div>
+            <div class="switch-note" id="manualNote" hidden></div>
+          </div>
+        </section>
+      </div>
+
+      <section id="obsSec" aria-labelledby="obsHead" hidden>
+        <div class="head"><span class="title" id="obsHead">OBS Browser Source</span><span class="hint">Transparent · auto-updating</span></div>
+        <div class="obs">
+          <div class="url-row">
+            <input type="text" id="obsUrl" readonly aria-label="Overlay URL" placeholder="Overlay server starting…" />
+            <button type="button" class="primary" id="copyBtn"></button>
+          </div>
+          <div class="obs-meta">
+            <div class="seg" role="group" aria-label="Overlay theme" id="themeSeg">
+              <button type="button" data-theme="card" aria-pressed="false">Card</button>
+              <button type="button" data-theme="compact" aria-pressed="false">Compact</button>
+              <button type="button" data-theme="minimal" aria-pressed="false">Minimal</button>
+            </div>
+            <span class="dims" id="dims">460 × 120</span>
+            <span class="note">recommended size</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    ;(function () {
+      'use strict'
+
+      var api = window.stagehandPlugin
+
+      // ---------- Icons (static markup only) ----------
+      var ICONS = {
+        refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
+        gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+        note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+        play: '<path d="M7 4.5v15l12-7.5z"/>',
+        pause: '<path d="M8 5v14M16 5v14"/>',
+        stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+        x: '<path d="M18 6 6 18M6 6l12 12"/>',
+        sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+        image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+        copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        chev: '<path d="m6 9 6 6 6-6"/>',
+        alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>',
+        hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+        radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/>',
+        disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M16.5 7.5a6 6 0 0 1 1.5 3"/>'
+      }
+      var SVGNS = 'http://www.w3.org/2000/svg'
+
+      function icon(name, cls) {
+        var s = document.createElementNS(SVGNS, 'svg')
+        s.setAttribute('viewBox', '0 0 24 24')
+        s.setAttribute('class', cls || 'i')
+        s.setAttribute('aria-hidden', 'true')
+        s.innerHTML = ICONS[name] || ''
+        return s
+      }
+
+      // Bold monogram used whenever no local (CSP-safe) cover art is available.
+      function monogram() {
+        var s = document.createElementNS(SVGNS, 'svg')
+        s.setAttribute('viewBox', '0 0 48 48')
+        s.setAttribute('aria-hidden', 'true')
+        s.innerHTML =
+          '<circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.5"/>' +
+          '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1"/>' +
+          '<path d="M20 31.5V16.5l11-2.5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<circle cx="17" cy="31.5" r="3.2" fill="currentColor"/>' +
+          '<circle cx="28" cy="28" r="3.2" fill="currentColor"/>'
+        return s
+      }
+
+      function $(id) { return document.getElementById(id) }
+
+      function setBtn(el, iconName, label) {
+        while (el.firstChild) el.removeChild(el.firstChild)
+        if (iconName) el.appendChild(icon(iconName))
+        if (label) {
+          var sp = document.createElement('span')
+          sp.className = 'lbl'
+          sp.textContent = label
+          el.appendChild(sp)
+        }
+      }
+
+      function clearKids(el) { while (el.firstChild) el.removeChild(el.firstChild) }
+
+      // ---------- Helpers ----------
+      var PROVIDERS = {
+        manual: { label: 'Manual', icon: 'hand' },
+        lastfm: { label: 'Last.fm', icon: 'radio' },
+        spotify: { label: 'Spotify', icon: 'disc' }
+      }
+      var DIMS = { card: '460 × 120', compact: '420 × 64', minimal: '420 × 80' }
+
+      function fmtTime(ms) {
+        var total = Math.max(0, Math.floor((Number(ms) || 0) / 1000))
+        var h = Math.floor(total / 3600)
+        var m = Math.floor((total % 3600) / 60)
+        var s = total % 60
+        var ss = s < 10 ? '0' + s : String(s)
+        if (h > 0) return h + ':' + (m < 10 ? '0' + m : m) + ':' + ss
+        return m + ':' + ss
+      }
+
+      function parseLength(str) {
+        var s = String(str || '').trim()
+        if (!s) return 0
+        if (/^\d+$/.test(s)) return Number(s) * 1000
+        var m = /^(?:(\d+):)?(\d{1,3}):(\d{1,2})$/.exec(s)
+        if (!m) return NaN
+        var h = m[1] ? Number(m[1]) : 0
+        var mm = Number(m[2])
+        var ss = Number(m[3])
+        if (ss >= 60) return NaN
+        return ((h * 60 + mm) * 60 + ss) * 1000
+      }
+
+      function hexToRgb(hex) {
+        var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''))
+        if (!m) return { r: 229, g: 57, b: 53 }
+        var n = parseInt(m[1], 16)
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }
+      }
+
+      function applyAccent(hex) {
+        var c = hexToRgb(hex)
+        var root = document.documentElement.style
+        var rgb = c.r + ', ' + c.g + ', ' + c.b
+        root.setProperty('--a', 'rgb(' + rgb + ')')
+        root.setProperty('--a-tint', 'rgba(' + rgb + ', 0.14)')
+        root.setProperty('--a-line', 'rgba(' + rgb + ', 0.38)')
+      }
+
+      function errMsg(err) {
+        if (err && err.message) return err.message
+        return String(err || 'Something went wrong')
+      }
+
+      // ---------- RPC ----------
+      function rpc(channel, payload) {
+        if (!api || !api.ipc || typeof api.ipc.invoke !== 'function') {
+          return Promise.reject(new Error('Stagehand plugin bridge is unavailable.'))
+        }
+        return Promise.resolve(api.ipc.invoke(channel, payload)).then(function (res) {
+          if (!res || res.ok === false) throw new Error((res && res.error) || 'Request failed: ' + channel)
+          if (res.data && typeof res.data === 'object' && res.data.config) applyState(res.data)
+          return res.data
+        })
+      }
+
+      var noticeTimer = null
+      function showNotice(text, kind, sticky) {
+        var el = $('notice')
+        clearKids(el)
+        el.className = 'notice' + (kind === 'warn' ? ' warn' : '')
+        el.appendChild(icon('alert'))
+        var msg = document.createElement('span')
+        msg.className = 'msg'
+        msg.textContent = text
+        el.appendChild(msg)
+        var close = document.createElement('button')
+        close.type = 'button'
+        close.textContent = 'Dismiss'
+        close.addEventListener('click', function () { el.hidden = true; localNotice = false })
+        el.appendChild(close)
+        el.hidden = false
+        localNotice = true
+        if (noticeTimer) clearTimeout(noticeTimer)
+        if (!sticky) noticeTimer = setTimeout(function () { el.hidden = true; localNotice = false; renderNotice() }, 6000)
+      }
+      var localNotice = false
+
+      function withBusy(btn, fn) {
+        if (btn.disabled) return
+        btn.disabled = true
+        btn.classList.add('busy')
+        return Promise.resolve()
+          .then(fn)
+          .catch(function (e) { showNotice(errMsg(e), 'error') })
+          .then(function () { btn.disabled = false; btn.classList.remove('busy'); renderControls() })
+      }
+
+      // ---------- State ----------
+      var state = null
+      var lastTrackKey = ''
+      var manualOpen = null // null = auto (open when provider is manual)
+      var formDirty = false
+
+      function trackKey(t) {
+        return t ? [t.title, t.artist, t.album, t.provider].join('\u0001') : ''
+      }
+
+      function currentProgress(t) {
+        if (!t) return 0
+        var dur = Number(t.durationMs) || 0
+        var p = Number(t.progressMs) || 0
+        if (t.isPlaying) {
+          var elapsed = Date.now() - (Number(t.updatedAt) || Date.now())
+          if (elapsed > 0) p += elapsed
+        }
+        if (dur > 0) p = Math.min(p, dur)
+        return Math.max(0, p)
+      }
+
+      function applyState(next) {
+        if (!next || typeof next !== 'object' || !next.config) return
+        state = next
+        render()
+      }
+
+      function render() {
+        if (!state) return
+        $('loading').hidden = true
+        $('grid').hidden = false
+        $('obsSec').hidden = false
+        var cfg = state.config
+        var ov = cfg.overlay || {}
+        applyAccent(ov.accentColor)
+        renderUtil()
+        renderNotice()
+        renderTrack()
+        renderManual()
+        renderObs()
+        renderControls()
+      }
+
+      function renderUtil() {
+        var cfg = state.config
+        var p = PROVIDERS[cfg.provider] || PROVIDERS.manual
+        var prov = $('prov')
+        clearKids(prov)
+        prov.appendChild(icon(p.icon))
+        var t = document.createElement('span')
+        t.textContent = p.label
+        prov.appendChild(t)
+
+        var dot = $('dot')
+        var lbl = $('statusLbl')
+        var extra = $('statusExtra')
+        var tr = state.track
+        var cls = ''
+        var label = 'Idle'
+        var sub = ''
+        if (state.status === 'error') {
+          cls = 'error'; label = 'Error'; sub = state.lastError ? 'See details below' : ''
+        } else if (state.status === 'needs_setup') {
+          cls = 'setup'; label = 'Needs setup'; sub = state.lastError || 'Finish connecting ' + p.label + ' in Setup'
+        } else if (state.status === 'connecting') {
+          cls = 'connecting'; label = 'Connecting…'
+        } else if (tr && tr.isPlaying) {
+          cls = 'playing'; label = 'Playing'
+        } else if (tr) {
+          cls = 'paused'; label = 'Paused'
+        } else {
+          sub = cfg.provider === 'manual' ? 'Set a track below' : 'Nothing playing on ' + p.label
+        }
+        if (!sub && cfg.provider !== 'manual' && state.status === 'connected') sub = 'Polling every ' + cfg.pollIntervalSec + 's'
+        dot.className = 'dot' + (cls ? ' ' + cls : '')
+        lbl.textContent = label
+        extra.textContent = sub
+        extra.title = sub
+      }
+
+      function renderNotice() {
+        if (localNotice) return
+        var el = $('notice')
+        if (state && state.status === 'error' && state.lastError) {
+          clearKids(el)
+          el.className = 'notice'
+          el.appendChild(icon('alert'))
+          var msg = document.createElement('span')
+          msg.className = 'msg'
+          msg.textContent = state.lastError
+          el.appendChild(msg)
+          var b = document.createElement('button')
+          b.type = 'button'
+          b.textContent = 'Setup…'
+          b.addEventListener('click', openSetup)
+          el.appendChild(b)
+          el.hidden = false
+        } else {
+          el.hidden = true
+        }
+      }
+
+      function renderArt(container, url, onFail) {
+        var existing = container.querySelector('img')
+        if (url) {
+          if (existing && existing.getAttribute('src') === url) return
+          if (existing) existing.remove()
+          var img = document.createElement('img')
+          img.alt = ''
+          img.decoding = 'async'
+          img.addEventListener('error', function () { img.remove(); if (onFail) onFail() })
+          img.src = url
+          container.appendChild(img)
+        } else if (existing) {
+          existing.remove()
+        }
+      }
+
+      function renderTrack() {
+        var tr = state.track
+        var np = $('np')
+        var key = trackKey(tr)
+        var changed = key !== lastTrackKey
+        lastTrackKey = key
+
+        np.classList.toggle('empty', !tr)
+        np.classList.toggle('playing', Boolean(tr && tr.isPlaying))
+
+        var mono = $('artMono')
+        if (!mono.firstChild) mono.appendChild(monogram())
+        // CSP-safe: only local Stagehand media URLs are ever assigned to <img>.
+        renderArt($('art'), tr && tr.artPanelUrl ? tr.artPanelUrl : '')
+
+        var tag = $('npTag')
+        if (!tr) {
+          tag.textContent = 'Idle'
+          tag.className = 'tag dim'
+        } else if (tr.isPlaying) {
+          tag.textContent = 'Now playing'
+          tag.className = 'tag'
+        } else {
+          tag.textContent = 'Paused'
+          tag.className = 'tag dim'
+        }
+        var src = tr ? (PROVIDERS[tr.provider] || PROVIDERS.manual).label : ''
+        $('npSrc').textContent = src ? 'via ' + src : ''
+
+        $('npTitle').textContent = tr ? tr.title || 'Untitled' : 'Nothing playing'
+        $('npArtist').textContent = tr ? tr.artist || 'Unknown artist' : (state.config.provider === 'manual' ? 'Type a track below or load the demo.' : 'Waiting for your next scrobble…')
+        $('npAlbum').textContent = tr && tr.album ? tr.album : ''
+        $('npAlbum').hidden = !(tr && tr.album)
+        var ovCfg = state.config.overlay || {}
+        var onOverlay = Boolean(tr && (tr.isPlaying || !ovCfg.hideWhenPaused))
+        $('npHint').textContent = onOverlay ? 'Showing on overlay' : 'Hidden on overlay'
+
+        if (changed) {
+          var info = np.querySelector('.info')
+          info.classList.remove('fade')
+          void info.offsetWidth
+          info.classList.add('fade')
+        }
+        tickProgress()
+      }
+
+      function tickProgress() {
+        var tr = state && state.track
+        var prog = $('prog')
+        if (!tr || !(Number(tr.durationMs) > 0)) {
+          prog.hidden = true
+          return
+        }
+        prog.hidden = false
+        var dur = Number(tr.durationMs)
+        var cur = currentProgress(tr)
+        $('progFill').style.width = Math.min(100, (cur / dur) * 100).toFixed(2) + '%'
+        $('tCur').textContent = fmtTime(cur)
+        $('tDur').textContent = fmtTime(dur)
+      }
+
+      function renderManual() {
+        var cfg = state.config
+        var tr = state.track
+        var isManual = cfg.provider === 'manual'
+        var open = manualOpen === null ? isManual : manualOpen
+        var tog = $('manualToggle')
+        clearKids(tog)
+        tog.appendChild(icon('chev', 'i chev'))
+        var t = document.createElement('span')
+        t.className = 'title'
+        t.textContent = 'Manual track'
+        tog.appendChild(t)
+        var h = document.createElement('span')
+        h.className = 'hint'
+        h.textContent = isManual ? 'Active source' : 'Override ' + (PROVIDERS[cfg.provider] || PROVIDERS.manual).label
+        tog.appendChild(h)
+        tog.setAttribute('aria-expanded', open ? 'true' : 'false')
+        $('manualBody').hidden = !open
+        $('grid').classList.toggle('collapsed', !open)
+
+        // Pre-fill from the live manual track unless the user is mid-edit.
+        if (!formDirty && tr && tr.provider === 'manual') {
+          setIfIdle($('mTitle'), tr.title || '')
+          setIfIdle($('mArtist'), tr.artist || '')
+          setIfIdle($('mAlbum'), tr.album || '')
+          setIfIdle($('mLength'), tr.durationMs > 0 ? fmtTime(tr.durationMs) : '')
+        }
+
+        var note = $('manualNote')
+        if (!isManual) {
+          note.textContent = 'Setting a manual track switches the source from ' + (PROVIDERS[cfg.provider] || PROVIDERS.manual).label + ' to Manual. Switch back any time in Setup.'
+          note.hidden = false
+        } else {
+          note.hidden = true
+        }
+
+        var thumb = $('coverThumb')
+        var artUrl = tr && tr.artPanelUrl ? tr.artPanelUrl : ''
+        var hasArt = Boolean(tr && (tr.artAssetId || tr.artPanelUrl))
+        if (!artUrl) {
+          var im = thumb.querySelector('img')
+          if (im) im.remove()
+          if (!thumb.querySelector('svg')) thumb.appendChild(icon('image'))
+        } else {
+          var sv = thumb.querySelector('svg')
+          if (sv) sv.remove()
+          renderArt(thumb, artUrl, function () { if (!thumb.querySelector('svg')) thumb.appendChild(icon('image')) })
+        }
+        $('coverM1').textContent = hasArt ? 'Custom cover art' : 'No cover art'
+        $('coverM2').textContent = hasArt ? 'Used for manual & demo tracks' : 'Upload an image for manual tracks'
+      }
+
+      function setIfIdle(input, value) {
+        if (document.activeElement === input) return
+        if (input.value !== value) input.value = value
+      }
+
+      function renderObs() {
+        var cfg = state.config
+        var theme = (cfg.overlay && cfg.overlay.theme) || 'card'
+        var urlInput = $('obsUrl')
+        if (urlInput.value !== (state.overlayUrl || '')) urlInput.value = state.overlayUrl || ''
+        var btns = $('themeSeg').querySelectorAll('button')
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-theme') === theme ? 'true' : 'false')
+        }
+        $('dims').textContent = DIMS[theme] || DIMS.card
+      }
+
+      function renderControls() {
+        if (!state) return
+        var tr = state.track
+        $('clearBtn').disabled = !tr
+        var title = $('mTitle').value.trim()
+        $('setBtn').disabled = !title || $('setBtn').classList.contains('busy')
+        var manualLive = Boolean(tr && tr.provider === 'manual')
+        var pauseBtn = $('pauseBtn')
+        if (!pauseBtn.classList.contains('busy')) {
+          pauseBtn.disabled = !manualLive
+          if (manualLive && !tr.isPlaying) setBtn(pauseBtn, 'play', 'Resume')
+          else setBtn(pauseBtn, 'pause', 'Pause')
+        }
+        $('stopBtn').disabled = !tr
+        $('copyBtn').disabled = !state.overlayUrl
+      }
+
+      // ---------- Actions ----------
+      function openSetup() {
+        if (!api || typeof api.openSetup !== 'function') return
+        Promise.resolve(api.openSetup()).then(function (res) {
+          if (res && res.ok === false && res.error) showNotice(res.error, 'error')
+        }).catch(function (e) { showNotice(errMsg(e), 'error') })
+      }
+
+      function readManualForm() {
+        var title = $('mTitle').value.trim()
+        if (!title) throw new Error('Enter a track title first.')
+        var len = parseLength($('mLength').value)
+        if (Number.isNaN(len)) throw new Error('Length must look like 3:45 (or leave it blank).')
+        return {
+          title: title,
+          artist: $('mArtist').value.trim(),
+          album: $('mAlbum').value.trim(),
+          durationMs: len,
+          progressMs: 0,
+          isPlaying: true
+        }
+      }
+
+      function copyText(text) {
+        function fallback() {
+          var ta = document.createElement('textarea')
+          ta.value = text
+          ta.setAttribute('readonly', '')
+          ta.style.position = 'fixed'
+          ta.style.opacity = '0'
+          document.body.appendChild(ta)
+          ta.select()
+          var ok = false
+          try { ok = document.execCommand('copy') } catch (e) { ok = false }
+          ta.remove()
+          return ok
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(function () { return true }, function () { return fallback() })
+        }
+        return Promise.resolve(fallback())
+      }
+
+      function bind() {
+        setBtn($('refreshBtn'), 'refresh')
+        setBtn($('setupBtn'), 'gear', 'Setup…')
+        setBtn($('clearBtn'), 'x', 'Clear')
+        setBtn($('demoBtn'), 'sparkle', 'Load Demo Track')
+        setBtn($('setBtn'), 'play', 'Set Playing')
+        setBtn($('pauseBtn'), 'pause', 'Pause')
+        setBtn($('stopBtn'), 'stop', 'Stop')
+        setBtn($('pickArtBtn'), 'image', 'Upload')
+        setBtn($('clearArtBtn'), 'x')
+        setBtn($('copyBtn'), 'copy', 'Copy')
+        if (!api || typeof api.openSetup !== 'function') $('setupBtn').hidden = true
+
+        $('refreshBtn').addEventListener('click', function () {
+          withBusy($('refreshBtn'), function () {
+            return rpc('pollNow').then(function (st) {
+              if (st && st.status === 'needs_setup' && st.lastError) showNotice(st.lastError, 'warn')
+            })
+          })
+        })
+        $('setupBtn').addEventListener('click', openSetup)
+        $('clearBtn').addEventListener('click', function () {
+          withBusy($('clearBtn'), function () {
+            return rpc('clearTrack').then(function () {
+              formDirty = false
+            })
+          })
+        })
+        $('demoBtn').addEventListener('click', function () {
+          withBusy($('demoBtn'), function () { return rpc('loadDemoTrack') })
+        })
+
+        $('manualToggle').addEventListener('click', function () {
+          var open = $('manualToggle').getAttribute('aria-expanded') === 'true'
+          manualOpen = !open
+          renderManual()
+        })
+
+        ;['mTitle', 'mArtist', 'mAlbum', 'mLength'].forEach(function (id) {
+          $(id).addEventListener('input', function () { formDirty = true; renderControls() })
+          $(id).addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); $('setBtn').click() }
+          })
+        })
+        $('manualForm').addEventListener('submit', function (e) { e.preventDefault() })
+
+        $('setBtn').addEventListener('click', function () {
+          var payload
+          try { payload = readManualForm() } catch (e) { showNotice(errMsg(e), 'warn'); return }
+          withBusy($('setBtn'), function () {
+            return rpc('setManualTrack', payload).then(function () {
+              formDirty = false
+              if (state) renderManual()
+            })
+          })
+        })
+
+        $('pauseBtn').addEventListener('click', function () {
+          var tr = state && state.track
+          if (!tr || tr.provider !== 'manual') return
+          var resume = !tr.isPlaying
+          withBusy($('pauseBtn'), function () {
+            return rpc('setManualTrack', {
+              isPlaying: resume,
+              progressMs: Math.round(currentProgress(tr)),
+              durationMs: Number(tr.durationMs) || 0
+            })
+          })
+        })
+
+        $('stopBtn').addEventListener('click', function () {
+          withBusy($('stopBtn'), function () { return rpc('clearTrack') })
+        })
+
+        $('pickArtBtn').addEventListener('click', function () {
+          withBusy($('pickArtBtn'), function () { return rpc('pickManualArt') })
+        })
+        $('clearArtBtn').addEventListener('click', function () {
+          withBusy($('clearArtBtn'), function () { return rpc('clearManualArt') })
+        })
+
+        $('copyBtn').addEventListener('click', function () {
+          var url = $('obsUrl').value
+          if (!url) return
+          copyText(url).then(function (ok) {
+            setBtn($('copyBtn'), ok ? 'check' : 'copy', ok ? 'Copied' : 'Copy failed')
+            setTimeout(function () { setBtn($('copyBtn'), 'copy', 'Copy') }, 1600)
+          })
+        })
+        $('obsUrl').addEventListener('focus', function () { $('obsUrl').select() })
+
+        var segBtns = $('themeSeg').querySelectorAll('button')
+        for (var i = 0; i < segBtns.length; i++) {
+          segBtns[i].addEventListener('click', function (e) {
+            var theme = e.currentTarget.getAttribute('data-theme')
+            if (!state || state.config.overlay.theme === theme) return
+            // Optimistic UI, then persist.
+            state.config.overlay.theme = theme
+            renderObs()
+            rpc('updateConfig', { overlay: { theme: theme } }).catch(function (err) { showNotice(errMsg(err), 'error') })
+          })
+        }
+      }
+
+      // ---------- Boot ----------
+      bind()
+
+      setInterval(function () {
+        if (state && state.track && state.track.isPlaying) tickProgress()
+      }, 250)
+
+      if (!api || !api.ipc) {
+        $('loading').textContent = 'Stagehand plugin bridge unavailable.'
+        return
+      }
+      if (typeof api.ipc.on === 'function') {
+        api.ipc.on('state', function (next) { applyState(next) })
+      }
+      rpc('getState').catch(function (e) {
+        $('loading').textContent = 'Could not load Now Playing: ' + errMsg(e)
+      })
+    })()
+  </script>
+</body>
+</html>

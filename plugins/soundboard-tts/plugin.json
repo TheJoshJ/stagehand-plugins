@@ -1,0 +1,57 @@
+{
+  "id": "soundboard-tts",
+  "name": "Soundboard & TTS",
+  "version": "1.0.0",
+  "description": "Hotkey sound pads, Channel Point audio redemptions, and a live TTS queue — all routed through a single local OBS Browser Source with custom uploaded audio.",
+  "author": "TheJoshJ",
+  "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/soundboard-tts",
+  "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/soundboard-tts/banner.png",
+  "tags": [
+    "Audio",
+    "Soundboard",
+    "TTS",
+    "OBS",
+    "Overlay"
+  ],
+  "changelog": "v1.0.0\n- Soundboard pad grid with 6 built-in Web Audio SFX presets + custom uploaded MP3/WAV/OGG clips\n- 4 global hotkey slots, Channel Point reward triggers, and Stop All panic control\n- Live TTS queue for Twitch cheers & redemptions routed cleanly through one OBS Browser Source",
+  "icon": {
+    "type": "heroicon",
+    "name": "SpeakerWaveIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "permissions": [
+    "overlay",
+    "twitch:events:read",
+    "twitch:chat:read",
+    "hotkeys",
+    "plugins:bus"
+  ],
+  "hotkeys": [
+    {
+      "id": "pad-1",
+      "label": "Soundboard Hotkey 1",
+      "description": "Play pad assigned to Hotkey 1"
+    },
+    {
+      "id": "pad-2",
+      "label": "Soundboard Hotkey 2",
+      "description": "Play pad assigned to Hotkey 2"
+    },
+    {
+      "id": "pad-3",
+      "label": "Soundboard Hotkey 3",
+      "description": "Play pad assigned to Hotkey 3"
+    },
+    {
+      "id": "pad-4",
+      "label": "Soundboard Hotkey 4",
+      "description": "Play pad assigned to Hotkey 4"
+    },
+    {
+      "id": "stop-all",
+      "label": "Stop all audio & TTS",
+      "description": "Immediately silence active soundboard & TTS playback"
+    }
+  ]
+}

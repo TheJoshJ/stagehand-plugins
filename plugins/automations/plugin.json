@@ -1,0 +1,48 @@
+{
+  "id": "automations",
+  "name": "Automations",
+  "version": "1.0.0",
+  "description": "Connect Twitch events, chat commands, global hotkeys, and every Stagehand plugin together with visual When → Do automation rules.",
+  "author": "TheJoshJ",
+  "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/automations",
+  "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/automations/banner.png",
+  "tags": ["Automation", "Twitch", "Hotkeys", "Bus"],
+  "changelog": "v1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
+  "icon": {
+    "type": "heroicon",
+    "name": "BoltIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "permissions": [
+    "twitch:events:read",
+    "twitch:chat:read",
+    "twitch:chat:send",
+    "twitch:stream:read",
+    "twitch:stream:write",
+    "hotkeys",
+    "plugins:bus"
+  ],
+  "hotkeys": [
+    {
+      "id": "slot-1",
+      "label": "Automation Slot 1",
+      "description": "Trigger any automation rule bound to Hotkey Slot 1"
+    },
+    {
+      "id": "slot-2",
+      "label": "Automation Slot 2",
+      "description": "Trigger any automation rule bound to Hotkey Slot 2"
+    },
+    {
+      "id": "slot-3",
+      "label": "Automation Slot 3",
+      "description": "Trigger any automation rule bound to Hotkey Slot 3"
+    },
+    {
+      "id": "slot-4",
+      "label": "Automation Slot 4",
+      "description": "Trigger any automation rule bound to Hotkey Slot 4"
+    }
+  ]
+}

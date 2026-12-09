@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Overlay</title>
+  <style>
+    :root {
+      --fs: 15px;
+      --bga: 0.72;
+      --acc: #e53935;
+      --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
+    body {
+      color: #faf9f5;
+      font-family: system-ui, -apple-system, 'Segoe UI', 'Inter', Roboto, sans-serif;
+      font-size: var(--fs);
+      line-height: 1.32;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+
+    .bdgs { display: inline-flex; gap: 0.22em; vertical-align: 0.1em; margin-right: 0.4em; flex-shrink: 0; }
+    .bdg {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.62em; font-weight: 800; letter-spacing: 0.04em;
+      line-height: 1; padding: 0.24em 0.38em 0.22em;
+      border-radius: 2px; color: #fff;
+      text-shadow: none;
+    }
+    .bdg.b { background: var(--acc); }
+    .bdg.mod { background: #1f9d55; }
+    .bdg.vip { background: #c2255c; }
+    .bdg.sub { background: #6d3fd1; }
+    .bdg.note { background: rgba(13, 13, 13, 0.6); color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+    .nm { font-weight: 700; }
+    .ts {
+      font-family: var(--mono); font-size: 0.72em; font-weight: 500;
+      color: rgba(250, 249, 245, 0.5);
+    }
+    .tx { color: #f4f3ee; overflow-wrap: anywhere; }
+    /* Keeps text legible even when the card backdrop is fully transparent. */
+    .shadow .nm, .shadow .tx, .shadow .ts { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 1px rgba(0, 0, 0, 0.9); }
+
+    .msg { transition: opacity 0.6s ease; }
+    .msg.faded { opacity: 0; }
+    .msg.gone { display: none; }
+
+    /* ---------- Stack ---------- */
+    .stack {
+      position: absolute; left: 0; right: 0; bottom: 0; max-height: 100%;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 8px;
+    }
+    .card {
+      flex-shrink: 0;
+      background: rgba(13, 13, 13, var(--bga));
+      border: 1px solid rgba(255, 255, 255, calc(var(--bga) * 0.08));
+      border-radius: 5px;
+      padding: 0.42em 0.72em 0.52em;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .card.first { box-shadow: inset 3px 0 0 var(--acc); padding-left: calc(0.72em + 3px); }
+    .card .meta { display: flex; align-items: center; min-width: 0; margin-bottom: 0.12em; }
+    .card .meta .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .card .ts { margin-left: 0.5em; flex-shrink: 0; }
+    .card .tx { display: block; }
+
+    .stack .card.enter { animation: cardIn 0.26s cubic-bezier(.2, .8, .2, 1) both; }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+    .stack .card.leaving {
+      transition: opacity 0.18s ease, transform 0.18s ease, height 0.22s ease 0.06s, margin 0.22s ease 0.06s, padding 0.22s ease 0.06s, border-width 0.22s ease 0.06s;
+      opacity: 0; transform: translateX(-14px);
+      height: 0 !important; margin-top: 0; padding-top: 0; padding-bottom: 0; border-width: 0;
+    }
+
+    /* ---------- Compact ---------- */
+    .compact {
+      position: absolute; left: 0; right: 0; bottom: 0; max-height: 100%;
+      padding: 8px;
+      display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .cblock {
+      display: flex; flex-direction: column; justify-content: flex-end;
+      min-height: 0; overflow: hidden;
+      background: rgba(13, 13, 13, var(--bga));
+      border: 1px solid rgba(255, 255, 255, calc(var(--bga) * 0.08));
+      border-radius: 5px;
+      padding: 0.42em 0.66em;
+    }
+    .cblock.empty { visibility: hidden; }
+    .line { flex-shrink: 0; padding: 0.08em 0; overflow: hidden; }
+    .line.first { box-shadow: inset 2px 0 0 var(--acc); padding-left: 0.5em; }
+    .line .ts { margin-right: 0.45em; }
+    .line .nm { margin-right: 0.05em; }
+    .compact .line.enter { animation: lineIn 0.22s ease both; }
+    @keyframes lineIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+    .compact .line.leaving {
+      transition: opacity 0.16s ease, height 0.2s ease 0.05s, padding 0.2s ease 0.05s;
+      opacity: 0; height: 0 !important; padding-top: 0; padding-bottom: 0;
+    }
+
+    /* ---------- Ticker ---------- */
+    .ticker {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 6px;
+    }
+    .tbar {
+      display: flex; align-items: stretch;
+      background: rgba(13, 13, 13, var(--bga));
+      border: 1px solid rgba(255, 255, 255, calc(var(--bga) * 0.08));
+      border-radius: 5px;
+      overflow: hidden;
+      min-height: 2.4em;
+    }
+    .tbar.empty { visibility: hidden; }
+    .tlabel {
+      display: flex; align-items: center; flex-shrink: 0;
+      padding: 0 0.8em;
+      font-family: var(--mono); font-size: 0.68em; font-weight: 800; letter-spacing: 0.12em;
+      color: #fff; background: var(--acc);
+    }
+    .tview {
+      position: relative; flex: 1; min-width: 0; overflow: hidden;
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 48px, #000 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 48px, #000 100%);
+    }
+    .ttrack {
+      position: absolute; top: 0; bottom: 0; right: 0;
+      display: flex; align-items: center; flex-wrap: nowrap;
+      will-change: transform;
+    }
+    .tk {
+      display: flex; align-items: center; flex-shrink: 0;
+      height: 100%;
+      white-space: nowrap;
+      padding: 0 0.9em;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      max-width: 62vw;
+      overflow: hidden;
+    }
+    .tk.first { box-shadow: inset 0 -3px 0 var(--acc); }
+    .tk .nm { margin-right: 0.45em; flex-shrink: 0; }
+    .tk .ts { margin-right: 0.5em; flex-shrink: 0; }
+    .tk .tx { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .ticker .tk.leaving {
+      transition: opacity 0.16s ease, max-width 0.26s ease 0.05s, padding 0.26s ease 0.05s, border-width 0.26s ease 0.05s;
+      opacity: 0; max-width: 0 !important; padding-left: 0; padding-right: 0; border-width: 0;
+    }
+    .ticker .tk.faded { opacity: 0; }
+
+    .noanim, .noanim * { animation: none !important; transition: none !important; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    ;(function () {
+      'use strict'
+
+      // "/p/<plugin-id>" — keeps state/event URLs correct with or without a trailing slash.
+      var m = /^\/p\/[^/]+/.exec(location.pathname)
+      var BASE = m ? m[0] : '.'
+      var LAYOUTS = ['stack', 'compact', 'ticker']
+      var LEAVE_MS = 320
+
+      var root = document.getElementById('root')
+      var config = null
+      var lastSeq = -1
+      var layoutKey = ''
+      var container = null // element that holds message nodes
+      var nodes = new Map() // id -> element (live, not leaving)
+      var es = null
+      var retryTimer = 0
+      var retryDelay = 1000
+
+      function h(tag, cls, text) {
+        var el = document.createElement(tag)
+        if (cls) el.className = cls
+        if (text != null) el.textContent = text
+        return el
+      }
+      function isHex(c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) }
+      function readable(hex) {
+        if (!isHex(hex)) return '#faf9f5'
+        var n = parseInt(hex.slice(1), 16)
+        var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255
+        var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+        if (lum >= 0.38) return hex
+        var t = Math.min(0.6, 0.38 - lum + 0.25)
+        r = Math.round(r + (255 - r) * t); g = Math.round(g + (255 - g) * t); b = Math.round(b + (255 - b) * t)
+        return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)
+      }
+      function hhmm(ts) {
+        var d = new Date(Number(ts) || Date.now())
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+      }
+      function num(v, d, lo, hi) {
+        var n = Number(v)
+        if (!isFinite(n)) n = d
+        return Math.min(hi, Math.max(lo, n))
+      }
+
+      function normalizeConfig(c) {
+        c = c && typeof c === 'object' ? c : {}
+        return {
+          layout: LAYOUTS.indexOf(c.layout) !== -1 ? c.layout : 'stack',
+          fontSize: num(c.fontSize, 15, 11, 28),
+          fadeAfterSec: num(c.fadeAfterSec, 0, 0, 300),
+          showBadges: c.showBadges !== false,
+          showTimestamps: Boolean(c.showTimestamps),
+          highlightFirstMessage: c.highlightFirstMessage !== false,
+          backgroundOpacity: num(c.backgroundOpacity, 0.72, 0, 1),
+          accentColor: isHex(c.accentColor) ? c.accentColor : '#e53935'
+        }
+      }
+
+      // ---------- Message elements ----------
+      function badges(msg) {
+        var list = []
+        if (msg.isNotice) list.push(['note', 'NOTE'])
+        if (config.showBadges) {
+          if (msg.isBroadcaster) list.push(['b', 'B'])
+          if (msg.isMod) list.push(['mod', 'MOD'])
+          if (msg.isVip) list.push(['vip', 'VIP'])
+          if (msg.isSubscriber) list.push(['sub', 'SUB'])
+        }
+        if (!list.length) return null
+        var wrap = h('span', 'bdgs')
+        for (var i = 0; i < list.length; i++) wrap.appendChild(h('span', 'bdg ' + list[i][0], list[i][1]))
+        return wrap
+      }
+      function nameEl(msg) {
+        var el = h('span', 'nm', msg.userDisplayName || msg.userName || 'Viewer')
+        el.style.color = readable(msg.color)
+        return el
+      }
+      function append(parent, kids) {
+        for (var i = 0; i < kids.length; i++) {
+          var k = kids[i]
+          if (k == null) continue
+          parent.appendChild(typeof k === 'string' ? document.createTextNode(k) : k)
+        }
+        return parent
+      }
+
+      function buildMsg(msg) {
+        var first = config.highlightFirstMessage && msg.isFirstMessage
+        var ts = config.showTimestamps ? h('span', 'ts', hhmm(msg.timestamp)) : null
+        var el
+        if (config.layout === 'compact') {
+          el = append(h('div', 'msg line' + (first ? ' first' : '')), [ts, badges(msg), nameEl(msg), ': ', h('span', 'tx', msg.text || '')])
+        } else if (config.layout === 'ticker') {
+          el = append(h('div', 'msg tk' + (first ? ' first' : '')), [ts, badges(msg), nameEl(msg), h('span', 'tx', msg.text || '')])
+        } else {
+          var meta = append(h('div', 'meta'), [badges(msg), nameEl(msg), ts])
+          el = append(h('div', 'msg card' + (first ? ' first' : '')), [meta, h('span', 'tx', msg.text || '')])
+        }
+        el.dataset.id = msg.id
+        el.dataset.ts = String(Number(msg.timestamp) || Date.now())
+        return el
+      }
+
+      // ---------- Layout shell ----------
+      function buildShell() {
+        root.textContent = ''
+        nodes.clear()
+        var wrap
+        if (config.layout === 'ticker') {
+          wrap = h('div', 'ticker shadow')
+          var bar = h('div', 'tbar empty')
+          var view = h('div', 'tview')
+          container = h('div', 'ttrack')
+          view.appendChild(container)
+          bar.appendChild(h('span', 'tlabel', 'CHAT'))
+          bar.appendChild(view)
+          wrap.appendChild(bar)
+        } else if (config.layout === 'compact') {
+          wrap = h('div', 'compact shadow')
+          container = h('div', 'cblock empty')
+          wrap.appendChild(container)
+        } else {
+          wrap = h('div', 'stack shadow')
+          container = wrap
+        }
+        root.appendChild(wrap)
+      }
+
+      function applyVars() {
+        var s = document.documentElement.style
+        s.setProperty('--fs', config.fontSize + 'px')
+        s.setProperty('--bga', String(config.backgroundOpacity))
+        s.setProperty('--acc', config.accentColor)
+      }
+
+      // ---------- Diff / render ----------
+      function removeNode(el) {
+        if (el.classList.contains('leaving')) return
+        if (config.layout === 'ticker') {
+          el.style.maxWidth = el.offsetWidth + 'px'
+        } else {
+          el.style.height = el.offsetHeight + 'px'
+        }
+        void el.offsetWidth
+        el.classList.add('leaving')
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el)
+          updateEmpty()
+        }, LEAVE_MS)
+      }
+
+      function updateEmpty() {
+        if (!container) return
+        var any = false
+        nodes.forEach(function (el) { if (!el.classList.contains('gone')) any = true })
+        var shell = config.layout === 'ticker' ? container.parentNode.parentNode : container
+        if (shell !== root.firstChild) shell.classList.toggle('empty', !any)
+      }
+
+      function render(messages, instant) {
+        var wantIds = new Set()
+        for (var i = 0; i < messages.length; i++) wantIds.add(messages[i].id)
+
+        // 1. Removed messages animate out immediately (mod deletes, clears, trims).
+        nodes.forEach(function (el, id) {
+          if (!wantIds.has(id)) {
+            nodes.delete(id)
+            if (instant) { if (el.parentNode) el.parentNode.removeChild(el) } else removeNode(el)
+          }
+        })
+
+        // 2. Insert new messages in order; existing nodes are never moved (no animation restarts).
+        var added = []
+        var anchor = null // last live node placed
+        for (var j = 0; j < messages.length; j++) {
+          var msg = messages[j]
+          var el = nodes.get(msg.id)
+          if (!el) {
+            el = buildMsg(msg)
+            if (!instant) el.classList.add('enter')
+            var ref = anchor ? anchor.nextSibling : container.firstChild
+            container.insertBefore(el, ref)
+            nodes.set(msg.id, el)
+            added.push(el)
+          }
+          anchor = el
+        }
+
+        if (config.layout === 'ticker' && added.length && !instant) slideTicker(added)
+        tickFade()
+        updateEmpty()
+      }
+
+      // FLIP slide: shift the track right by the new items' width, then glide back to 0.
+      function slideTicker(added) {
+        var w = 0
+        for (var i = 0; i < added.length; i++) w += added[i].offsetWidth
+        if (!w) return
+        container.style.transition = 'none'
+        container.style.transform = 'translateX(' + w + 'px)'
+        void container.offsetWidth
+        container.style.transition = 'transform 0.5s cubic-bezier(.2, .8, .2, 1)'
+        container.style.transform = 'translateX(0)'
+      }
+
+      function tickFade() {
+        if (!config) return
+        var limit = config.fadeAfterSec > 0 ? config.fadeAfterSec * 1000 : 0
+        var now = Date.now()
+        var changed = false
+        nodes.forEach(function (el) {
+          var old = limit > 0 && now - Number(el.dataset.ts) > limit
+          if (old) {
+            if (!el.classList.contains('faded')) {
+              el.classList.add('faded')
+              changed = true
+              ;(function (node) {
+                node._fadeT = setTimeout(function () {
+                  if (node.classList.contains('faded')) { node.classList.add('gone'); updateEmpty() }
+                }, 650)
+              })(el)
+            }
+          } else if (el.classList.contains('faded') || el.classList.contains('gone')) {
+            clearTimeout(el._fadeT)
+            el.classList.remove('gone')
+            el.classList.remove('faded')
+            changed = true
+          }
+        })
+        if (changed) updateEmpty()
+      }
+
+      // SSE events are ordered and always applied (the plugin's seq restarts at 0 after a reload);
+      // a /state.json snapshot is skipped if a newer SSE state already arrived while it was in flight.
+      function applyState(payload, fromSnapshot) {
+        if (!payload || typeof payload !== 'object') return
+        var seq = Number(payload.seq)
+        if (fromSnapshot && isFinite(seq) && seq < lastSeq) return
+        if (isFinite(seq)) lastSeq = seq
+
+        var next = normalizeConfig(payload.config)
+        var messages = Array.isArray(payload.messages)
+          ? payload.messages.filter(function (m) { return m && typeof m.id === 'string' })
+          : []
+        var key = [next.layout, next.showBadges, next.showTimestamps, next.highlightFirstMessage].join('|')
+        var rebuild = !config || key !== layoutKey
+        config = next
+        applyVars()
+
+        if (rebuild) {
+          layoutKey = key
+          root.classList.add('noanim')
+          buildShell()
+          render(messages, true)
+          void root.offsetWidth
+          root.classList.remove('noanim')
+        } else {
+          render(messages, false)
+        }
+      }
+
+      // ---------- Connection ----------
+      function loadSnapshot() {
+        return fetch(BASE + '/state.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null })
+          .then(function (s) { if (s) applyState(s, true) })
+          .catch(function () {})
+      }
+
+      function connect() {
+        clearTimeout(retryTimer)
+        if (es) { try { es.close() } catch (e) {} }
+        loadSnapshot()
+        try {
+          es = new EventSource(BASE + '/events')
+        } catch (e) {
+          scheduleRetry()
+          return
+        }
+        es.addEventListener('state', function (ev) {
+          retryDelay = 1000
+          try { applyState(JSON.parse(ev.data)) } catch (e) {}
+        })
+        es.onopen = function () { retryDelay = 1000 }
+        es.onerror = function () {
+          if (es) es.close()
+          es = null
+          scheduleRetry()
+        }
+      }
+      function scheduleRetry() {
+        clearTimeout(retryTimer)
+        retryTimer = setTimeout(connect, retryDelay)
+        retryDelay = Math.min(10000, Math.round(retryDelay * 1.6))
+      }
+
+      setInterval(tickFade, 1000)
+      connect()
+    })()
+  </script>
+</body>
+</html>

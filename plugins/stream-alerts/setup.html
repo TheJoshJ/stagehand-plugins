@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stream Alerts &amp; Goals Setup</title>
+  <style>
+    :root {
+      --canvas: #0d0d0d;
+      --surface: #141413;
+      --raised: #181817;
+      --hover: #1c1c1b;
+      --hairline: #1f1f1e;
+      --border: #262624;
+      --border-strong: #34332f;
+      --fg: #faf9f5;
+      --soft: #d9d7d0;
+      --muted: #8f8d87;
+      --faint: #5e5c57;
+      --accent: #e53935;
+      --accent-hover: #cc2f2c;
+      --accent-tint: #1e1312;
+      --accent-line: #4a2220;
+      --live: #34d399;
+      --amber: #d9a441;
+      --font: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; border: 3px solid var(--canvas); }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button {
+      color: var(--fg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      height: 30px;
+      padding: 0 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+    }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button.quiet { background: transparent; border-color: transparent; color: var(--muted); }
+    button.quiet:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+    button.icon { width: 30px; padding: 0; }
+
+    input[type=text], input[type=number], input:not([type]), select {
+      height: 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0 10px;
+      color: var(--fg);
+      outline: none;
+      min-width: 0;
+      width: 100%;
+    }
+    input:focus, select:focus { border-color: #4a4944; }
+    input::placeholder { color: var(--faint); }
+    input:disabled, select:disabled { color: var(--faint); cursor: default; }
+    select option { background: var(--surface); color: var(--fg); }
+    input[readonly] { color: var(--soft); font-family: var(--mono); font-size: 11.5px; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    input[type=color] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 32px; height: 32px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--surface);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 20px;
+      background: transparent;
+      margin: 0;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--fill, 50%), var(--border) var(--fill, 50%)); }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px; height: 12px;
+      margin-top: -4px;
+      border-radius: 3px;
+      background: var(--fg);
+      border: 0;
+    }
+
+    /* Shell */
+    .shell { height: 100%; display: flex; flex-direction: column; }
+    .top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 20px 0;
+      flex-shrink: 0;
+      min-width: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .brand .mark {
+      width: 24px; height: 24px; border-radius: 5px;
+      background: var(--accent-tint); border: 1px solid var(--accent-line); color: #f08a86;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand .name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .save { color: var(--faint); font-size: 11.5px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+    .save .d { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+    .save.saving .d { background: var(--amber); }
+    .save.saved .d { background: var(--live); }
+    .save.error { color: #f0a3a3; }
+    .save.error .d { background: var(--accent); }
+
+    .tabs {
+      display: flex;
+      gap: 2px;
+      padding: 10px 20px 0;
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      height: 34px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      box-shadow: inset 0 -2px 0 transparent;
+    }
+    .tab:hover:not(:disabled) { background: transparent; color: var(--fg); }
+    .tab[aria-selected="true"] { color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
+
+    main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+    .pane[hidden] { display: none; }
+
+    /* Shared form pieces */
+    .group { padding: 16px 20px; border-bottom: 1px solid var(--hairline); }
+    .group:last-child { border-bottom: 0; }
+    .gtitle { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .gtitle .hint { font-weight: 400; color: var(--faint); }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 14px; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field.span { grid-column: 1 / -1; }
+    .field > label, .flabel { color: var(--muted); font-size: 11.5px; font-weight: 500; }
+    .field .help { color: var(--faint); font-size: 11px; }
+    .inline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .inline > input[type=text] { flex: 1; }
+    .unit { position: relative; }
+    .unit input { padding-right: 34px; }
+    .unit .u { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 11px; pointer-events: none; }
+
+    /* Switch (square-cornered) */
+    .switch {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 30px; padding: 0 2px; border: 0; background: transparent; color: var(--soft); font-weight: 500;
+    }
+    .switch:hover:not(:disabled) { background: transparent; color: var(--fg); }
+    .switch .track {
+      position: relative; width: 30px; height: 16px; border-radius: 4px;
+      background: var(--border); border: 1px solid var(--border-strong); flex-shrink: 0;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .switch .track::after {
+      content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 2px;
+      background: var(--muted); transition: transform 0.12s, background 0.12s;
+    }
+    .switch[aria-checked="true"] .track { background: var(--accent); border-color: var(--accent); }
+    .switch[aria-checked="true"] .track::after { transform: translateX(14px); background: #fff; }
+    .switch-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+    .switch-row + .switch-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hairline); }
+    .switch-row .txt { flex: 1; min-width: 0; }
+    .switch-row .t1 { font-weight: 500; }
+    .switch-row .t2 { color: var(--faint); font-size: 11px; }
+
+    /* Segmented */
+    .seg { display: flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; min-width: 0; }
+    .seg button {
+      flex: 1; min-width: 0; height: 28px; padding: 0 6px; border: 0; border-radius: 0;
+      background: var(--surface); color: var(--muted); font-size: 11.5px; text-transform: capitalize;
+    }
+    .seg button + button { border-left: 1px solid var(--border); }
+    .seg button[aria-pressed="true"] { background: var(--accent-tint); color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
+
+    /* Alert rules */
+    .rules {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "types" "editor" "globals";
+    }
+    .side { grid-area: types; border-bottom: 1px solid var(--hairline); min-width: 0; }
+    .editor { grid-area: editor; }
+    .globals { grid-area: globals; }
+    .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; padding: 12px 20px 14px; }
+    .type {
+      height: 38px; justify-content: flex-start; gap: 9px; padding: 0 10px;
+      border-color: transparent; background: transparent; text-align: left; color: var(--soft); min-width: 0;
+    }
+    .type:hover:not(:disabled) { background: var(--hover); }
+    .type[aria-selected="true"] { background: var(--surface); border-color: var(--border); color: var(--fg); box-shadow: inset 2px 0 0 var(--a); }
+    .type .sw { width: 8px; height: 8px; border-radius: 2px; background: var(--a); flex-shrink: 0; }
+    .type .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .type .st { font-size: 10.5px; color: var(--faint); font-weight: 600; }
+    .type.off .sw { opacity: 0.35; }
+    .side-label { padding: 14px 20px 0; color: var(--faint); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+    .globals { padding: 12px 20px 18px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--hairline); }
+    .globals .gtitle { margin: 0; }
+    .vol { display: flex; align-items: center; gap: 10px; }
+    .vol .pct { width: 38px; text-align: right; color: var(--soft); font-size: 11.5px; flex-shrink: 0; }
+
+    .editor { min-width: 0; }
+    .ed-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--hairline); flex-wrap: wrap; }
+    .ed-head .sw { width: 4px; height: 32px; border-radius: 2px; background: var(--a); flex-shrink: 0; }
+    .ed-head .ttl { flex: 1; min-width: 140px; }
+    .ed-head .t1 { font-size: 15px; font-weight: 700; }
+    .ed-head .t2 { color: var(--faint); font-size: 11.5px; font-family: var(--mono); }
+    .ed-head .acts { display: flex; align-items: center; gap: 10px; }
+
+    .tokens { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tok {
+      height: 22px; padding: 0 6px; border-radius: 3px;
+      font-family: var(--mono); font-size: 11px; font-weight: 500;
+      background: var(--raised); border: 1px solid var(--border); color: var(--soft);
+    }
+    .tok:hover:not(:disabled) { border-color: var(--border-strong); color: var(--fg); }
+    .tok.rel { color: var(--fg); border-color: #3b3a36; }
+
+    .preview {
+      display: flex; margin-top: 12px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+      background: #0f0f0e;
+    }
+    .preview .bar { width: 3px; background: var(--a); flex-shrink: 0; }
+    .preview .pb { padding: 10px 12px; min-width: 0; flex: 1; }
+    .preview .pl { font-size: 10px; font-family: var(--mono); color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+    .preview .ph { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+    .preview .ph .u { color: var(--a); }
+    .preview .ps { color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+
+    .asset { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+    .thumb {
+      width: 112px; height: 63px; border-radius: 5px; border: 1px solid var(--border); background: #0a0a0a;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; color: var(--faint);
+    }
+    .thumb img, .thumb video { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .thumb.snd { width: 40px; height: 40px; }
+    .asset .meta { flex: 1; min-width: 120px; }
+    .asset .an { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .asset .ak { color: var(--faint); font-size: 11px; }
+    .asset .ab { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sound-row { display: flex; gap: 6px; align-items: center; }
+    .sound-row select { flex: 1; }
+    .divider { height: 1px; background: var(--hairline); margin: 14px 0; }
+
+    /* Goal */
+    .goal-preview { padding: 20px; border-bottom: 1px solid var(--hairline); background: repeating-conic-gradient(#111110 0% 25%, #0d0d0d 0% 50%) 0 0 / 16px 16px; }
+    .gp {
+      max-width: 500px; margin: 0 auto; padding: 12px 16px 14px; border-radius: 6px;
+      background: rgba(14, 14, 13, 0.88); border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .gp.off { opacity: 0.35; }
+    .gp-top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 9px; }
+    .gp-title { flex: 1; min-width: 0; font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gp-num { font-weight: 700; white-space: nowrap; }
+    .gp-num .t { color: var(--muted); font-weight: 600; }
+    .gp-pct { color: var(--g); font-weight: 800; white-space: nowrap; }
+    .gp-track { height: 12px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .gp-track i { display: block; height: 100%; background: var(--g); transition: width 0.4s cubic-bezier(.2,.8,.2,1); }
+    .gp-note { text-align: center; color: var(--faint); font-size: 11px; margin-top: 10px; }
+
+    /* OBS sources */
+    .src { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); overflow: hidden; }
+    .src + .src { margin-top: 14px; }
+    .src-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--hairline); flex-wrap: wrap; }
+    .src-head .t1 { font-weight: 700; font-size: 13px; flex: 1; min-width: 120px; }
+    .dim { font-family: var(--mono); font-size: 11px; color: var(--soft); border: 1px solid var(--border); border-radius: 3px; padding: 2px 6px; white-space: nowrap; }
+    .src-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+    .url-row { display: flex; gap: 6px; min-width: 0; }
+    .url-row input { flex: 1; }
+    .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 6px; }
+    .steps li { counter-increment: s; display: flex; gap: 8px; color: var(--muted); }
+    .steps li::before {
+      content: counter(s); flex-shrink: 0; width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-family: var(--mono); color: var(--soft);
+    }
+    .steps b { color: var(--fg); font-weight: 600; }
+    .callout { display: flex; gap: 8px; padding: 9px 11px; border: 1px solid #3a3220; background: #17150f; border-radius: 5px; color: #d8be86; font-size: 11.5px; }
+    .callout svg.i { margin-top: 1px; }
+    .foot-note { color: var(--faint); font-size: 11.5px; margin-top: 14px; }
+
+    .loading { padding: 40px 20px; color: var(--faint); text-align: center; }
+
+    @media (min-width: 760px) {
+      .rules {
+        grid-template-columns: 236px minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas: "types editor" "globals editor";
+        min-height: 100%;
+      }
+      .side { border-bottom: 0; border-right: 1px solid var(--hairline); }
+      .globals { border-right: 1px solid var(--hairline); }
+      .types { grid-template-columns: minmax(0, 1fr); padding: 8px 12px 14px; gap: 2px; }
+      .side-label { padding: 16px 22px 0; }
+      .globals { padding: 14px 20px 20px; }
+    }
+    @media (max-width: 420px) {
+      .top, .tabs { padding-left: 14px; padding-right: 14px; }
+      .group, .ed-head { padding-left: 14px; padding-right: 14px; }
+      .types, .globals { padding-left: 14px; padding-right: 14px; }
+      .side-label { padding-left: 14px; }
+      .goal-preview { padding: 14px; }
+      .save .lbl { display: none; }
+      .tab { padding: 0 9px; }
+      .url-row { flex-wrap: wrap; }
+      .url-row input { flex: 1 1 100%; }
+      .url-row button.primary { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="brand">
+        <span class="mark" id="brandMark"></span>
+        <span class="name">Stream Alerts &amp; Goals</span>
+      </div>
+      <span class="save" id="save"><i class="d"></i><span class="lbl" id="saveLbl">Loading…</span></span>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="Setup sections">
+      <button class="tab" role="tab" id="tab-rules" aria-controls="pane-rules" aria-selected="true" data-tab="rules">Alert Rules</button>
+      <button class="tab" role="tab" id="tab-goal" aria-controls="pane-goal" aria-selected="false" data-tab="goal">Goal Bar</button>
+      <button class="tab" role="tab" id="tab-obs" aria-controls="pane-obs" aria-selected="false" data-tab="obs">OBS Sources</button>
+    </nav>
+    <main id="main">
+      <div class="loading" id="loading">Loading settings…</div>
+      <section class="pane" id="pane-rules" role="tabpanel" aria-labelledby="tab-rules" hidden></section>
+      <section class="pane" id="pane-goal" role="tabpanel" aria-labelledby="tab-goal" hidden></section>
+      <section class="pane" id="pane-obs" role="tabpanel" aria-labelledby="tab-obs" hidden></section>
+    </main>
+  </div>
+
+  <script>
+    ;(function () {
+      'use strict'
+      const api = window.stagehandPlugin
+
+      const ICONS = {
+        bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+        play: '<path d="M7 5v14l11-7z"/>',
+        stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+        upload: '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+        x: '<path d="M18 6 6 18"/><path d="M6 6l12 12"/>',
+        copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+        image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+        music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+        info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+        bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>'
+      }
+
+      const TYPES = ['sub', 'resub', 'gift_sub', 'cheer', 'follow', 'raid', 'redemption']
+      const TYPE_NAME = { sub: 'Sub', resub: 'Resub', gift_sub: 'Gift Sub', cheer: 'Cheer', follow: 'Follow', raid: 'Raid', redemption: 'Redemption' }
+      const TOKENS = ['user', 'amount', 'months', 'tier', 'bits', 'viewers', 'reward', 'message']
+      const RELEVANT = {
+        sub: ['user', 'tier', 'message'],
+        resub: ['user', 'months', 'tier', 'message'],
+        gift_sub: ['user', 'amount', 'tier'],
+        cheer: ['user', 'bits', 'amount', 'message'],
+        follow: ['user'],
+        raid: ['user', 'viewers', 'amount'],
+        redemption: ['user', 'reward', 'amount', 'message']
+      }
+      const MIN_HELP = {
+        sub: null,
+        follow: null,
+        resub: 'Only alert at or above this many months',
+        gift_sub: 'Only alert at or above this many gifted subs',
+        cheer: 'Only alert at or above this many bits',
+        raid: 'Only alert at or above this many raiders',
+        redemption: 'Only alert at or above this reward cost (pts)'
+      }
+      const SAMPLES = {
+        sub: { user: 'Starlight_Kai', amount: '1', months: '1', tier: 'Tier 1', bits: '0', viewers: '0', reward: '', message: "Hyped for today's stream!" },
+        resub: { user: 'PixelWarden', amount: '12', months: '12', tier: 'Tier 2', bits: '0', viewers: '0', reward: '', message: "12 months strong, let's go!" },
+        gift_sub: { user: 'Generous_Nova', amount: '5', months: '1', tier: 'Tier 1', bits: '0', viewers: '0', reward: '', message: '' },
+        cheer: { user: 'BitWizard', amount: '500', months: '1', tier: '', bits: '500', viewers: '0', reward: '', message: 'Take my energy! Cheer500' },
+        follow: { user: 'Newcomer_Sam', amount: '1', months: '1', tier: '', bits: '0', viewers: '0', reward: '', message: '' },
+        raid: { user: 'Commander_Vex', amount: '42', months: '1', tier: '', bits: '0', viewers: '42', reward: '', message: '' },
+        redemption: { user: 'Hydrated_Hero', amount: '500', months: '1', tier: '', bits: '0', viewers: '0', reward: 'Hydrate!', message: 'Drink some water!' }
+      }
+      const SOUND_PRESETS = [
+        ['chime', 'Chime'], ['fanfare', 'Fanfare'], ['coins', 'Coins'], ['horn', 'Horn'], ['soft', 'Soft'], ['none', 'None (silent)']
+      ]
+      const GOAL_KINDS = [['subs', 'Subscribers'], ['followers', 'Followers'], ['bits', 'Bits'], ['custom', 'Custom (manual)']]
+      const AUTO_HELP = {
+        subs: 'Counts new subs, resubs & gifted subs; syncs total from Twitch when available',
+        followers: 'Counts new follows; syncs follower total from Twitch when available',
+        bits: 'Adds every cheer’s bits to the current value',
+        custom: 'Custom goals are adjusted manually from the live deck'
+      }
+
+      let state = null
+      let tab = 'rules'
+      let selected = 'sub'
+      let lastTemplateField = 'headline'
+      let built = false
+      const els = {}
+      const pendingRule = {}
+      const ruleTimers = {}
+      let pendingGlobal = {}
+      let globalTimer = null
+      let pendingGoal = {}
+      let goalTimer = null
+      let inflight = 0
+      let saveErr = null
+
+      try {
+        const savedTab = localStorage.getItem('sa-setup-tab')
+        if (savedTab === 'rules' || savedTab === 'goal' || savedTab === 'obs') tab = savedTab
+        const savedType = localStorage.getItem('sa-setup-type')
+        if (TYPES.indexOf(savedType) !== -1) selected = savedType
+      } catch (e) { /* storage unavailable */ }
+
+      // ---------- DOM helpers ----------
+      function h(tag, props, children) {
+        const el = document.createElement(tag)
+        if (props) {
+          for (const k in props) {
+            const v = props[k]
+            if (v == null || v === false) continue
+            if (k === 'class') el.className = v
+            else if (k === 'text') el.textContent = v
+            else if (k === 'style') { for (const s in v) el.style.setProperty(s, v[s]) }
+            else if (k === 'data') { for (const d in v) el.dataset[d] = v[d] }
+            else if (k === 'on') { for (const ev in v) el.addEventListener(ev, v[ev]) }
+            else if (k === 'value') el.value = v
+            else el.setAttribute(k, v === true ? '' : v)
+          }
+        }
+        if (children != null) {
+          const list = Array.isArray(children) ? children : [children]
+          for (const c of list) {
+            if (c == null || c === false) continue
+            el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c)
+          }
+        }
+        return el
+      }
+      function icon(name) {
+        const wrap = document.createElement('span')
+        // ICONS are static constant markup — never user data.
+        wrap.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'
+        return wrap.firstChild
+      }
+      function replaceKids(el, kids) {
+        el.textContent = ''
+        for (const k of kids) if (k) el.appendChild(k)
+      }
+      function safeColor(c, fallback) {
+        return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : (fallback || '#e53935')
+      }
+      function normHex(raw) {
+        let c = String(raw || '').trim()
+        if (/^#?[0-9a-f]{3}$/i.test(c)) { c = c.replace('#', ''); c = '#' + c[0] + c[0] + c[1] + c[1] + c[2] + c[2] }
+        else if (/^[0-9a-f]{6}$/i.test(c)) c = '#' + c
+        return /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null
+      }
+      function setVal(el, v) {
+        if (!el || document.activeElement === el) return
+        const s = v == null ? '' : String(v)
+        if (el.value !== s) el.value = s
+      }
+      function switchEl(id, label, onToggle) {
+        const b = h('button', { class: 'switch', role: 'switch', 'aria-checked': 'false', id: id, type: 'button', on: { click: () => onToggle(b.getAttribute('aria-checked') !== 'true') } }, [
+          h('span', { class: 'track' }),
+          label ? h('span', { text: label }) : null
+        ])
+        if (!label) b.setAttribute('aria-label', id)
+        return b
+      }
+      function setSwitch(el, on) { if (el) el.setAttribute('aria-checked', on ? 'true' : 'false') }
+      function seg(name, options, onPick) {
+        const wrap = h('div', { class: 'seg', role: 'group', 'aria-label': name })
+        for (const o of options) {
+          wrap.appendChild(h('button', { type: 'button', 'aria-pressed': 'false', data: { v: o }, text: o, on: { click: () => onPick(o) } }))
+        }
+        return wrap
+      }
+      function setSeg(wrap, value) {
+        if (!wrap) return
+        for (const b of wrap.children) b.setAttribute('aria-pressed', b.dataset.v === value ? 'true' : 'false')
+      }
+
+      // ---------- IPC / saving ----------
+      function unwrap(res) {
+        if (res && typeof res === 'object' && 'ok' in res) {
+          if (res.ok) return res.data
+          throw new Error(res.error || 'Request failed')
+        }
+        return res
+      }
+      async function call(channel, payload) {
+        return unwrap(await api.ipc.invoke(channel, payload))
+      }
+      function setSave(mode, text) {
+        const el = document.getElementById('save')
+        el.className = 'save ' + mode
+        document.getElementById('saveLbl').textContent = text
+        el.title = text
+      }
+      async function send(channel, payload, okText) {
+        inflight += 1
+        setSave('saving', 'Saving…')
+        try {
+          const res = await call(channel, payload)
+          saveErr = null
+          if (res && typeof res === 'object' && res.config) applyState(res)
+          return res
+        } catch (e) {
+          saveErr = e && e.message ? e.message : String(e)
+          throw e
+        } finally {
+          inflight -= 1
+          if (inflight === 0) {
+            if (saveErr) setSave('error', saveErr)
+            else setSave('saved', okText || 'All changes saved')
+          }
+        }
+      }
+      function report(e) {
+        const msg = e && e.message ? e.message : String(e)
+        setSave('error', msg)
+      }
+      function queueRule(type, patch, delay) {
+        pendingRule[type] = Object.assign(pendingRule[type] || {}, patch)
+        if (state) state.config.rules[type] = Object.assign({}, state.config.rules[type], patch)
+        clearTimeout(ruleTimers[type])
+        setSave('saving', 'Saving…')
+        ruleTimers[type] = setTimeout(() => flushRule(type), delay == null ? 350 : delay)
+        if (type === selected) { renderPreview(); renderTypeList() }
+      }
+      function flushRule(type) {
+        clearTimeout(ruleTimers[type])
+        const patch = pendingRule[type]
+        if (!patch) return Promise.resolve()
+        delete pendingRule[type]
+        return send('updateRule', { type: type, patch: patch }).catch(report)
+      }
+      function queueGlobal(patch, delay) {
+        pendingGlobal = Object.assign(pendingGlobal, patch)
+        if (state) state.config.global = Object.assign({}, state.config.global, patch)
+        clearTimeout(globalTimer)
+        setSave('saving', 'Saving…')
+        globalTimer = setTimeout(flushGlobal, delay == null ? 300 : delay)
+        syncGlobals()
+      }
+      function flushGlobal() {
+        clearTimeout(globalTimer)
+        const patch = pendingGlobal
+        pendingGlobal = {}
+        if (!Object.keys(patch).length) return Promise.resolve()
+        return send('updateGlobal', patch).catch(report)
+      }
+      function queueGoal(patch, delay) {
+        pendingGoal = Object.assign(pendingGoal, patch)
+        if (state) state.config.goal = Object.assign({}, state.config.goal, patch)
+        clearTimeout(goalTimer)
+        setSave('saving', 'Saving…')
+        goalTimer = setTimeout(flushGoal, delay == null ? 350 : delay)
+        syncGoal()
+      }
+      function flushGoal() {
+        clearTimeout(goalTimer)
+        const patch = pendingGoal
+        pendingGoal = {}
+        if (!Object.keys(patch).length) return Promise.resolve()
+        return send('updateGoal', patch).catch(report)
+      }
+      function flushAll() {
+        for (const t of Object.keys(pendingRule)) flushRule(t)
+        flushGlobal()
+        flushGoal()
+      }
+      window.addEventListener('beforeunload', flushAll)
+      document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll() })
+
+      // ---------- Template preview ----------
+      function renderTemplate(tpl, tokens) {
+        if (typeof tpl !== 'string' || !tpl) return ''
+        return tpl.replace(/\{(user|amount|months|tier|bits|viewers|reward|message)\}/gi, (m, k) => {
+          const key = String(k).toLowerCase()
+          return Object.prototype.hasOwnProperty.call(tokens, key) ? String(tokens[key]) : m
+        }).replace(/\s{2,}/g, ' ').trim()
+      }
+
+      // ---------- Sound preview (Web Audio synth, mirrors overlay) ----------
+      let audioCtx = null
+      let previewAudio = null
+      function synth(name, volume) {
+        if (name === 'none') return 0
+        const AC = window.AudioContext || window.webkitAudioContext
+        if (!AC) return 0
+        if (!audioCtx) audioCtx = new AC()
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {})
+        return playPreset(audioCtx, name, volume)
+      }
+      function playPreset(ctx, name, volume) {
+        const master = ctx.createGain()
+        master.gain.value = Math.max(0, Math.min(1, volume))
+        master.connect(ctx.destination)
+        const t0 = ctx.currentTime + 0.03
+        function tone(freq, start, dur, type, peak, opt) {
+          opt = opt || {}
+          const o = ctx.createOscillator()
+          o.type = type
+          o.frequency.setValueAtTime(freq, t0 + start)
+          if (opt.slideTo) o.frequency.exponentialRampToValueAtTime(opt.slideTo, t0 + start + dur * 0.6)
+          const g = ctx.createGain()
+          const atk = opt.attack || 0.006
+          g.gain.setValueAtTime(0.0001, t0 + start)
+          g.gain.exponentialRampToValueAtTime(peak, t0 + start + atk)
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + start + dur)
+          let node = o
+          if (opt.lp) {
+            const f = ctx.createBiquadFilter()
+            f.type = 'lowpass'
+            f.frequency.value = opt.lp
+            o.connect(f)
+            node = f
+          }
+          node.connect(g)
+          g.connect(master)
+          o.start(t0 + start)
+          o.stop(t0 + start + dur + 0.05)
+        }
+        switch (name) {
+          case 'chime':
+            tone(1318.5, 0, 0.9, 'sine', 0.32)
+            tone(2637, 0, 0.35, 'sine', 0.05)
+            tone(1975.5, 0.13, 1.1, 'sine', 0.26)
+            tone(3951, 0.13, 0.4, 'sine', 0.03)
+            return 1.3
+          case 'fanfare':
+            tone(523.25, 0.0, 0.2, 'sawtooth', 0.14, { lp: 2600 })
+            tone(659.25, 0.11, 0.2, 'sawtooth', 0.14, { lp: 2600 })
+            tone(783.99, 0.22, 0.2, 'sawtooth', 0.14, { lp: 2600 })
+            tone(1046.5, 0.34, 0.95, 'sawtooth', 0.16, { lp: 3000, attack: 0.015 })
+            tone(783.99, 0.34, 0.95, 'triangle', 0.12, { attack: 0.015 })
+            tone(523.25, 0.34, 0.95, 'triangle', 0.1, { attack: 0.015 })
+            return 1.35
+          case 'coins':
+            tone(987.77, 0.0, 0.08, 'square', 0.08)
+            tone(1318.5, 0.075, 0.42, 'square', 0.08)
+            tone(987.77, 0.3, 0.08, 'square', 0.06)
+            tone(1318.5, 0.375, 0.45, 'square', 0.06)
+            return 0.9
+          case 'horn':
+            tone(196, 0, 0.42, 'sawtooth', 0.2, { lp: 1100, attack: 0.03 })
+            tone(261.63, 0.4, 1.05, 'sawtooth', 0.22, { lp: 1400, attack: 0.03 })
+            tone(392, 0.4, 1.05, 'sawtooth', 0.09, { lp: 1600, attack: 0.03 })
+            tone(130.81, 0.4, 1.05, 'triangle', 0.16, { attack: 0.03 })
+            return 1.5
+          case 'soft':
+            tone(880, 0, 1.2, 'sine', 0.18, { attack: 0.06 })
+            tone(1108.73, 0.18, 1.2, 'sine', 0.13, { attack: 0.06 })
+            tone(1318.5, 0.36, 1.1, 'sine', 0.08, { attack: 0.06 })
+            return 1.5
+          default:
+            return 0
+        }
+      }
+      function stopPreviewAudio() {
+        if (previewAudio) {
+          try { previewAudio.pause() } catch (e) { /* ignore */ }
+          previewAudio = null
+        }
+      }
+      function previewSound(rule) {
+        const g = state.config.global
+        stopPreviewAudio()
+        if (rule.soundPanelUrl) {
+          const a = new Audio()
+          a.src = rule.soundPanelUrl
+          a.volume = Math.max(0, Math.min(1, Number(g.masterVolume) || 0))
+          previewAudio = a
+          a.play().catch((e) => report(new Error('Could not play sound: ' + (e && e.message ? e.message : e))))
+        } else {
+          synth(rule.soundPreset, Number(g.masterVolume) || 0)
+        }
+      }
+
+      // ---------- Clipboard ----------
+      function copyText(text) {
+        function fallback() {
+          const ta = document.createElement('textarea')
+          ta.value = text
+          ta.setAttribute('readonly', '')
+          ta.style.position = 'fixed'
+          ta.style.opacity = '0'
+          document.body.appendChild(ta)
+          ta.select()
+          let ok = false
+          try { ok = document.execCommand('copy') } catch (e) { ok = false }
+          ta.remove()
+          return ok
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(() => true, () => fallback())
+        }
+        return Promise.resolve(fallback())
+      }
+
+      // ---------- Build: Alert Rules ----------
+      function buildRules() {
+        const pane = document.getElementById('pane-rules')
+        els.typeList = h('div', { class: 'types', role: 'tablist', 'aria-label': 'Alert event types', 'aria-orientation': 'vertical' })
+        for (const t of TYPES) {
+          els.typeList.appendChild(h('button', { class: 'type', role: 'tab', type: 'button', data: { type: t }, 'aria-selected': 'false', on: { click: () => selectType(t) } }, [
+            h('i', { class: 'sw' }),
+            h('span', { class: 'nm', text: TYPE_NAME[t] }),
+            h('span', { class: 'st' })
+          ]))
+        }
+
+        els.gLayout = seg('Layout', ['card', 'banner', 'minimal'], (v) => queueGlobal({ layout: v }, 0))
+        els.gPosition = seg('Position', ['top', 'center', 'bottom'], (v) => queueGlobal({ position: v }, 0))
+        els.gAnimation = seg('Animation', ['slide', 'pop', 'fade'], (v) => queueGlobal({ animation: v }, 0))
+        els.gVol = h('input', { type: 'range', min: '0', max: '100', step: '1', 'aria-label': 'Master volume', on: { input: () => queueGlobal({ masterVolume: Number(els.gVol.value) / 100 }, 250) } })
+        els.gVolPct = h('span', { class: 'pct' })
+        els.gGap = h('input', { type: 'number', min: '0', max: '10000', step: '100', 'aria-label': 'Gap between alerts in milliseconds', on: {
+          input: () => { const v = Number(els.gGap.value); if (els.gGap.value !== '' && Number.isFinite(v)) queueGlobal({ gapMs: Math.max(0, Math.min(10000, Math.round(v))) }, 500) },
+          blur: () => setVal(els.gGap, state.config.global.gapMs)
+        } })
+
+        const side = h('aside', { class: 'side' }, [
+          h('div', { class: 'side-label', text: 'Events' }),
+          els.typeList
+        ])
+        const globals = h('div', { class: 'globals' }, [
+          h('div', { class: 'gtitle' }, ['Alert box', h('span', { class: 'hint', text: '· all events' })]),
+          h('div', { class: 'field' }, [h('span', { class: 'flabel', text: 'Layout' }), els.gLayout]),
+          h('div', { class: 'field' }, [h('span', { class: 'flabel', text: 'Position' }), els.gPosition]),
+          h('div', { class: 'field' }, [h('span', { class: 'flabel', text: 'Animation' }), els.gAnimation]),
+          h('div', { class: 'field' }, [h('span', { class: 'flabel', text: 'Master volume' }), h('div', { class: 'vol' }, [els.gVol, els.gVolPct])]),
+          h('div', { class: 'field' }, [
+            h('label', { text: 'Gap between alerts' }),
+            h('div', { class: 'unit' }, [els.gGap, h('span', { class: 'u', text: 'ms' })])
+          ])
+        ])
+
+        // Editor
+        els.edSw = h('i', { class: 'sw' })
+        els.edTitle = h('div', { class: 't1' })
+        els.edSub = h('div', { class: 't2' })
+        els.edEnabled = switchEl('ruleEnabled', 'Enabled', (on) => queueRule(selected, { enabled: on }, 0))
+        els.edTest = h('button', { class: 'primary', type: 'button', on: { click: testSelected } }, [icon('bolt'), h('span', { text: 'Test Alert' })])
+
+        els.head = h('input', { type: 'text', maxlength: '240', placeholder: '{user} just subscribed!', 'aria-label': 'Headline template', on: {
+          input: () => queueRule(selected, { headlineTemplate: els.head.value }),
+          focus: () => { lastTemplateField = 'headline' }
+        } })
+        els.sub = h('input', { type: 'text', maxlength: '240', placeholder: 'Optional second line', 'aria-label': 'Subtext template', on: {
+          input: () => queueRule(selected, { subtextTemplate: els.sub.value }),
+          focus: () => { lastTemplateField = 'subtext' }
+        } })
+        els.tokens = h('div', { class: 'tokens' })
+        for (const t of TOKENS) {
+          els.tokens.appendChild(h('button', { class: 'tok', type: 'button', data: { tok: t }, title: 'Insert {' + t + '}', text: '{' + t + '}', on: {
+            mousedown: (e) => e.preventDefault(),
+            click: () => insertToken(t)
+          } }))
+        }
+        els.prevBar = h('div', { class: 'bar' })
+        els.prevLabel = h('div', { class: 'pl' })
+        els.prevHead = h('div', { class: 'ph' })
+        els.prevSub = h('div', { class: 'ps' })
+        els.preview = h('div', { class: 'preview', 'aria-label': 'Template preview' }, [els.prevBar, h('div', { class: 'pb' }, [els.prevLabel, els.prevHead, els.prevSub])])
+
+        els.color = h('input', { type: 'color', 'aria-label': 'Accent color', on: { input: () => { setVal(els.colorHex, els.color.value); queueRule(selected, { accentColor: els.color.value }, 250) } } })
+        els.colorHex = h('input', { type: 'text', maxlength: '7', spellcheck: 'false', 'aria-label': 'Accent color hex', on: {
+          input: () => { const c = normHex(els.colorHex.value); if (c) { els.color.value = c; queueRule(selected, { accentColor: c }) } },
+          blur: () => setVal(els.colorHex, rule().accentColor)
+        } })
+        els.dur = h('input', { type: 'number', min: '1', max: '30', step: '0.5', 'aria-label': 'Duration in seconds', on: {
+          input: () => { const v = Number(els.dur.value); if (els.dur.value !== '' && Number.isFinite(v) && v >= 1 && v <= 30) queueRule(selected, { durationSec: v }) },
+          blur: () => setVal(els.dur, rule().durationSec)
+        } })
+        els.min = h('input', { type: 'number', min: '0', step: '1', 'aria-label': 'Minimum amount', on: {
+          input: () => { const v = Number(els.min.value); if (els.min.value !== '' && Number.isFinite(v) && v >= 0) queueRule(selected, { minAmount: Math.round(v) }) },
+          blur: () => setVal(els.min, rule().minAmount)
+        } })
+        els.minHelp = h('span', { class: 'help' })
+
+        els.preset = h('select', { 'aria-label': 'Sound preset', on: { change: () => queueRule(selected, { soundPreset: els.preset.value }, 0) } },
+          SOUND_PRESETS.map((p) => h('option', { value: p[0], text: p[1] })))
+        els.presetPlay = h('button', { class: 'icon', type: 'button', title: 'Preview sound', 'aria-label': 'Preview sound', on: { click: () => previewSound(rule()) } }, [icon('play')])
+        els.presetHelp = h('span', { class: 'help' })
+
+        els.sndThumb = h('div', { class: 'thumb snd' }, [icon('music')])
+        els.sndName = h('div', { class: 'an' })
+        els.sndKind = h('div', { class: 'ak' })
+        els.sndUpload = h('button', { type: 'button', on: { click: () => pickMedia('sound') } }, [icon('upload'), h('span', { text: 'Upload Custom Sound' })])
+        els.sndClear = h('button', { class: 'quiet', type: 'button', on: { click: () => clearMedia('sound') } }, [icon('x'), h('span', { text: 'Clear' })])
+
+        els.medThumb = h('div', { class: 'thumb' })
+        els.medName = h('div', { class: 'an' })
+        els.medKind = h('div', { class: 'ak' })
+        els.medUpload = h('button', { type: 'button', on: { click: () => pickMedia('media') } }, [icon('upload'), h('span', { text: 'Upload Image / GIF / Video' })])
+        els.medClear = h('button', { class: 'quiet', type: 'button', on: { click: () => clearMedia('media') } }, [icon('x'), h('span', { text: 'Clear' })])
+
+        els.tts = switchEl('ruleTts', null, (on) => queueRule(selected, { ttsEnabled: on }, 0))
+        els.tts.setAttribute('aria-label', 'Text-to-speech')
+
+        const editor = h('div', { class: 'editor' }, [
+          h('div', { class: 'ed-head' }, [
+            els.edSw,
+            h('div', { class: 'ttl' }, [els.edTitle, els.edSub]),
+            h('div', { class: 'acts' }, [els.edEnabled, els.edTest])
+          ]),
+          h('div', { class: 'group' }, [
+            h('div', { class: 'gtitle', text: 'Text' }),
+            h('div', { class: 'fields' }, [
+              h('div', { class: 'field span' }, [h('label', { text: 'Headline' }), els.head]),
+              h('div', { class: 'field span' }, [h('label', { text: 'Subtext' }), els.sub]),
+              h('div', { class: 'field span' }, [h('span', { class: 'flabel', text: 'Insert token' }), els.tokens])
+            ]),
+            els.preview
+          ]),
+          h('div', { class: 'group' }, [
+            h('div', { class: 'gtitle', text: 'Style & timing' }),
+            h('div', { class: 'fields' }, [
+              h('div', { class: 'field' }, [h('label', { text: 'Accent color' }), h('div', { class: 'inline' }, [els.color, els.colorHex])]),
+              h('div', { class: 'field' }, [h('label', { text: 'Duration' }), h('div', { class: 'unit' }, [els.dur, h('span', { class: 'u', text: 'sec' })])]),
+              h('div', { class: 'field' }, [h('label', { text: 'Min amount' }), els.min, els.minHelp])
+            ])
+          ]),
+          h('div', { class: 'group' }, [
+            h('div', { class: 'gtitle', text: 'Sound' }),
+            h('div', { class: 'fields' }, [
+              h('div', { class: 'field span' }, [
+                h('label', { text: 'Built-in sound' }),
+                h('div', { class: 'sound-row' }, [els.preset, els.presetPlay]),
+                els.presetHelp
+              ])
+            ]),
+            h('div', { class: 'divider' }),
+            h('div', { class: 'asset' }, [
+              els.sndThumb,
+              h('div', { class: 'meta' }, [els.sndName, els.sndKind]),
+              h('div', { class: 'ab' }, [els.sndUpload, els.sndClear])
+            ])
+          ]),
+          h('div', { class: 'group' }, [
+            h('div', { class: 'gtitle' }, ['Media', h('span', { class: 'hint', text: '· shown above the alert card' })]),
+            h('div', { class: 'asset' }, [
+              els.medThumb,
+              h('div', { class: 'meta' }, [els.medName, els.medKind]),
+              h('div', { class: 'ab' }, [els.medUpload, els.medClear])
+            ])
+          ]),
+          h('div', { class: 'group' }, [
+            h('div', { class: 'switch-row' }, [
+              h('div', { class: 'txt' }, [
+                h('div', { class: 't1', text: 'Text-to-speech' }),
+                h('div', { class: 't2', text: 'Reads the viewer’s message aloud after the sound plays' })
+              ]),
+              els.tts
+            ])
+          ])
+        ])
+
+        replaceKids(pane, [h('div', { class: 'rules' }, [side, editor, globals])])
+      }
+
+      function rule() { return state.config.rules[selected] }
+
+      function selectType(t) {
+        if (TYPES.indexOf(t) === -1) return
+        if (pendingRule[selected]) flushRule(selected)
+        selected = t
+        try { localStorage.setItem('sa-setup-type', t) } catch (e) { /* ignore */ }
+        stopPreviewAudio()
+        if (document.activeElement && els.editorInputs && els.editorInputs.indexOf(document.activeElement) !== -1) document.activeElement.blur()
+        syncRules(true)
+      }
+
+      function insertToken(tok) {
+        const input = lastTemplateField === 'subtext' ? els.sub : els.head
+        const text = '{' + tok + '}'
+        const start = input.selectionStart == null ? input.value.length : input.selectionStart
+        const end = input.selectionEnd == null ? input.value.length : input.selectionEnd
+        if (input.value.length - (end - start) + text.length > 240) return
+        input.focus()
+        input.setRangeText(text, start, end, 'end')
+        queueRule(selected, lastTemplateField === 'subtext' ? { subtextTemplate: input.value } : { headlineTemplate: input.value })
+      }
+
+      async function testSelected() {
+        const t = selected
+        els.edTest.disabled = true
+        try {
+          await flushRule(t)
+          await send('testAlert', { type: t }, 'Test alert sent')
+        } catch (e) {
+          report(e)
+        } finally {
+          setTimeout(() => { els.edTest.disabled = false }, 400)
+        }
+      }
+
+      async function pickMedia(slot) {
+        const t = selected
+        const btn = slot === 'sound' ? els.sndUpload : els.medUpload
+        btn.disabled = true
+        try {
+          await flushRule(t)
+          await send('pickRuleMedia', { type: t, slot: slot })
+        } catch (e) {
+          report(e)
+        } finally {
+          btn.disabled = false
+        }
+      }
+
+      async function clearMedia(slot) {
+        const t = selected
+        if (slot === 'sound') stopPreviewAudio()
+        try {
+          await send('clearRuleMedia', { type: t, slot: slot })
+        } catch (e) {
+          report(e)
+        }
+      }
+
+      function renderTypeList() {
+        if (!els.typeList) return
+        for (const b of els.typeList.children) {
+          const t = b.dataset.type
+          const r = state.config.rules[t]
+          b.style.setProperty('--a', safeColor(r.accentColor))
+          b.setAttribute('aria-selected', t === selected ? 'true' : 'false')
+          b.classList.toggle('off', !r.enabled)
+          b.lastChild.textContent = r.enabled ? '' : 'OFF'
+        }
+      }
+
+      function renderPreview() {
+        const r = rule()
+        const tokens = SAMPLES[selected]
+        const color = safeColor(r.accentColor)
+        els.preview.style.setProperty('--a', color)
+        els.edSw.style.setProperty('--a', color)
+        els.prevLabel.textContent = 'Preview · ' + TYPE_NAME[selected]
+        const headline = renderTemplate(r.headlineTemplate, tokens) || (tokens.user + ' — ' + (r.label || TYPE_NAME[selected]))
+        // Highlight the username in the accent color, mirroring the overlay.
+        const idx = headline.indexOf(tokens.user)
+        els.prevHead.textContent = ''
+        if (idx >= 0) {
+          els.prevHead.appendChild(document.createTextNode(headline.slice(0, idx)))
+          els.prevHead.appendChild(h('span', { class: 'u', text: tokens.user }))
+          els.prevHead.appendChild(document.createTextNode(headline.slice(idx + tokens.user.length)))
+        } else {
+          els.prevHead.textContent = headline
+        }
+        const sub = renderTemplate(r.subtextTemplate, tokens)
+        els.prevSub.textContent = sub
+        els.prevSub.hidden = !sub
+      }
+
+      function renderAssets() {
+        const r = rule()
+        // Sound
+        const hasSnd = Boolean(r.soundAssetId || r.soundPanelUrl)
+        els.sndName.textContent = hasSnd ? (r.soundName || 'Custom sound') : 'No custom sound'
+        els.sndKind.textContent = hasSnd ? 'Plays instead of the built-in sound' : 'Upload MP3, WAV or OGG to replace the built-in sound'
+        els.sndClear.hidden = !hasSnd
+        els.sndThumb.style.color = hasSnd ? safeColor(r.accentColor) : ''
+        els.preset.disabled = hasSnd
+        els.presetHelp.textContent = hasSnd ? 'Overridden by your uploaded sound below' : ''
+        els.presetHelp.hidden = !hasSnd
+
+        // Media
+        const hasMed = Boolean(r.mediaAssetId || r.mediaPanelUrl)
+        els.medName.textContent = hasMed ? (r.mediaName || 'Custom media') : 'No media'
+        els.medKind.textContent = hasMed
+          ? (r.mediaKind === 'video' ? 'Video · plays muted, looped during the alert' : 'Image / GIF')
+          : 'PNG, GIF, WebP, MP4 or WebM'
+        els.medClear.hidden = !hasMed
+        const thumbKey = hasMed ? (r.mediaKind + '|' + r.mediaPanelUrl) : ''
+        if (els.medThumb.dataset.key !== thumbKey) {
+          els.medThumb.dataset.key = thumbKey
+          let node
+          if (hasMed && r.mediaPanelUrl && r.mediaKind === 'video') {
+            node = h('video', { src: r.mediaPanelUrl, muted: true, loop: true, autoplay: true, playsinline: true, 'aria-label': 'Media preview' })
+            node.muted = true
+          } else if (hasMed && r.mediaPanelUrl) {
+            node = h('img', { src: r.mediaPanelUrl, alt: 'Media preview' })
+          } else {
+            node = icon('image')
+          }
+          replaceKids(els.medThumb, [node])
+        }
+      }
+
+      function syncRules(full) {
+        if (!els.typeList) return
+        const r = rule()
+        renderTypeList()
+        els.edTitle.textContent = r.label || TYPE_NAME[selected]
+        els.edSub.textContent = TYPE_NAME[selected] + ' · ' + selected
+        setSwitch(els.edEnabled, r.enabled)
+        if (full || !pendingRule[selected]) {
+          setVal(els.head, r.headlineTemplate)
+          setVal(els.sub, r.subtextTemplate)
+          setVal(els.dur, r.durationSec)
+          setVal(els.min, r.minAmount)
+          setVal(els.colorHex, safeColor(r.accentColor))
+          if (document.activeElement !== els.color) els.color.value = safeColor(r.accentColor)
+          setVal(els.preset, r.soundPreset)
+        }
+        const minHelp = MIN_HELP[selected]
+        els.min.disabled = !minHelp
+        els.minHelp.textContent = minHelp || 'Always 1 for this event — no threshold'
+        const rel = RELEVANT[selected] || []
+        for (const b of els.tokens.children) b.classList.toggle('rel', rel.indexOf(b.dataset.tok) !== -1)
+        setSwitch(els.tts, r.ttsEnabled)
+        renderPreview()
+        renderAssets()
+        syncGlobals()
+      }
+
+      function syncGlobals() {
+        if (!els.gLayout) return
+        const g = state.config.global
+        setSeg(els.gLayout, g.layout)
+        setSeg(els.gPosition, g.position)
+        setSeg(els.gAnimation, g.animation)
+        const pct = Math.round((Number(g.masterVolume) || 0) * 100)
+        if (document.activeElement !== els.gVol) els.gVol.value = String(pct)
+        els.gVol.style.setProperty('--fill', pct + '%')
+        els.gVolPct.textContent = (g.muted ? 'Muted' : pct + '%')
+        setVal(els.gGap, g.gapMs)
+      }
+
+      // ---------- Build: Goal ----------
+      function buildGoal() {
+        const pane = document.getElementById('pane-goal')
+        els.gpTitle = h('span', { class: 'gp-title' })
+        els.gpCur = h('span')
+        els.gpTarget = h('span', { class: 't' })
+        els.gpPct = h('span', { class: 'gp-pct' })
+        els.gpFill = h('i')
+        els.gp = h('div', { class: 'gp' }, [
+          h('div', { class: 'gp-top' }, [els.gpTitle, h('span', { class: 'gp-num' }, [els.gpCur, els.gpTarget]), els.gpPct]),
+          h('div', { class: 'gp-track' }, [els.gpFill])
+        ])
+        els.gpNote = h('div', { class: 'gp-note' })
+
+        els.goalEnabled = switchEl('goalEnabled', null, (on) => queueGoal({ enabled: on }, 0))
+        els.goalEnabled.setAttribute('aria-label', 'Show goal bar on stream')
+        els.goalTitle = h('input', { type: 'text', maxlength: '80', placeholder: 'Sub Goal', 'aria-label': 'Goal title', on: { input: () => queueGoal({ title: els.goalTitle.value }) } })
+        els.goalKind = h('select', { 'aria-label': 'Goal type', on: { change: () => queueGoal({ kind: els.goalKind.value }, 0) } }, GOAL_KINDS.map((k) => h('option', { value: k[0], text: k[1] })))
+        els.goalCur = h('input', { type: 'number', min: '0', step: '1', 'aria-label': 'Current value', on: {
+          input: () => { const v = Number(els.goalCur.value); if (els.goalCur.value !== '' && Number.isFinite(v) && v >= 0) queueGoal({ current: Math.round(v) }, 500) },
+          blur: () => setVal(els.goalCur, state.config.goal.current)
+        } })
+        els.goalTarget = h('input', { type: 'number', min: '1', step: '1', 'aria-label': 'Target value', on: {
+          input: () => { const v = Number(els.goalTarget.value); if (els.goalTarget.value !== '' && Number.isFinite(v) && v >= 1) queueGoal({ target: Math.round(v) }, 500) },
+          blur: () => setVal(els.goalTarget, state.config.goal.target)
+        } })
+        els.goalColor = h('input', { type: 'color', 'aria-label': 'Goal accent color', on: { input: () => { setVal(els.goalHex, els.goalColor.value); queueGoal({ accentColor: els.goalColor.value }, 250) } } })
+        els.goalHex = h('input', { type: 'text', maxlength: '7', spellcheck: 'false', 'aria-label': 'Goal accent color hex', on: {
+          input: () => { const c = normHex(els.goalHex.value); if (c) { els.goalColor.value = c; queueGoal({ accentColor: c }) } },
+          blur: () => setVal(els.goalHex, state.config.goal.accentColor)
+        } })
+        els.goalPct = switchEl('goalPct', null, (on) => queueGoal({ showPercent: on }, 0))
+        els.goalPct.setAttribute('aria-label', 'Show percentage')
+        els.goalAuto = switchEl('goalAuto', null, (on) => queueGoal({ autoTrack: on }, 0))
+        els.goalAuto.setAttribute('aria-label', 'Auto-track from Twitch')
+        els.goalAutoHelp = h('div', { class: 't2' })
+
+        replaceKids(pane, [
+          h('div', { class: 'goal-preview' }, [els.gp, els.gpNote]),
+          h('div', { class: 'group' }, [
+            h('div', { class: 'switch-row' }, [
+              h('div', { class: 'txt' }, [h('div', { class: 't1', text: 'Show goal bar on stream' }), h('div', { class: 't2', text: 'When off, the Goal Bar browser source stays transparent' })]),
+              els.goalEnabled
+            ])
+          ]),
+          h('div', { class: 'group' }, [
+            h('div', { class: 'gtitle', text: 'Goal' }),
+            h('div', { class: 'fields' }, [
+              h('div', { class: 'field span' }, [h('label', { text: 'Title' }), els.goalTitle]),
+              h('div', { class: 'field' }, [h('label', { text: 'Goal type' }), els.goalKind]),
+              h('div', { class: 'field' }, [h('label', { text: 'Current' }), els.goalCur]),
+              h('div', { class: 'field' }, [h('label', { text: 'Target' }), els.goalTarget]),
+              h('div', { class: 'field' }, [h('label', { text: 'Accent color' }), h('div', { class: 'inline' }, [els.goalColor, els.goalHex])])
+            ])
+          ]),
+          h('div', { class: 'group' }, [
+            h('div', { class: 'switch-row' }, [
+              h('div', { class: 'txt' }, [h('div', { class: 't1', text: 'Auto-track' }), els.goalAutoHelp]),
+              els.goalAuto
+            ]),
+            h('div', { class: 'switch-row' }, [
+              h('div', { class: 'txt' }, [h('div', { class: 't1', text: 'Show percentage' }), h('div', { class: 't2', text: 'Adds a % readout next to the count' })]),
+              els.goalPct
+            ])
+          ])
+        ])
+      }
+
+      function syncGoal() {
+        if (!els.gp) return
+        const g = state.config.goal
+        const target = Math.max(1, Number(g.target) || 1)
+        const cur = Math.max(0, Number(g.current) || 0)
+        const pct = Math.min(100, (cur / target) * 100)
+        const color = safeColor(g.accentColor)
+        els.gp.style.setProperty('--g', color)
+        els.gp.classList.toggle('off', !g.enabled)
+        els.gpTitle.textContent = g.title || 'Goal'
+        els.gpCur.textContent = cur.toLocaleString('en-US')
+        els.gpTarget.textContent = ' / ' + target.toLocaleString('en-US')
+        els.gpPct.textContent = Math.floor(pct) + '%'
+        els.gpPct.hidden = !g.showPercent
+        els.gpFill.style.width = pct.toFixed(2) + '%'
+        els.gpNote.textContent = g.enabled ? 'Live preview · 500 × 90 browser source' : 'Hidden on stream'
+
+        setSwitch(els.goalEnabled, g.enabled)
+        setVal(els.goalTitle, g.title)
+        setVal(els.goalKind, g.kind)
+        setVal(els.goalCur, g.current)
+        setVal(els.goalTarget, g.target)
+        setVal(els.goalHex, color)
+        if (document.activeElement !== els.goalColor) els.goalColor.value = color
+        setSwitch(els.goalPct, g.showPercent)
+        setSwitch(els.goalAuto, g.autoTrack)
+        els.goalAuto.disabled = g.kind === 'custom'
+        els.goalAutoHelp.textContent = AUTO_HELP[g.kind] || ''
+      }
+
+      // ---------- Build: OBS ----------
+      function sourceCard(key, title, dims, steps, callout) {
+        const input = h('input', { type: 'text', readonly: true, 'aria-label': title + ' URL', on: { focus: () => input.select() } })
+        const copyLbl = h('span', { text: 'Copy URL' })
+        const copyBtn = h('button', { class: 'primary', type: 'button', on: { click: () => {
+          copyText(input.value).then((ok) => {
+            copyLbl.textContent = ok ? 'Copied' : 'Copy failed'
+            replaceKids(copyBtn, [icon(ok ? 'check' : 'copy'), copyLbl])
+            setTimeout(() => { copyLbl.textContent = 'Copy URL'; replaceKids(copyBtn, [icon('copy'), copyLbl]) }, 1600)
+          })
+        } } }, [icon('copy'), copyLbl])
+        const openBtn = h('button', { class: 'icon', type: 'button', title: 'Open in browser', 'aria-label': 'Open ' + title + ' in browser', on: { click: () => {
+          if (api.openExternal && input.value) api.openExternal(input.value).catch(report)
+        } } }, [icon('ext')])
+        els['url_' + key] = input
+        return h('div', { class: 'src' }, [
+          h('div', { class: 'src-head' }, [h('span', { class: 't1', text: title }), h('span', { class: 'dim', text: dims })]),
+          h('div', { class: 'src-body' }, [
+            h('div', { class: 'url-row' }, [input, copyBtn, openBtn]),
+            h('ol', { class: 'steps' }, steps.map((s) => h('li', null, [h('span', null, s)]))),
+            callout ? h('div', { class: 'callout' }, [icon('info'), h('span', null, callout)]) : null
+          ])
+        ])
+      }
+
+      function buildObs() {
+        const pane = document.getElementById('pane-obs')
+        replaceKids(pane, [
+          h('div', { class: 'group' }, [
+            sourceCard('alerts', 'Alert Box', '800 × 400', [
+              ['In OBS, add a ', h('b', { text: 'Browser' }), ' source to your scenes.'],
+              ['Paste the URL and set ', h('b', { text: 'Width 800' }), ' and ', h('b', { text: 'Height 400' }), '.'],
+              ['Tick ', h('b', { text: 'Control audio via OBS' }), ' so alert sounds and TTS reach your stream mix.']
+            ], ['Without ', h('b', { text: 'Control audio via OBS' }), ', alert sounds play on your desktop only and won’t be heard on stream.']),
+            sourceCard('goal', 'Goal Bar', '500 × 90', [
+              ['Add another ', h('b', { text: 'Browser' }), ' source with this URL.'],
+              ['Set ', h('b', { text: 'Width 500' }), ' and ', h('b', { text: 'Height 90' }), ', then position it anywhere.'],
+              ['Edit the title, target and color on the ', h('b', { text: 'Goal Bar' }), ' tab — changes appear instantly.']
+            ], null),
+            h('div', { class: 'foot-note', text: 'Both overlays are served locally by Stagehand, update in real time, and have transparent backgrounds. Keep Stagehand running while you stream.' })
+          ])
+        ])
+      }
+
+      function syncObs() {
+        if (!els.url_alerts) return
+        setVal(els.url_alerts, state.alertsOverlayUrl || '')
+        setVal(els.url_goal, state.goalOverlayUrl || '')
+      }
+
+      // ---------- Tabs ----------
+      function showTab(next) {
+        tab = next
+        try { localStorage.setItem('sa-setup-tab', next) } catch (e) { /* ignore */ }
+        for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', b.dataset.tab === next ? 'true' : 'false')
+        if (!state) return
+        for (const id of ['rules', 'goal', 'obs']) document.getElementById('pane-' + id).hidden = id !== next
+        document.getElementById('main').scrollTop = 0
+      }
+      document.querySelector('.tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('.tab')
+        if (b) showTab(b.dataset.tab)
+      })
+      document.querySelector('.tabs').addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+        const order = ['rules', 'goal', 'obs']
+        const i = order.indexOf(tab)
+        const next = order[(i + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length]
+        showTab(next)
+        document.getElementById('tab-' + next).focus()
+      })
+
+      // ---------- State ----------
+      function applyState(next) {
+        if (!next || typeof next !== 'object' || !next.config) return
+        // Keep optimistic, not-yet-saved edits on top of incoming state.
+        const cfg = next.config
+        for (const t of Object.keys(pendingRule)) cfg.rules[t] = Object.assign({}, cfg.rules[t], pendingRule[t])
+        cfg.global = Object.assign({}, cfg.global, pendingGlobal)
+        cfg.goal = Object.assign({}, cfg.goal, pendingGoal)
+        state = next
+        if (!built) {
+          built = true
+          document.getElementById('loading').remove()
+          document.getElementById('brandMark').appendChild(icon('bell'))
+          buildRules()
+          buildGoal()
+          buildObs()
+          els.editorInputs = [els.head, els.sub, els.dur, els.min, els.colorHex]
+          setSave('saved', 'All changes saved')
+          showTab(tab)
+          syncRules(true)
+        } else {
+          syncRules(false)
+        }
+        syncGoal()
+        syncObs()
+      }
+
+      api.ipc.on('state', applyState)
+      call('getState')
+        .then((s) => { if (!built) applyState(s) })
+        .catch((e) => {
+          const l = document.getElementById('loading')
+          if (l) l.textContent = 'Could not load settings: ' + (e && e.message ? e.message : String(e))
+          setSave('error', 'Not connected')
+        })
+    })()
+  </script>
+</body>
+</html>

@@ -10,7 +10,15 @@ Community plugin authors can host their own plugin collections using this same l
 
 ## Official Plugins
 
+- **Sponsor Slideshow** (`plugins/sponsor-slideshow`) — Upload PNG, JPG, WebP, GIF, WebM, or MP4 sponsor banners locally and cycle them in an OBS Browser Source on a continuous or periodic schedule with live deck controls and `!sponsors`.
+- **Stream Alerts & Goals** (`plugins/stream-alerts`) — Real-time local OBS Browser Source alert box and live Sub/Follower/Bits Goal Bar with queue controls, per-event custom media/audio, and built-in Web Audio synth chimes.
+- **Automations** (`plugins/automations`) — Visual "When → Do" rule engine connecting Twitch events, chat commands, global hotkeys, stream status, and every plugin's cross-plugin bus actions.
 - **Chat Commands** (`plugins/chat-commands`) — Searchable table of every `!command` across Stagehand (custom responses + commands registered by other plugins) with an instant quick-add bar, template variables, role gating, cooldowns, and usage counters.
+- **Chat Timers** (`plugins/chat-timers`) — Scheduled recurring Twitch chat messages gated by interval, minimum chat activity, and live status so you never spam a quiet chat.
+- **Polls & Giveaways** (`plugins/polls-giveaways`) — Saved Twitch Poll and Prediction presets with 1-click launch, plus a weighted Chat Giveaway / Raffle manager (`!enter`) and animated OBS winner overlay.
+- **Soundboard & TTS** (`plugins/soundboard-tts`) — Tactile soundboard pads (built-in SFX + custom uploaded audio), 4 global hotkey slots, Channel Point audio triggers, and a live TTS queue routed through one OBS Browser Source.
+- **Now Playing** (`plugins/now-playing`) — OBS Now Playing overlay (Card, Compact, Minimal themes) and `!song` chat command supporting Last.fm, Spotify Web API, and Manual mode.
+- **Chat Overlay** (`plugins/chat-overlay`) — Clean, transparent OBS chat box (Stack, Compact, Ticker) with bot filtering, auto fade-out, and instant deleted-message removal.
 - **OBS Studio** (`plugins/obs-controls`) — Control OBS Studio 28+ via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.
 - **Govee Lights** (`plugins/govee-lights`) — Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.
 - **RuneScape 3 Tracker** (`plugins/rs3-tracker`) — Hardcore Ironman lives tracker (3 hearts), all 49 RS3 Boss Collection Logs with bundled item sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).

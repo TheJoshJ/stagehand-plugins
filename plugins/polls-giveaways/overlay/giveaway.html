@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Giveaway · OBS Overlay</title>
+  <!--
+    OBS Browser Source: http://127.0.0.1:47291/p/polls-giveaways/giveaway  (suggested size 640 × 320)
+    Optional query params:
+      ?scale=1.25        scale the card (0.5 – 2.5)
+      ?align=left|right  pin the card to a side instead of centering it
+  -->
+  <style>
+    :root {
+      --card: rgba(13, 13, 13, 0.94);
+      --line: #262624;
+      --line-soft: #1f1f1e;
+      --fg: #faf9f5;
+      --muted: #8f8d87;
+      --faint: #5f5e58;
+      --accent: #e53935;
+      --accent-tint: rgba(229, 57, 53, 0.14);
+      --gold: #f0c05a;
+      --gold-soft: rgba(240, 192, 90, 0.14);
+      --font: 'Figtree Variable', 'Figtree', 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: var(--font);
+      color: var(--fg);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+    body { display: flex; align-items: center; justify-content: center; padding: 16px; }
+    body.align-left { justify-content: flex-start; }
+    body.align-right { justify-content: flex-end; }
+
+    #stage {
+      width: 560px; max-width: 100%;
+      opacity: 0; transform: translateY(10px);
+      transition: opacity 420ms ease, transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    #stage.show { opacity: 1; transform: none; }
+
+    .card {
+      position: relative; overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 18px 22px 18px 25px;
+    }
+    .card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--accent);
+      transition: background 300ms;
+    }
+    .card.won::before { background: linear-gradient(var(--gold), var(--accent)); }
+
+    .head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .kicker { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+    .pill {
+      margin-left: auto;
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 22px; padding: 0 8px; border-radius: 3px;
+      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+    }
+    .pill i { width: 7px; height: 7px; border-radius: 1.5px; background: var(--faint); }
+    .pill.open { color: var(--fg); border-color: rgba(229, 57, 53, 0.45); background: var(--accent-tint); }
+    .pill.open i { background: var(--accent); animation: blink 1.2s steps(2, start) infinite; }
+    .pill.drawn { color: var(--gold); border-color: rgba(240, 192, 90, 0.4); background: var(--gold-soft); }
+    .pill.drawn i { background: var(--gold); }
+    @keyframes blink { to { opacity: 0.2; } }
+
+    .title {
+      font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* Entry view */
+    .cta { margin-top: 8px; font-size: 18px; font-weight: 600; color: var(--fg); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cta.closed { color: var(--muted); }
+    .kw {
+      display: inline-flex; align-items: center; height: 30px; padding: 0 10px;
+      border-radius: 4px; border: 1px solid rgba(229, 57, 53, 0.5); background: var(--accent-tint);
+      font-family: var(--mono); font-size: 17px; font-weight: 600; color: #fff;
+    }
+    .perks { color: var(--muted); font-size: 13px; font-weight: 500; }
+    .stats { display: flex; gap: 0; margin-top: 14px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+    .stat { padding-right: 22px; margin-right: 22px; border-right: 1px solid var(--line-soft); }
+    .stat:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+    .stat b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+    .stat b.bump { animation: bump 380ms cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+    .stat span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+    @keyframes bump { 40% { transform: translateY(-3px); color: #fff; } }
+
+    .ticker {
+      position: relative; margin-top: 14px; height: 26px; overflow: hidden;
+      display: flex; gap: 6px; align-items: center;
+      -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent);
+              mask-image: linear-gradient(90deg, #000 78%, transparent);
+    }
+    .ticker:empty { display: none; }
+    .chip {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+      height: 24px; padding: 0 8px; border-radius: 3px;
+      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025);
+      font-size: 13px; font-weight: 600; color: var(--fg); white-space: nowrap; max-width: 200px;
+    }
+    .chip > span { overflow: hidden; text-overflow: ellipsis; }
+    .chip i { width: 6px; height: 6px; border-radius: 1.5px; background: var(--faint); flex-shrink: 0; }
+    .chip em { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--gold); }
+    .chip.new { animation: chipIn 520ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+    @keyframes chipIn {
+      from { transform: translateX(-24px); opacity: 0; border-color: var(--accent); }
+      60% { border-color: var(--accent); }
+    }
+
+    /* Winner view */
+    .slot {
+      position: relative; margin-top: 12px; height: 64px; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 5px;
+      background: rgba(0, 0, 0, 0.35);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .slot::before, .slot::after {
+      content: ''; position: absolute; left: 0; right: 0; height: 16px; z-index: 1; pointer-events: none;
+    }
+    .slot::before { top: 0; background: linear-gradient(rgba(13, 13, 13, 0.9), transparent); }
+    .slot::after { bottom: 0; background: linear-gradient(transparent, rgba(13, 13, 13, 0.9)); }
+    .slot-name {
+      position: relative; max-width: calc(100% - 32px);
+      font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--muted);
+    }
+    .slot-name.roll { animation: roll var(--roll, 70ms) linear; }
+    @keyframes roll { from { transform: translateY(-55%); opacity: 0.2; } }
+    .slot.landed { border-color: rgba(240, 192, 90, 0.55); background: linear-gradient(90deg, rgba(229, 57, 53, 0.16), rgba(240, 192, 90, 0.12)); }
+    .slot.landed .slot-name { color: #fff; animation: land 520ms cubic-bezier(0.2, 0.9, 0.25, 1.35); }
+    @keyframes land { from { transform: scale(0.82); } }
+    .slot .sweep {
+      position: absolute; left: 0; bottom: 0; height: 3px; width: 0;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+    }
+    .slot.landed .sweep { width: 100%; transition: width 620ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms; }
+    .win-meta {
+      margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      color: var(--muted); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(4px); transition: opacity 300ms 200ms, transform 300ms 200ms;
+    }
+    .win-meta.show { opacity: 1; transform: none; }
+    .tag {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 3px;
+      border: 1px solid var(--line); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .tag.sub { color: #cdb0ff; border-color: rgba(167, 120, 255, 0.4); }
+    .tag.vip { color: #ff94d6; border-color: rgba(255, 105, 200, 0.4); }
+    .tag.wt { color: var(--gold); border-color: rgba(240, 192, 90, 0.45); font-family: var(--mono); letter-spacing: 0; text-transform: none; }
+    .burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 2; }
+    .burst b { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 1px; }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage" aria-live="polite">
+    <div class="card" id="card">
+      <div class="head">
+        <span class="kicker">Giveaway</span>
+        <span class="pill" id="pill"><i></i><span id="pillTxt">Live</span></span>
+      </div>
+      <div class="title" id="title"></div>
+
+      <div id="entryView">
+        <div class="cta" id="cta"></div>
+        <div class="stats">
+          <div class="stat"><b id="nEntrants">0</b><span>Entrants</span></div>
+          <div class="stat"><b id="nTickets">0</b><span>Tickets</span></div>
+        </div>
+        <div class="ticker" id="ticker"></div>
+      </div>
+
+      <div id="winView" hidden>
+        <div class="slot" id="slot">
+          <div class="slot-name" id="slotName"></div>
+          <div class="sweep"></div>
+          <div class="burst" id="burst"></div>
+        </div>
+        <div class="win-meta" id="winMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    ;(function () {
+      'use strict'
+      // "/p/<plugin-id>" keeps state/event URLs correct regardless of page path or trailing slashes.
+      var m = /^\/p\/[^/]+/.exec(location.pathname)
+      var BASE = m ? m[0] + '/' : './'
+      var COLOR_RE = /^#[0-9a-f]{3,8}$/i
+      var CYCLE_MS = 1400
+      var TICKER_MAX = 8
+
+      var params = new URLSearchParams(location.search)
+      var scale = Number(params.get('scale'))
+      if (scale && isFinite(scale)) document.getElementById('stage').style.zoom = String(Math.max(0.5, Math.min(2.5, scale)))
+      var align = params.get('align')
+      if (align === 'left' || align === 'right') document.body.classList.add('align-' + align)
+
+      function $(id) { return document.getElementById(id) }
+      function el(tag, cls, text) {
+        var e = document.createElement(tag)
+        if (cls) e.className = cls
+        if (text != null) e.textContent = text
+        return e
+      }
+      function safeColor(c) { return typeof c === 'string' && COLOR_RE.test(c.trim()) ? c.trim() : '' }
+      function fmt(n) { return (Number(n) || 0).toLocaleString() }
+
+      var stage = $('stage')
+      var card = $('card')
+      var lastDrawSeq = null
+      var animating = false
+      var pending = null
+      var seenTicker = {}
+      var tickerPrimed = false
+      var counts = { e: null, t: null }
+
+      function setCount(node, key, value) {
+        if (counts[key] === value) return
+        var bump = counts[key] !== null && value > counts[key]
+        counts[key] = value
+        node.textContent = fmt(value)
+        if (bump) { node.classList.remove('bump'); void node.offsetWidth; node.classList.add('bump') }
+      }
+
+      function renderTicker(list) {
+        var ticker = $('ticker')
+        var recent = (list || []).slice(-TICKER_MAX).reverse()
+        ticker.textContent = ''
+        var nextSeen = {}
+        for (var i = 0; i < recent.length; i++) {
+          var e = recent[i]
+          var id = String(e.userId)
+          var chip = el('span', 'chip' + (tickerPrimed && !seenTicker[id] ? ' new' : ''))
+          var dot = el('i')
+          var col = safeColor(e.color)
+          if (col) dot.style.background = col
+          chip.appendChild(dot)
+          chip.appendChild(el('span', null, e.userDisplayName || e.userName || 'viewer'))
+          var w = Math.max(1, Number(e.weight) || 1)
+          if (w > 1) chip.appendChild(el('em', null, w + 'x'))
+          ticker.appendChild(chip)
+          nextSeen[id] = true
+        }
+        for (var k in seenTicker) if (!nextSeen[k] && seenTicker[k]) nextSeen[k] = true
+        seenTicker = nextSeen
+        tickerPrimed = true
+      }
+
+      function renderEntry(s) {
+        $('entryView').hidden = false
+        $('winView').hidden = true
+        card.classList.remove('won')
+        var cta = $('cta')
+        cta.textContent = ''
+        if (s.status === 'open') {
+          cta.className = 'cta'
+          cta.appendChild(document.createTextNode('Type'))
+          cta.appendChild(el('span', 'kw', s.trigger || '!enter'))
+          cta.appendChild(document.createTextNode('to join'))
+          var perks = []
+          if (s.subscribersOnly) perks.push('Subscribers only')
+          else if (Number(s.subMultiplier) > 1) perks.push('Subs ' + s.subMultiplier + 'x luck')
+          if (Number(s.vipMultiplier) > 1) perks.push('VIPs ' + s.vipMultiplier + 'x')
+          if (perks.length) cta.appendChild(el('span', 'perks', '· ' + perks.join(' · ')))
+        } else {
+          cta.className = 'cta closed'
+          cta.textContent = 'Entries Closed — drawing soon'
+        }
+        setCount($('nEntrants'), 'e', Number(s.entrantCount) || 0)
+        setCount($('nTickets'), 't', Number(s.totalTickets) || 0)
+        renderTicker(s.recentEntrants || s.entrants)
+      }
+
+      function winnerMeta(s) {
+        var meta = $('winMeta')
+        meta.textContent = ''
+        var w = s.winner
+        if (!w) return
+        var src = null
+        var list = s.entrants || []
+        for (var i = 0; i < list.length; i++) {
+          if (String(list[i].userId).toLowerCase() === String(w.userId).toLowerCase()) { src = list[i]; break }
+        }
+        if (w.isSubscriber) meta.appendChild(el('span', 'tag sub', 'Sub'))
+        if (src && src.isVip) meta.appendChild(el('span', 'tag vip', 'VIP'))
+        var weight = Math.max(1, Number(w.weight) || 1)
+        if (weight > 1) meta.appendChild(el('span', 'tag wt', weight + 'x'))
+        meta.appendChild(el('span', null, 'out of ' + fmt(s.entrantCount) + ' entrant' + (Number(s.entrantCount) === 1 ? '' : 's') + ' · ' + fmt(s.totalTickets) + ' tickets'))
+      }
+
+      function showWinnerStatic(s) {
+        $('entryView').hidden = true
+        $('winView').hidden = false
+        card.classList.add('won')
+        var slot = $('slot')
+        var name = $('slotName')
+        name.className = 'slot-name'
+        name.textContent = s.winner ? s.winner.userDisplayName : ''
+        slot.classList.add('landed')
+        winnerMeta(s)
+        $('winMeta').classList.add('show')
+      }
+
+      function burst() {
+        var host = $('burst')
+        host.textContent = ''
+        if (typeof host.animate !== 'function') return
+        var colors = ['#e53935', '#f0c05a', '#faf9f5', '#e53935', '#f0c05a']
+        for (var i = 0; i < 18; i++) {
+          var b = document.createElement('b')
+          b.style.background = colors[i % colors.length]
+          host.appendChild(b)
+          var ang = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.4
+          var dist = 90 + Math.random() * 150
+          var dx = Math.cos(ang) * dist
+          var dy = Math.sin(ang) * dist * 0.38
+          var rot = (Math.random() * 300 - 150) | 0
+          b.animate([
+            { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+            { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg) scale(0.6)', opacity: 0 }
+          ], { duration: 760 + Math.random() * 360, easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)', fill: 'forwards' })
+        }
+        setTimeout(function () { host.textContent = '' }, 1300)
+      }
+
+      function playDraw(s) {
+        animating = true
+        $('entryView').hidden = true
+        $('winView').hidden = false
+        card.classList.add('won')
+        var slot = $('slot')
+        var name = $('slotName')
+        var meta = $('winMeta')
+        slot.classList.remove('landed')
+        meta.classList.remove('show')
+        winnerMeta(s)
+
+        var finalName = s.winner.userDisplayName
+        var pool = []
+        var list = s.entrants || []
+        for (var i = 0; i < list.length; i++) {
+          var nm = list[i].userDisplayName || list[i].userName
+          if (nm && nm !== finalName) pool.push(nm)
+        }
+        if (!pool.length) pool = [finalName]
+
+        var start = performance.now()
+        var prev = ''
+        function land() {
+          name.style.removeProperty('--roll')
+          name.className = 'slot-name'
+          name.textContent = finalName
+          void slot.offsetWidth
+          slot.classList.add('landed')
+          meta.classList.add('show')
+          burst()
+          setTimeout(function () {
+            animating = false
+            if (pending) { var p = pending; pending = null; render(p) }
+          }, 600)
+        }
+        function tick() {
+          var t = performance.now() - start
+          if (t >= CYCLE_MS) { land(); return }
+          var pick = pool[(Math.random() * pool.length) | 0]
+          if (pool.length > 1 && pick === prev) pick = pool[(pool.indexOf(pick) + 1) % pool.length]
+          prev = pick
+          var p = t / CYCLE_MS
+          var delay = Math.round(38 + 200 * p * p * p)
+          name.style.setProperty('--roll', Math.min(delay, 140) + 'ms')
+          name.className = 'slot-name'
+          name.textContent = pick
+          void name.offsetWidth
+          name.className = 'slot-name roll'
+          setTimeout(tick, Math.min(delay, CYCLE_MS - t + 1))
+        }
+        tick()
+      }
+
+      function render(s) {
+        if (!s || typeof s !== 'object') return
+        if (animating) { pending = s; return }
+
+        var visible = Boolean(s.visible) && s.status !== 'idle'
+        var seq = Number(s.drawSeq) || 0
+
+        if (!visible) {
+          stage.classList.remove('show')
+          lastDrawSeq = seq
+          tickerPrimed = false
+          seenTicker = {}
+          return
+        }
+
+        $('title').textContent = s.title || 'Giveaway'
+        var pill = $('pill')
+        pill.className = 'pill ' + s.status
+        $('pillTxt').textContent = s.status === 'open' ? 'Live' : s.status === 'drawn' ? 'Winner' : 'Closed'
+
+        if (s.status === 'drawn' && s.winner) {
+          var fresh = lastDrawSeq !== null && seq !== lastDrawSeq
+          lastDrawSeq = seq
+          stage.classList.add('show')
+          if (fresh) playDraw(s)
+          else showWinnerStatic(s)
+          return
+        }
+
+        lastDrawSeq = seq
+        renderEntry(s)
+        stage.classList.add('show')
+      }
+
+      // ---------- Connection (state.json + SSE with auto-reconnect) ----------
+      var es = null
+      var retry = null
+      function fetchState() {
+        return fetch(BASE + 'state.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null })
+          .then(function (s) { if (s) render(s) })
+          .catch(function () {})
+      }
+      function connect() {
+        clearTimeout(retry)
+        fetchState()
+        try {
+          es = new EventSource(BASE + 'events')
+        } catch (e) {
+          retry = setTimeout(connect, 2500)
+          return
+        }
+        es.addEventListener('state', function (e) {
+          try { render(JSON.parse(e.data)) } catch (err) { /* ignore malformed */ }
+        })
+        es.onerror = function () {
+          if (es) es.close()
+          es = null
+          clearTimeout(retry)
+          retry = setTimeout(connect, 2500)
+        }
+      }
+      connect()
+    })()
+  </script>
+</body>
+</html>

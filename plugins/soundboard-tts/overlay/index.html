@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Soundboard &amp; TTS · OBS Audio</title>
+  <!--
+    Invisible OBS Browser Source audio engine for the Soundboard & TTS plugin.
+    In OBS: add a Browser Source with this URL and tick "Control audio via OBS".
+    The page stays fully transparent. Add ?debug=1 to show a small diagnostic readout.
+  -->
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+    #debug {
+      position: fixed; left: 8px; top: 8px; max-width: 420px;
+      font: 11px/1.4 ui-monospace, Consolas, monospace; color: #faf9f5;
+      background: rgba(13, 13, 13, 0.86); border: 1px solid #262624; border-radius: 4px;
+      padding: 6px 8px; white-space: pre-wrap; word-break: break-word;
+    }
+    #debug b { color: #e53935; }
+  </style>
+</head>
+<body>
+  <script>
+    ;(function () {
+      'use strict'
+
+      // "/p/<plugin-id>" — keeps state/event URLs correct with or without a trailing slash.
+      var m = /^\/p\/[^/]+/.exec(location.pathname)
+      var BASE = m ? m[0] : '/p/soundboard-tts'
+      var params = new URLSearchParams(location.search)
+      var DEBUG = params.get('debug') === '1'
+      var FRESH_MS = 6000 // ignore commands older than this (e.g. after a long disconnect)
+
+      // ---------- Debug readout (only with ?debug=1) ----------
+      var debugEl = null
+      var debugLines = []
+      var debugInfo = { connected: false, muted: false, master: 0, audios: 0, synths: 0, spoken: 0 }
+      function log(msg) {
+        if (!DEBUG) return
+        var ts = new Date().toLocaleTimeString()
+        debugLines.push(ts + '  ' + msg)
+        if (debugLines.length > 12) debugLines.shift()
+        renderDebug()
+      }
+      function renderDebug() {
+        if (!DEBUG) return
+        if (!debugEl) {
+          debugEl = document.createElement('div')
+          debugEl.id = 'debug'
+          document.body.appendChild(debugEl)
+        }
+        debugInfo.audios = activeAudios.size
+        debugInfo.synths = activeSynths.size
+        debugEl.textContent = ''
+        var head = document.createElement('b')
+        head.textContent = 'Soundboard & TTS · OBS audio'
+        debugEl.appendChild(head)
+        debugEl.appendChild(document.createTextNode(
+          '\n' + (debugInfo.connected ? 'connected' : 'connecting…') +
+          ' · ' + (debugInfo.muted ? 'MUTED' : 'live') +
+          ' · master ' + Math.round(debugInfo.master * 100) + '%' +
+          ' · audio ' + debugInfo.audios + ' · synth ' + debugInfo.synths +
+          '\n' + debugLines.join('\n')
+        ))
+      }
+      if (DEBUG) {
+        window.__soundboardDebug = {
+          info: debugInfo,
+          lines: debugLines,
+          active: function () { return { audios: activeAudios.size, synths: activeSynths.size, speaking: Boolean(window.speechSynthesis && window.speechSynthesis.speaking) } }
+        }
+      }
+
+      function clamp(n, min, max, fb) {
+        var v = Number(n)
+        if (!isFinite(v)) return fb
+        return Math.min(max, Math.max(min, v))
+      }
+      function isFresh(ts) {
+        var t = Number(ts)
+        if (!isFinite(t) || t <= 0) return true
+        return Math.abs(Date.now() - t) <= FRESH_MS
+      }
+
+      // ---------- Web Audio ----------
+      var actx = null
+      var sfx = null
+      var activeAudios = new Set()
+      var activeSynths = new Set()
+      function audioCtx() {
+        var AC = window.AudioContext || window.webkitAudioContext
+        if (!AC) return null
+        if (!actx) {
+          actx = new AC()
+          sfx = createSfx(actx)
+        }
+        if (actx.state === 'suspended') { try { actx.resume() } catch (_) {} }
+        return actx
+      }
+
+      /* Web Audio SFX — identical engine to panel.html */
+      function createSfx(ctx) {
+        var noiseBuf = null
+        function noise() {
+          if (!noiseBuf) {
+            var len = Math.floor(ctx.sampleRate * 2)
+            noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate)
+            var d = noiseBuf.getChannelData(0)
+            for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
+          }
+          var src = ctx.createBufferSource()
+          src.buffer = noiseBuf
+          src.loop = true
+          return src
+        }
+        function env(g, t, a, peak, hold, rel) {
+          var p = Math.max(0.0002, peak)
+          g.gain.setValueAtTime(0.0001, t)
+          g.gain.exponentialRampToValueAtTime(p, t + a)
+          g.gain.setValueAtTime(p, t + a + hold)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + rel)
+        }
+        function osc(type, freq, t, stopAt) {
+          var o = ctx.createOscillator()
+          o.type = type
+          o.frequency.setValueAtTime(freq, t)
+          o.start(t)
+          o.stop(stopAt)
+          return o
+        }
+        function gain(v) { var g = ctx.createGain(); g.gain.value = v; return g }
+        function filt(type, freq, q) { var f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q != null) f.Q.value = q; return f }
+        function distCurve(k) {
+          var n = 1024
+          var c = new Float32Array(n)
+          for (var i = 0; i < n; i++) { var x = (i * 2) / n - 1; c[i] = ((1 + k) * x) / (1 + k * Math.abs(x)) }
+          return c
+        }
+        var P = {
+          airhorn: function (out, t) {
+            var freqs = [466.16, 470.4, 233.08, 698.46, 932.33]
+            var amps = [0.3, 0.26, 0.3, 0.15, 0.07]
+            var blasts = [[0, 0.15], [0.21, 0.15], [0.42, 0.92]]
+            var bus = gain(0.0001)
+            var shaper = ctx.createWaveShaper()
+            shaper.curve = distCurve(14)
+            var lp = filt('lowpass', 3400, 0.9)
+            bus.connect(shaper); shaper.connect(lp); lp.connect(out)
+            var end = t + 1.45
+            var oscs = freqs.map(function (f, i) { var o = osc('sawtooth', f, t, end); var g = gain(amps[i]); o.connect(g); g.connect(bus); return o })
+            blasts.forEach(function (b) {
+              var st = t + b[0]
+              var d = b[1]
+              bus.gain.setValueAtTime(0.0001, st)
+              bus.gain.exponentialRampToValueAtTime(0.95, st + 0.012)
+              bus.gain.setValueAtTime(0.95, st + d)
+              bus.gain.exponentialRampToValueAtTime(0.0001, st + d + 0.045)
+              oscs.forEach(function (o, i) {
+                o.frequency.setValueAtTime(freqs[i] * 0.93, st)
+                o.frequency.exponentialRampToValueAtTime(freqs[i], st + 0.05)
+              })
+            })
+            return 1.5
+          },
+          rimshot: function (out, t) {
+            function tom(st, f0, f1, dur, amp) {
+              var o = osc('sine', f0, st, st + dur + 0.05)
+              o.frequency.exponentialRampToValueAtTime(f1, st + dur)
+              var g = gain(0); env(g, st, 0.003, amp, 0.01, dur)
+              o.connect(g); g.connect(out)
+              var n = noise(); var bp = filt('bandpass', 3200, 1.1); var ng = gain(0)
+              env(ng, st, 0.001, amp * 0.4, 0, 0.035)
+              n.connect(bp); bp.connect(ng); ng.connect(out); n.start(st); n.stop(st + 0.06)
+            }
+            tom(t, 250, 115, 0.2, 0.95)
+            tom(t + 0.16, 175, 82, 0.24, 1)
+            var st = t + 0.4
+            var sn = noise(); var shp = filt('highpass', 1300); var sg = gain(0)
+            env(sg, st, 0.002, 0.75, 0.01, 0.2)
+            sn.connect(shp); shp.connect(sg); sg.connect(out); sn.start(st); sn.stop(st + 0.3)
+            var body = osc('triangle', 215, st, st + 0.2)
+            body.frequency.exponentialRampToValueAtTime(150, st + 0.1)
+            var bg = gain(0); env(bg, st, 0.002, 0.55, 0, 0.12)
+            body.connect(bg); bg.connect(out)
+            var cy = noise(); var chp = filt('highpass', 6500); var cpk = ctx.createBiquadFilter()
+            cpk.type = 'peaking'; cpk.frequency.value = 9000; cpk.gain.value = 6
+            var cg = gain(0); env(cg, st, 0.003, 0.5, 0.02, 1.25)
+            cy.connect(chp); chp.connect(cpk); cpk.connect(cg); cg.connect(out); cy.start(st); cy.stop(st + 1.45)
+            return 1.95
+          },
+          ding: function (out, t) {
+            var f0 = 1318.51
+            var partials = [[1, 0.55, 1.7], [1.003, 0.2, 1.5], [2.0, 0.16, 0.9], [2.76, 0.2, 0.65], [5.4, 0.08, 0.3], [8.93, 0.04, 0.18]]
+            partials.forEach(function (p) {
+              var o = osc('sine', f0 * p[0], t, t + p[2] + 0.05)
+              var g = gain(0); env(g, t, 0.002, p[1], 0, p[2])
+              o.connect(g); g.connect(out)
+            })
+            var n = noise(); var hp = filt('highpass', 5000); var ng = gain(0)
+            env(ng, t, 0.001, 0.18, 0, 0.02)
+            n.connect(hp); hp.connect(ng); ng.connect(out); n.start(t); n.stop(t + 0.04)
+            return 1.8
+          },
+          fail: function (out, t) {
+            var notes = [[293.66, 0, 0.36], [277.18, 0.42, 0.36], [261.63, 0.84, 0.36], [246.94, 1.26, 1.2]]
+            notes.forEach(function (nt, idx) {
+              var f = nt[0]
+              var st = t + nt[1]
+              var d = nt[2]
+              var last = idx === notes.length - 1
+              var o1 = osc('sawtooth', f, st, st + d + 0.2)
+              var o2 = osc('sawtooth', f * 1.006, st, st + d + 0.2)
+              var lp = filt('lowpass', 350, 5)
+              lp.frequency.setValueAtTime(350, st)
+              lp.frequency.linearRampToValueAtTime(1700, st + 0.12)
+              lp.frequency.linearRampToValueAtTime(650, st + d)
+              var g = gain(0); env(g, st, 0.03, 0.34, d - 0.12, 0.14)
+              o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(out)
+              if (last) {
+                var lfo = osc('sine', 5.6, st, st + d + 0.2)
+                var lg = gain(0)
+                lg.gain.setValueAtTime(0, st + 0.2)
+                lg.gain.linearRampToValueAtTime(8, st + 0.45)
+                lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency)
+                o1.frequency.setValueAtTime(f, st + d - 0.25)
+                o1.frequency.linearRampToValueAtTime(f * 0.96, st + d + 0.1)
+                o2.frequency.setValueAtTime(f * 1.006, st + d - 0.25)
+                o2.frequency.linearRampToValueAtTime(f * 0.966, st + d + 0.1)
+              }
+            })
+            return 2.7
+          },
+          applause: function (out, t) {
+            var clapBus = gain(0.0001)
+            clapBus.gain.setValueAtTime(0.0001, t)
+            clapBus.gain.exponentialRampToValueAtTime(0.85, t + 0.25)
+            clapBus.gain.setValueAtTime(0.85, t + 1.25)
+            clapBus.gain.exponentialRampToValueAtTime(0.0001, t + 2.25)
+            clapBus.connect(out)
+            for (var i = 0; i < 90; i++) {
+              var st = t + 0.02 + Math.random() * 1.95
+              var n = noise()
+              var bp = filt('bandpass', 800 + Math.random() * 2200, 1.3)
+              var g = gain(0); env(g, st, 0.001, 0.14 + Math.random() * 0.3, 0.004, 0.07)
+              n.connect(bp); bp.connect(g); g.connect(clapBus)
+              n.start(st, Math.random() * 1.5); n.stop(st + 0.1)
+            }
+            var arp = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98]
+            arp.forEach(function (f, j) {
+              var s2 = t + j * 0.07
+              var o = osc('triangle', f, s2, s2 + 1.1)
+              var o2 = osc('sine', f * 2, s2, s2 + 0.7)
+              var g1 = gain(0); env(g1, s2, 0.004, 0.26, 0, 0.95)
+              var g2 = gain(0); env(g2, s2, 0.004, 0.08, 0, 0.5)
+              o.connect(g1); g1.connect(out); o2.connect(g2); g2.connect(out)
+            })
+            return 2.4
+          },
+          laser: function (out, t) {
+            var bus = gain(1)
+            var dl = ctx.createDelay(1); dl.delayTime.value = 0.11
+            var fb = gain(0.33); var wet = gain(0.4)
+            bus.connect(out); bus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(out)
+            function pew(st, f0, f1, dur, amp) {
+              var o = osc('square', f0, st, st + dur + 0.03)
+              o.frequency.exponentialRampToValueAtTime(f1, st + dur)
+              var o2 = osc('sawtooth', f0 * 1.5, st, st + dur + 0.03)
+              o2.frequency.exponentialRampToValueAtTime(f1 * 1.5, st + dur)
+              var g = gain(0); env(g, st, 0.002, amp, 0.015, dur)
+              var g2 = gain(0); env(g2, st, 0.002, amp * 0.4, 0.015, dur)
+              o.connect(g); g.connect(bus); o2.connect(g2); g2.connect(bus)
+            }
+            pew(t, 2300, 110, 0.27, 0.42)
+            pew(t + 0.15, 2700, 140, 0.23, 0.3)
+            return 1.3
+          }
+        }
+        var LEVEL = { airhorn: 0.9, rimshot: 1, ding: 1, fail: 1, applause: 0.95, laser: 0.9 }
+        return {
+          play: function (preset, volume) {
+            var key = Object.prototype.hasOwnProperty.call(P, preset) ? preset : 'ding'
+            var t = ctx.currentTime + 0.02
+            var pre = gain(LEVEL[key])
+            var comp = ctx.createDynamicsCompressor()
+            comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 8
+            comp.attack.value = 0.003; comp.release.value = 0.15
+            var vol = gain(clamp(volume, 0, 1, 0.8))
+            pre.connect(comp); comp.connect(vol); vol.connect(ctx.destination)
+            var dur = P[key](pre, t)
+            var stopped = false
+            var timer = 0
+            var h = {
+              onEnd: null,
+              stop: function () {
+                if (stopped) return
+                stopped = true
+                clearTimeout(timer)
+                try { vol.gain.cancelScheduledValues(ctx.currentTime); vol.gain.setValueAtTime(0, ctx.currentTime) } catch (_) {}
+                try { pre.disconnect() } catch (_) {}
+                try { comp.disconnect() } catch (_) {}
+                try { vol.disconnect() } catch (_) {}
+                if (typeof h.onEnd === 'function') h.onEnd()
+              }
+            }
+            timer = setTimeout(function () { h.stop() }, (dur + 0.5) * 1000)
+            return h
+          }
+        }
+      }
+
+      // ---------- Media clips ----------
+      function resolveMediaUrl(raw) {
+        if (typeof raw !== 'string' || !raw) return null
+        try {
+          var u = new URL(raw, location.href)
+          // Same plugin, different port/host (e.g. Stagehand restarted on a new port) → use our own origin.
+          if (u.origin !== location.origin && u.pathname.indexOf(BASE + '/media/') === 0) {
+            return location.origin + u.pathname + u.search
+          }
+          return u.href
+        } catch (_) {
+          return null
+        }
+      }
+
+      function playMedia(cmd) {
+        var url = resolveMediaUrl(cmd.overlayUrl)
+        if (!url) { log('clip “' + (cmd.label || '?') + '” has no overlay URL'); return }
+        var a = new Audio()
+        a.preload = 'auto'
+        a.volume = clamp(cmd.volume, 0, 1, 0.85)
+        a.src = url
+        activeAudios.add(a)
+        var done = function () { activeAudios.delete(a); renderDebug() }
+        a.addEventListener('ended', done)
+        a.addEventListener('error', function () { done(); log('could not load clip “' + (cmd.label || '?') + '”') })
+        var p = a.play()
+        if (p && typeof p.catch === 'function') {
+          p.catch(function (err) { done(); log('play blocked: ' + ((err && err.name) || err)) })
+        }
+        log('▶ clip “' + (cmd.label || '?') + '” @ ' + Math.round(a.volume * 100) + '%')
+      }
+
+      function playSynth(cmd) {
+        var ctx = audioCtx()
+        if (!ctx || !sfx) { log('Web Audio unavailable'); return }
+        var h = sfx.play(cmd.synthPreset, clamp(cmd.volume, 0, 1, 0.85))
+        activeSynths.add(h)
+        h.onEnd = function () { activeSynths.delete(h); renderDebug() }
+        log('▶ synth ' + (cmd.synthPreset || '?') + ' @ ' + Math.round(clamp(cmd.volume, 0, 1, 0.85) * 100) + '%')
+      }
+
+      function stopSounds() {
+        activeAudios.forEach(function (a) {
+          try { a.pause(); a.removeAttribute('src'); a.load() } catch (_) {}
+        })
+        activeAudios.clear()
+        activeSynths.forEach(function (h) { h.stop() })
+        activeSynths.clear()
+      }
+
+      // ---------- TTS ----------
+      var utterances = new Set()
+      var currentTts = null // { key, timestamp, estimate }
+      function estimateMs(text, rate) {
+        // Mirrors plugin.js estimateTtsDurationMs so we can tell a manual Skip from natural queue advance.
+        var r = clamp(rate, 0.5, 2, 1)
+        var len = typeof text === 'string' ? text.length : 0
+        return Math.min(35000, Math.max(1800, Math.round(1200 + (len * 75) / r)))
+      }
+      function cancelSpeech() {
+        utterances.clear()
+        if (window.speechSynthesis) { try { window.speechSynthesis.cancel() } catch (_) {} }
+      }
+      function findVoice(name) {
+        if (!name || !window.speechSynthesis) return null
+        var list = []
+        try { list = window.speechSynthesis.getVoices() || [] } catch (_) {}
+        for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i]
+        var lower = name.toLowerCase()
+        for (var j = 0; j < list.length; j++) if (list[j].name.toLowerCase().indexOf(lower) !== -1) return list[j]
+        return null
+      }
+      function speak(cmd) {
+        var synth = window.speechSynthesis
+        if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') { log('speechSynthesis unavailable'); return }
+        var text = String(cmd.spokenText || cmd.text || '').trim()
+        if (!text) return
+        var go = function () {
+          var u = new SpeechSynthesisUtterance(text)
+          u.rate = clamp(cmd.rate, 0.5, 2, 1)
+          u.pitch = clamp(cmd.pitch, 0, 2, 1)
+          u.volume = clamp(cmd.volume, 0, 1, 0.9)
+          var v = findVoice(cmd.voiceName)
+          if (v) { u.voice = v; u.lang = v.lang }
+          utterances.add(u) // keep a reference so Chromium doesn't GC it mid-sentence
+          u.onend = u.onerror = function () { utterances.delete(u) }
+          try { synth.resume() } catch (_) {}
+          synth.speak(u)
+          log('🗣 TTS #' + cmd.id + (v ? ' [' + v.name + ']' : '') + ': ' + text.slice(0, 60))
+        }
+        var voices = []
+        try { voices = synth.getVoices() || [] } catch (_) {}
+        if (cmd.voiceName && voices.length === 0) {
+          // Voices load asynchronously on first use — wait briefly so the requested voice is honoured.
+          var fired = false
+          var once = function () { if (fired) return; fired = true; synth.removeEventListener('voiceschanged', once); go() }
+          synth.addEventListener('voiceschanged', once)
+          setTimeout(once, 700)
+        } else {
+          go()
+        }
+      }
+
+      // ---------- State machine ----------
+      var initialized = false
+      var lastSoundKey = ''
+      var lastTtsKey = ''
+      var lastStopSeq = null
+      var wasMuted = false
+
+      function cmdKey(c) { return c && c.id != null ? String(c.id) + ':' + String(c.timestamp || c.createdAt || '') : '' }
+
+      function stopEverything(reason) {
+        stopSounds()
+        cancelSpeech()
+        currentTts = null
+        log('■ stop (' + reason + ')')
+      }
+
+      function isSkip() {
+        // A new/empty TTS command arriving well before the current one's estimated end means "Skip".
+        return Boolean(currentTts) && Date.now() < currentTts.timestamp + currentTts.estimate - 400
+      }
+
+      function apply(st) {
+        if (!st || typeof st !== 'object') return
+        var muted = Boolean(st.muted)
+        var stopSeq = Number(st.stopSeq) || 0
+        var sc = st.soundCommand && typeof st.soundCommand === 'object' ? st.soundCommand : null
+        var tc = st.ttsCommand && typeof st.ttsCommand === 'object' ? st.ttsCommand : null
+        debugInfo.muted = muted
+        debugInfo.master = clamp(st.masterVolume, 0, 1, 0)
+
+        if (!initialized) {
+          // First snapshot: adopt as baseline — only play commands that are brand new.
+          initialized = true
+          lastStopSeq = stopSeq
+          wasMuted = muted
+          lastSoundKey = cmdKey(sc)
+          lastTtsKey = cmdKey(tc)
+          if (!muted && sc && isFresh(sc.timestamp) && Date.now() - Number(sc.timestamp) < 1500) {
+            runSound(sc)
+          }
+          if (!muted && tc && Date.now() - Number(tc.timestamp) < 1500) startTts(tc)
+          renderDebug()
+          return
+        }
+
+        if (stopSeq !== lastStopSeq) {
+          lastStopSeq = stopSeq
+          stopEverything('Stop All')
+        }
+        if (muted && !wasMuted) stopEverything('muted')
+        wasMuted = muted
+
+        var sk = cmdKey(sc)
+        if (sc && sk !== lastSoundKey) {
+          lastSoundKey = sk
+          if (!muted && isFresh(sc.timestamp)) runSound(sc)
+        }
+
+        var tk = cmdKey(tc)
+        if (tc && tk !== lastTtsKey) {
+          lastTtsKey = tk
+          if (isSkip()) cancelSpeech()
+          if (!muted && isFresh(tc.timestamp)) startTts(tc)
+          else currentTts = null
+        } else if (!tc && lastTtsKey) {
+          lastTtsKey = ''
+          if (isSkip()) { cancelSpeech(); log('⏭ TTS skipped') }
+          currentTts = null
+        }
+        renderDebug()
+      }
+
+      function runSound(sc) {
+        if (sc.sourceType === 'media') playMedia(sc)
+        else playSynth(sc)
+      }
+      function startTts(tc) {
+        var text = String(tc.spokenText || tc.text || '')
+        currentTts = {
+          key: cmdKey(tc),
+          timestamp: Number(tc.timestamp) || Date.now(),
+          estimate: estimateMs(text, tc.rate)
+        }
+        speak(tc)
+      }
+
+      // ---------- Transport: state.json + SSE with auto-reconnect ----------
+      var es = null
+      var retryTimer = 0
+      var retryDelay = 1000
+      function fetchState() {
+        return fetch(BASE + '/state.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null })
+          .then(function (st) { if (st) apply(st) })
+          .catch(function () {})
+      }
+      function connect() {
+        clearTimeout(retryTimer)
+        if (es) { try { es.close() } catch (_) {} es = null }
+        fetchState()
+        try {
+          es = new EventSource(BASE + '/events')
+        } catch (_) {
+          scheduleReconnect()
+          return
+        }
+        es.addEventListener('open', function () {
+          retryDelay = 1000
+          debugInfo.connected = true
+          log('connected')
+        })
+        es.addEventListener('state', function (e) {
+          try { apply(JSON.parse(e.data)) } catch (_) {}
+        })
+        es.onerror = function () {
+          debugInfo.connected = false
+          renderDebug()
+          if (es) { try { es.close() } catch (_) {} es = null }
+          scheduleReconnect()
+        }
+      }
+      function scheduleReconnect() {
+        clearTimeout(retryTimer)
+        retryTimer = setTimeout(connect, retryDelay)
+        retryDelay = Math.min(8000, Math.round(retryDelay * 1.6))
+      }
+
+      // Warm up Web Audio + voices early so the first trigger isn't delayed.
+      audioCtx()
+      if (window.speechSynthesis) { try { window.speechSynthesis.getVoices() } catch (_) {} }
+      document.addEventListener('visibilitychange', function () { if (actx && actx.state === 'suspended') { try { actx.resume() } catch (_) {} } })
+
+      renderDebug()
+      connect()
+    })()
+  </script>
+</body>
+</html>

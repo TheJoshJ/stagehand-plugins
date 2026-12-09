@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sponsor Slideshow · OBS Overlay</title>
+  <!--
+    OBS Browser Source for the Sponsor Slideshow plugin.
+    Recommended source sizes: 480×270 (16:9 card), 600×200 (banner strip), or any size — the slide fills the source.
+    Everything (cadence, transition, frame, fit, label, progress, mute) is configured in the Stagehand panel and pushed live over SSE.
+  -->
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      width: 100vw; height: 100vh;
+      background: transparent;
+      overflow: hidden;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Figtree Variable', 'Figtree', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #faf9f5;
+      -webkit-font-smoothing: antialiased;
+      --name-size: clamp(11px, 5.4vmin, 28px);
+      --pad: clamp(6px, 2.6vmin, 16px);
+    }
+
+    /* The frame is the only visible element; when hidden it is fully transparent. */
+    #frame {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+    #frame.clean {
+      background: rgba(13, 13, 13, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+    }
+    #frame.transparent { background: transparent; border: 0; }
+
+    /* Visibility transitions */
+    #frame.t-fade { transition: opacity 420ms ease; }
+    #frame.t-slide { transition: transform 560ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 360ms ease; transform: translateY(104%); }
+    #frame.t-cut { transition: none; }
+    #frame.shown { opacity: 1; transform: none; }
+    #frame.t-slide.leaving { transition: transform 420ms cubic-bezier(0.6, 0, 0.8, 0.2), opacity 420ms ease 80ms; }
+
+    /* Slide stack (media + label) — swapped per slide */
+    #stack { position: relative; flex: 1 1 auto; min-height: 0; }
+    .layer { position: absolute; inset: 0; display: flex; flex-direction: column; }
+    .layer.t-fade { transition: opacity 460ms ease; }
+    .layer.t-slide { transition: transform 560ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 300ms ease; }
+    .layer.enter.t-fade { opacity: 0; }
+    .layer.enter.t-slide { transform: translateX(100%); }
+    .layer.leave.t-fade { opacity: 0; }
+    .layer.leave.t-slide { transform: translateX(-100%); }
+
+    .media { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+    .media img, .media video {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .fit-cover .media img, .fit-cover .media video { object-fit: cover; }
+
+    /* Clean card label bar */
+    .label {
+      flex: 0 0 auto;
+      display: flex; align-items: center; gap: calc(var(--pad) * 0.8);
+      padding: calc(var(--pad) * 0.7) var(--pad);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      min-width: 0;
+    }
+    .label .tick { width: 3px; align-self: stretch; min-height: 1em; background: #e53935; border-radius: 1px; flex-shrink: 0; }
+    .label .txt { min-width: 0; display: flex; flex-direction: column; gap: 0.1em; }
+    .label .name {
+      font-size: var(--name-size); font-weight: 700; line-height: 1.15; letter-spacing: -0.005em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .label .sub {
+      font-size: calc(var(--name-size) * 0.72); color: rgba(250, 249, 245, 0.66); line-height: 1.2;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .label .sub:empty { display: none; }
+
+    /* Transparent frame: floating label over the media */
+    #frame.transparent .label {
+      position: absolute; left: var(--pad); bottom: calc(var(--pad) + 4px);
+      max-width: calc(100% - var(--pad) * 2);
+      padding: calc(var(--pad) * 0.45) calc(var(--pad) * 0.75);
+      background: rgba(10, 10, 10, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 5px;
+    }
+    #frame.transparent .label .name { font-size: calc(var(--name-size) * 0.82); }
+    #frame.no-label .label { display: none; }
+
+    /* Progress */
+    #progress {
+      position: relative; flex: 0 0 auto;
+      height: max(2px, 0.6vmin);
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      transition: opacity 300ms ease;
+    }
+    #frame.transparent #progress { position: absolute; left: 0; right: 0; bottom: 0; height: max(2px, 0.5vmin); background: rgba(0, 0, 0, 0.25); }
+    #progress i {
+      position: absolute; inset: 0;
+      background: #e53935;
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+    #frame.no-progress #progress, #progress.idle { opacity: 0; }
+  </style>
+</head>
+<body>
+  <div id="frame" class="clean t-fade" aria-hidden="true">
+    <div id="stack"></div>
+    <div id="progress"><i id="bar"></i></div>
+  </div>
+  <script>
+    ;(function () {
+      'use strict'
+
+      // "/p/<plugin-id>" — keeps state/event URLs correct with or without a trailing slash.
+      var m = /^\/p\/[^/]+/.exec(location.pathname)
+      var BASE = m ? m[0] : '.'
+
+      var frame = document.getElementById('frame')
+      var stack = document.getElementById('stack')
+      var progress = document.getElementById('progress')
+      var bar = document.getElementById('bar')
+
+      var shown = false
+      var current = null // { id, url, layer, video }
+      var lastCycle = -1
+      var renderToken = 0
+      var hideTimer = null
+      var progressTimer = null
+      var latest = null
+
+      function transitionOf(cfg) {
+        var t = cfg && cfg.transition
+        return t === 'slide' || t === 'cut' ? t : 'fade'
+      }
+
+      function applyChrome(cfg) {
+        var t = transitionOf(cfg)
+        frame.classList.toggle('clean', !cfg || cfg.frameStyle !== 'transparent')
+        frame.classList.toggle('transparent', !!cfg && cfg.frameStyle === 'transparent')
+        frame.classList.toggle('fit-cover', !!cfg && cfg.fit === 'cover')
+        frame.classList.toggle('no-label', !!cfg && cfg.showLabel === false)
+        frame.classList.toggle('no-progress', !!cfg && cfg.showProgress === false)
+        ;['t-fade', 't-slide', 't-cut'].forEach(function (c) { frame.classList.toggle(c, c === 't-' + t) })
+      }
+
+      function buildLayer(slide, cfg, t) {
+        var layer = document.createElement('div')
+        layer.className = 'layer t-' + t
+        var media = document.createElement('div')
+        media.className = 'media'
+        var el = null
+        var url = typeof slide.overlayUrl === 'string' ? slide.overlayUrl : ''
+        var isVideo = slide.kind === 'video' || /^video\//i.test(String(slide.mime || ''))
+        if (url) {
+          if (isVideo) {
+            el = document.createElement('video')
+            el.autoplay = true
+            el.loop = true
+            el.playsInline = true
+            el.setAttribute('playsinline', '')
+            el.preload = 'auto'
+            el.muted = !cfg || cfg.muted !== false
+            if (el.muted) el.setAttribute('muted', '')
+          } else {
+            el = document.createElement('img')
+            el.alt = ''
+            el.decoding = 'async'
+          }
+          el.src = url
+          media.appendChild(el)
+        }
+        var label = document.createElement('div')
+        label.className = 'label'
+        var tick = document.createElement('span')
+        tick.className = 'tick'
+        var txt = document.createElement('div')
+        txt.className = 'txt'
+        var name = document.createElement('div')
+        name.className = 'name'
+        name.textContent = slide.name || ''
+        var sub = document.createElement('div')
+        sub.className = 'sub'
+        sub.textContent = slide.subtitle || ''
+        txt.appendChild(name)
+        txt.appendChild(sub)
+        label.appendChild(tick)
+        label.appendChild(txt)
+        layer.appendChild(media)
+        if (slide.name || slide.subtitle) layer.appendChild(label)
+        return { layer: layer, el: el, isVideo: isVideo, nameEl: name, subEl: sub, label: label }
+      }
+
+      // Wait briefly for the first frame so the card never reveals empty.
+      function whenReady(el, cb) {
+        if (!el) { cb(); return }
+        var done = false
+        function go() { if (!done) { done = true; cb() } }
+        if (el.tagName === 'IMG') {
+          if (el.complete && el.naturalWidth) { go(); return }
+          el.addEventListener('load', go, { once: true })
+          el.addEventListener('error', go, { once: true })
+        } else {
+          if (el.readyState >= 2) { go(); return }
+          el.addEventListener('loadeddata', go, { once: true })
+          el.addEventListener('error', go, { once: true })
+        }
+        setTimeout(go, 1500)
+      }
+
+      function playVideo(v, wantMuted) {
+        if (!v) return
+        v.muted = wantMuted
+        var p = v.play()
+        if (p && typeof p.catch === 'function') {
+          p.catch(function () {
+            // Autoplay with sound blocked outside OBS — fall back to muted playback.
+            if (!v.muted) { v.muted = true; v.play().catch(function () {}) }
+          })
+        }
+      }
+
+      function dropLayer(layer, t) {
+        if (!layer) return
+        var v = layer.querySelector('video')
+        if (t === 'cut') {
+          if (v) { v.pause(); v.removeAttribute('src'); v.load() }
+          if (layer.parentNode) layer.parentNode.removeChild(layer)
+          return
+        }
+        layer.classList.add('leave')
+        setTimeout(function () {
+          if (v) { v.pause(); v.removeAttribute('src'); v.load() }
+          if (layer.parentNode) layer.parentNode.removeChild(layer)
+        }, 620)
+      }
+
+      function clearStack() {
+        Array.prototype.slice.call(stack.children).forEach(function (layer) { dropLayer(layer, 'cut') })
+        current = null
+      }
+
+      // ---------- Progress ----------
+      function setProgress(rt, cfg) {
+        clearTimeout(progressTimer)
+        var dur = Math.max(0, Number(rt.phaseDurationMs) || 0)
+        if (!rt.visible || rt.phase !== 'showing' || dur <= 0) {
+          // Freeze where it is (paused) or hide when there is no timed phase.
+          var cur = getComputedStyle(bar).transform
+          bar.style.transition = 'none'
+          bar.style.transform = cur && cur !== 'none' ? cur : 'scaleX(0)'
+          progress.classList.toggle('idle', rt.phase !== 'paused')
+          return
+        }
+        var elapsed = Math.max(0, Date.now() - (Number(rt.phaseStartedAt) || Date.now()))
+        var start = Math.min(1, elapsed / dur)
+        var remaining = Math.max(0, dur - elapsed)
+        progress.classList.remove('idle')
+        bar.style.transition = 'none'
+        bar.style.transform = 'scaleX(' + start.toFixed(4) + ')'
+        void bar.offsetWidth
+        bar.style.transition = 'transform ' + remaining + 'ms linear'
+        bar.style.transform = 'scaleX(1)'
+        // If nothing replaces this phase (e.g. a single slide holding in continuous mode), tuck the bar away.
+        var cycle = rt.cycleVersion
+        progressTimer = setTimeout(function () {
+          if (latest && latest.runtime && latest.runtime.cycleVersion === cycle) progress.classList.add('idle')
+        }, remaining + 1500)
+      }
+
+      // ---------- Render ----------
+      function hide(t) {
+        if (!shown) return
+        shown = false
+        clearTimeout(hideTimer)
+        frame.classList.add('leaving')
+        frame.classList.remove('shown')
+        var token = ++renderToken
+        if (t === 'cut') { clearStack(); frame.classList.remove('leaving'); return }
+        hideTimer = setTimeout(function () {
+          if (token !== renderToken) return
+          frame.classList.remove('leaving')
+          clearStack()
+        }, 600)
+      }
+
+      function render(state) {
+        if (!state || typeof state !== 'object') state = null
+        latest = state
+        var cfg = state && state.config ? state.config : null
+        var rt = state && state.runtime ? state.runtime : { visible: false }
+        var slide = state && state.activeSlide && typeof state.activeSlide === 'object' ? state.activeSlide : null
+        var t = transitionOf(cfg)
+
+        applyChrome(cfg)
+
+        if (!rt.visible || !slide) {
+          clearTimeout(progressTimer)
+          progress.classList.add('idle')
+          hide(t)
+          lastCycle = -1
+          return
+        }
+
+        var wantMuted = !cfg || cfg.muted !== false
+        var url = String(slide.overlayUrl || '')
+
+        // Same slide still on air: refresh text, mute state and progress without re-animating media.
+        if (current && current.id === slide.id && current.url === url && (shown || frame.classList.contains('shown'))) {
+          current.parts.nameEl.textContent = slide.name || ''
+          current.parts.subEl.textContent = slide.subtitle || ''
+          if (current.parts.isVideo && current.parts.el) playVideo(current.parts.el, wantMuted)
+          if (rt.cycleVersion !== lastCycle) setProgress(rt, cfg)
+          lastCycle = rt.cycleVersion
+          return
+        }
+
+        var token = ++renderToken
+        clearTimeout(hideTimer)
+        frame.classList.remove('leaving')
+        var parts = buildLayer(slide, cfg, t)
+        var wasShown = shown && frame.classList.contains('shown')
+        var prev = current
+
+        if (wasShown && t !== 'cut') parts.layer.classList.add('enter')
+        stack.appendChild(parts.layer)
+        current = { id: slide.id, url: url, layer: parts.layer, parts: parts }
+        shown = true
+        lastCycle = rt.cycleVersion
+
+        whenReady(parts.el, function () {
+          if (token !== renderToken) return
+          if (parts.isVideo) playVideo(parts.el, wantMuted)
+          if (prev && prev.layer !== parts.layer) dropLayer(prev.layer, wasShown ? t : 'cut')
+          // Remove any stale layers left from rapid changes
+          Array.prototype.slice.call(stack.children).forEach(function (layer) {
+            if (layer !== parts.layer && !layer.classList.contains('leave')) dropLayer(layer, 'cut')
+          })
+          void parts.layer.offsetWidth
+          parts.layer.classList.remove('enter')
+          if (!frame.classList.contains('shown')) {
+            void frame.offsetWidth
+            frame.classList.add('shown')
+          }
+          setProgress(rt, cfg)
+        })
+      }
+
+      // ---------- Connection (state.json + SSE with exponential backoff) ----------
+      var es = null
+      var attempt = 0
+      var retryTimer = null
+
+      function fetchState() {
+        return fetch(BASE + '/state.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null })
+          .then(function (s) { if (s) render(s) })
+          .catch(function () {})
+      }
+
+      function connect() {
+        clearTimeout(retryTimer)
+        if (es) { try { es.close() } catch (e) {} es = null }
+        fetchState()
+        var src = new EventSource(BASE + '/events')
+        es = src
+        src.addEventListener('open', function () { attempt = 0 })
+        src.addEventListener('state', function (e) {
+          try { render(JSON.parse(e.data)) } catch (err) {}
+        })
+        src.onerror = function () {
+          if (es !== src) return
+          try { src.close() } catch (e) {}
+          es = null
+          attempt += 1
+          var delay = Math.min(30000, 1000 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 400)
+          retryTimer = setTimeout(connect, delay)
+        }
+      }
+
+      connect()
+    })()
+  </script>
+</body>
+</html>

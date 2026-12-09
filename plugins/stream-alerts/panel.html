@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stream Alerts</title>
+  <style>
+    :root {
+      --canvas: #0d0d0d;
+      --surface: #141413;
+      --hover: #1c1c1b;
+      --hairline: #1f1f1e;
+      --border: #262624;
+      --fg: #faf9f5;
+      --muted: #8f8d87;
+      --faint: #5e5c57;
+      --accent: #e53935;
+      --accent-hover: #cc2f2c;
+      --accent-tint: #1e1312;
+      --live: #34d399;
+      --amber: #d9a441;
+      --font: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+    button {
+      font: inherit;
+      color: var(--fg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+    }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button:focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
+    .icon-btn {
+      width: 28px; height: 28px; padding: 0;
+      background: transparent; border-color: transparent; color: var(--muted);
+    }
+    .icon-btn:hover:not(:disabled) { color: var(--fg); }
+    .icon-btn.on { color: #f0a3a3; background: var(--accent-tint); border-color: #3a2020; }
+    .icon-btn.on:hover:not(:disabled) { background: #261818; color: #f5b8b8; }
+    .ghost-btn {
+      height: 28px; padding: 0 10px;
+      background: transparent; border-color: var(--border); color: var(--muted); font-weight: 500;
+    }
+    .ghost-btn:hover:not(:disabled) { color: var(--fg); }
+    .small-btn { height: 24px; padding: 0 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); background: transparent; }
+    .small-btn:hover:not(:disabled) { color: var(--fg); }
+
+    #app { height: 100%; display: flex; flex-direction: column; }
+
+    /* Utility bar */
+    .util {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 8px 0 14px;
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+      min-width: 0;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
+    .dot.playing { background: var(--live); }
+    .dot.paused { background: var(--amber); }
+    .dot.queued { background: var(--accent); }
+    .status { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; }
+    .status .state { font-weight: 600; white-space: nowrap; }
+    .status .extra { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .tools .sep { width: 1px; height: 18px; background: var(--hairline); margin: 0 4px; }
+
+    .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; }
+    .cols { display: block; }
+    .col { min-width: 0; }
+    section { padding: 12px 14px 14px; border-bottom: 1px solid var(--hairline); }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 24px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .head .title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .head .count { color: var(--faint); font-weight: 500; }
+    .none { color: var(--faint); font-size: 11.5px; padding: 2px 0; }
+
+    /* Now playing */
+    .now {
+      position: relative;
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .now .bar { width: 3px; flex-shrink: 0; background: var(--a, var(--accent)); }
+    .now .body { flex: 1; min-width: 0; padding: 10px 12px 11px; }
+    .now .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--a, var(--muted));
+      white-space: nowrap;
+    }
+    .now .left { margin-left: auto; color: var(--faint); font-size: 11px; white-space: nowrap; }
+    .now .headline { font-size: 14px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+    .now .sub { color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .now .msg { color: #c9c7c0; margin-top: 6px; font-style: italic; overflow-wrap: anywhere; }
+    .prog { height: 3px; margin-top: 10px; background: var(--hairline); border-radius: 2px; overflow: hidden; }
+    .prog i { display: block; height: 100%; width: 0; background: var(--a, var(--accent)); }
+    .empty-now {
+      display: flex; align-items: center; gap: 10px;
+      height: 54px; padding: 0 12px;
+      border: 1px dashed var(--border); border-radius: 6px;
+      color: var(--faint); font-size: 12px;
+    }
+    .empty-now.paused { border-style: solid; border-color: #3a3220; background: #17150f; color: #cdb27a; }
+    .queue-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 11.5px; }
+    .queue-line .q { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Test strip */
+    #rTest { container-type: inline-size; }
+    .tests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    @container (min-width: 600px) {
+      .tests { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    }
+    .test {
+      height: 30px;
+      padding: 0 8px;
+      justify-content: flex-start;
+      font-weight: 500;
+      color: #dcdad3;
+      border-color: var(--hairline);
+    }
+    .test .sw { width: 7px; height: 7px; border-radius: 1.5px; background: var(--a); flex-shrink: 0; }
+    .test span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .test.off { color: var(--faint); }
+    .test.off .sw { opacity: 0.35; }
+
+    /* Goal */
+    .goal { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); padding: 10px 12px 10px; }
+    .goal-top { display: flex; align-items: baseline; gap: 8px; }
+    .goal-title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .goal-num { white-space: nowrap; color: var(--muted); }
+    .goal-num b { color: var(--fg); font-weight: 700; font-size: 14px; }
+    .gbar { height: 6px; margin: 8px 0 9px; background: var(--hairline); border-radius: 3px; overflow: hidden; }
+    .gbar i { display: block; height: 100%; background: var(--g, var(--accent)); transition: width 0.4s cubic-bezier(.2,.8,.2,1); }
+    .goal-foot { display: flex; align-items: center; gap: 8px; }
+    .goal-foot .info { flex: 1; min-width: 0; color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .steps { display: flex; gap: 4px; flex-shrink: 0; }
+    .steps button { height: 26px; min-width: 34px; padding: 0 8px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
+    .goal.hidden-goal { opacity: 0.6; }
+    .flag { font-size: 10.5px; font-weight: 600; color: var(--faint); border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; }
+
+    /* History */
+    .hist { margin: 0 -14px; }
+    .hrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 40px;
+      padding: 5px 8px 5px 14px;
+      border-top: 1px solid var(--hairline);
+    }
+    .hrow:first-child { border-top: 0; }
+    .hrow:hover { background: #111110; }
+    .hrow .sw { width: 3px; align-self: stretch; border-radius: 2px; background: var(--a); flex-shrink: 0; }
+    .hrow .txt { flex: 1; min-width: 0; }
+    .hrow .line1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .hrow .line2 { display: flex; gap: 8px; color: var(--faint); font-size: 11px; white-space: nowrap; overflow: hidden; }
+    .hrow .line2 .tag { font-size: 9.5px; }
+    .replay { height: 26px; padding: 0 8px; background: transparent; border-color: transparent; color: var(--muted); font-size: 11.5px; flex-shrink: 0; }
+    .replay:hover:not(:disabled) { color: var(--fg); border-color: var(--border); }
+
+    /* Feedback */
+    .note {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-top: 1px solid var(--hairline);
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .note.err { color: #f0a3a3; }
+    .note[hidden] { display: none; }
+
+    .loading { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--faint); }
+
+    @media (max-width: 400px) {
+      .replay .lbl { display: none; }
+      .util { padding-left: 12px; }
+      section { padding-left: 12px; padding-right: 12px; }
+      .hist { margin: 0 -12px; }
+      .hrow { padding-left: 12px; }
+    }
+    @media (min-width: 720px) {
+      .cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 100%; }
+      .col + .col { border-left: 1px solid var(--hairline); }
+      .col:last-child section { border-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"><div class="loading">Loading…</div></div>
+  <div id="note" class="note" hidden></div>
+
+  <script>
+    ;(function () {
+      'use strict'
+      const api = window.stagehandPlugin
+
+      const ICONS = {
+        pause: '<path d="M9 5v14"/><path d="M15 5v14"/>',
+        play: '<path d="M7 5v14l11-7z"/>',
+        skip: '<path d="M5 5v14l9-7z"/><path d="M18 5v14"/>',
+        speaker: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
+        speakerOff: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/>',
+        sliders: '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
+        replay: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+        x: '<path d="M18 6 6 18"/><path d="M6 6l12 12"/>',
+        bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'
+      }
+
+      const TYPES = ['sub', 'resub', 'gift_sub', 'cheer', 'follow', 'raid', 'redemption']
+      const SHORT = { sub: 'Sub', resub: 'Resub', gift_sub: 'Gift', cheer: 'Cheer', follow: 'Follow', raid: 'Raid', redemption: 'Redeem', custom: 'Custom' }
+      const KIND_LABEL = { subs: 'Subs', followers: 'Followers', bits: 'Bits', custom: 'Custom' }
+
+      let state = null
+      let noteTimer = null
+      let rafId = 0
+      const pending = new Set()
+      const sig = {}
+
+      // ---------- DOM helpers ----------
+      function h(tag, props, children) {
+        const el = document.createElement(tag)
+        if (props) {
+          for (const k in props) {
+            const v = props[k]
+            if (v == null || v === false) continue
+            if (k === 'class') el.className = v
+            else if (k === 'text') el.textContent = v
+            else if (k === 'style') { for (const s in v) el.style.setProperty(s, v[s]) }
+            else if (k === 'data') { for (const d in v) el.dataset[d] = v[d] }
+            else el.setAttribute(k, v === true ? '' : v)
+          }
+        }
+        if (children != null) {
+          const list = Array.isArray(children) ? children : [children]
+          for (const c of list) {
+            if (c == null || c === false) continue
+            el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c)
+          }
+        }
+        return el
+      }
+      function icon(name) {
+        const span = document.createElement('span')
+        span.style.display = 'inline-flex'
+        // ICONS are static constant markup — never user data.
+        span.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'
+        return span.firstChild
+      }
+      function safeColor(c, fallback) {
+        return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : (fallback || '#e53935')
+      }
+      function replaceKids(el, kids) {
+        el.textContent = ''
+        for (const k of kids) if (k) el.appendChild(k)
+      }
+
+      // ---------- IPC ----------
+      function unwrap(res) {
+        if (res && typeof res === 'object' && 'ok' in res) {
+          if (res.ok) return res.data
+          throw new Error(res.error || 'Request failed')
+        }
+        return res
+      }
+      async function call(channel, payload) {
+        return unwrap(await api.ipc.invoke(channel, payload))
+      }
+      function note(msg, isErr) {
+        const el = document.getElementById('note')
+        el.textContent = msg
+        el.className = 'note' + (isErr ? ' err' : '')
+        el.hidden = false
+        clearTimeout(noteTimer)
+        noteTimer = setTimeout(() => { el.hidden = true }, isErr ? 4500 : 2200)
+      }
+      async function run(key, fn, okMsg) {
+        if (pending.has(key)) return
+        pending.add(key)
+        try {
+          const res = await fn()
+          if (res && typeof res === 'object' && res.config) applyState(res)
+          if (okMsg) note(okMsg)
+        } catch (e) {
+          note(e && e.message ? e.message : String(e), true)
+        } finally {
+          pending.delete(key)
+        }
+      }
+
+      // ---------- Formatting ----------
+      function ago(ts) {
+        const s = Math.max(0, Math.round((Date.now() - Number(ts || 0)) / 1000))
+        if (s < 10) return 'just now'
+        if (s < 60) return s + 's ago'
+        const m = Math.floor(s / 60)
+        if (m < 60) return m + 'm ago'
+        const hr = Math.floor(m / 60)
+        if (hr < 24) return hr + 'h ago'
+        return Math.floor(hr / 24) + 'd ago'
+      }
+      function fmt(n) {
+        return Number(n || 0).toLocaleString('en-US')
+      }
+
+      // ---------- Layout ----------
+      function ensureLayout() {
+        if (document.getElementById('rNow')) return
+        const app = document.getElementById('app')
+        replaceKids(app, [
+          h('div', { class: 'util' }, [
+            h('span', { class: 'dot', id: 'uDot' }),
+            h('span', { class: 'status' }, [
+              h('span', { class: 'state', id: 'uState', text: 'Idle' }),
+              h('span', { class: 'extra', id: 'uExtra' })
+            ]),
+            h('span', { class: 'tools' }, [
+              h('button', { class: 'icon-btn', id: 'bPause', data: { act: 'pause' } }),
+              h('button', { class: 'icon-btn', id: 'bSkip', data: { act: 'skip' }, title: 'Skip current alert', 'aria-label': 'Skip current alert' }, [icon('skip')]),
+              h('button', { class: 'icon-btn', id: 'bMute', data: { act: 'mute' } }),
+              h('span', { class: 'sep' }),
+              h('button', { class: 'ghost-btn', data: { act: 'setup' }, title: 'Open Setup window' }, [icon('sliders'), h('span', { text: 'Setup…' })])
+            ])
+          ]),
+          h('div', { class: 'scroll' }, [
+            h('div', { class: 'cols' }, [
+              h('div', { class: 'col' }, [
+                h('section', { id: 'rNow' }),
+                h('section', { id: 'rTest' }),
+                h('section', { id: 'rGoal' })
+              ]),
+              h('div', { class: 'col' }, [
+                h('section', { id: 'rHist' })
+              ])
+            ])
+          ])
+        ])
+      }
+
+      function renderUtil() {
+        const g = state.config.global
+        const q = state.queue.length
+        const playing = Boolean(state.activeAlert)
+        let label = 'Idle'
+        let cls = ''
+        if (g.paused) { label = 'Paused'; cls = 'paused' }
+        else if (playing) { label = 'Playing'; cls = 'playing' }
+        else if (q > 0) { label = q + ' queued'; cls = 'queued' }
+        const extras = []
+        if ((g.paused || playing) && q > 0) extras.push(q + ' queued')
+        if (g.muted) extras.push('Muted')
+        document.getElementById('uDot').className = 'dot ' + cls
+        document.getElementById('uState').textContent = label
+        document.getElementById('uExtra').textContent = extras.join(' · ')
+
+        const bp = document.getElementById('bPause')
+        const pauseKey = g.paused ? 'p1' : 'p0'
+        if (sig.pause !== pauseKey) {
+          sig.pause = pauseKey
+          replaceKids(bp, [icon(g.paused ? 'play' : 'pause')])
+          bp.title = g.paused ? 'Resume alert queue' : 'Pause alert queue'
+          bp.setAttribute('aria-label', bp.title)
+          bp.setAttribute('aria-pressed', g.paused ? 'true' : 'false')
+          bp.classList.toggle('on', Boolean(g.paused))
+        }
+        const bm = document.getElementById('bMute')
+        const muteKey = g.muted ? 'm1' : 'm0'
+        if (sig.mute !== muteKey) {
+          sig.mute = muteKey
+          replaceKids(bm, [icon(g.muted ? 'speakerOff' : 'speaker')])
+          bm.title = g.muted ? 'Unmute alert audio' : 'Mute alert audio'
+          bm.setAttribute('aria-label', bm.title)
+          bm.setAttribute('aria-pressed', g.muted ? 'true' : 'false')
+          bm.classList.toggle('on', Boolean(g.muted))
+        }
+        document.getElementById('bSkip').disabled = !playing
+      }
+
+      function renderNow() {
+        const el = document.getElementById('rNow')
+        const a = state.activeAlert
+        const g = state.config.global
+        const q = state.queue.length
+        const key = JSON.stringify([a && a.alertId, a && a.headline, a && a.subtext, g.paused, q])
+        if (sig.now === key) return
+        sig.now = key
+
+        const kids = [h('div', { class: 'head' }, [h('span', { class: 'title', text: 'Now Playing' })])]
+        if (a) {
+          const color = safeColor(a.accentColor)
+          kids.push(h('div', { class: 'now', style: { '--a': color } }, [
+            h('div', { class: 'bar' }),
+            h('div', { class: 'body' }, [
+              h('div', { class: 'meta' }, [
+                h('span', { class: 'tag', text: SHORT[a.type] || 'Alert' }),
+                h('span', { class: 'left', id: 'nowLeft' })
+              ]),
+              h('div', { class: 'headline', text: a.headline || '' }),
+              a.subtext ? h('div', { class: 'sub', text: a.subtext }) : null,
+              a.message ? h('div', { class: 'msg', text: '“' + a.message + '”' }) : null,
+              h('div', { class: 'prog' }, [h('i', { id: 'nowProg' })])
+            ])
+          ]))
+        } else if (g.paused) {
+          kids.push(h('div', { class: 'empty-now paused' }, [icon('pause'), h('span', { text: 'Queue paused — new alerts will hold until resumed' })]))
+        } else {
+          kids.push(h('div', { class: 'empty-now' }, [icon('bell'), h('span', { text: q > 0 ? 'Next alert starting…' : 'Waiting for alerts' })]))
+        }
+        if (q > 0) {
+          kids.push(h('div', { class: 'queue-line' }, [
+            h('span', { class: 'q', text: q + (q === 1 ? ' alert' : ' alerts') + ' waiting in queue' }),
+            h('button', { class: 'small-btn', data: { act: 'clearQueue' }, title: 'Remove all pending alerts' }, [icon('x'), h('span', { text: 'Clear Queue' })])
+          ]))
+        }
+        replaceKids(el, kids)
+        tickProgress()
+      }
+
+      function tickProgress() {
+        cancelAnimationFrame(rafId)
+        const a = state && state.activeAlert
+        const bar = document.getElementById('nowProg')
+        const left = document.getElementById('nowLeft')
+        if (!a || !bar) return
+        const dur = Math.max(500, Number(a.durationMs) || 6000)
+        const start = Number(a.startedAt) || Date.now()
+        const frame = () => {
+          const elapsed = Math.min(dur, Math.max(0, Date.now() - start))
+          bar.style.width = ((elapsed / dur) * 100).toFixed(2) + '%'
+          if (left) left.textContent = Math.max(0, (dur - elapsed) / 1000).toFixed(1) + 's left'
+          if (elapsed < dur) rafId = requestAnimationFrame(frame)
+        }
+        frame()
+      }
+
+      function renderTests() {
+        const el = document.getElementById('rTest')
+        const rules = state.config.rules
+        const key = JSON.stringify(TYPES.map((t) => [rules[t].accentColor, rules[t].enabled]))
+        if (sig.test === key) return
+        sig.test = key
+        const grid = h('div', { class: 'tests' }, TYPES.map((t) => {
+          const r = rules[t]
+          return h('button', {
+            class: 'test' + (r.enabled ? '' : ' off'),
+            data: { test: t },
+            style: { '--a': safeColor(r.accentColor) },
+            title: 'Fire a test ' + (r.label || SHORT[t]) + ' alert' + (r.enabled ? '' : ' (rule disabled for live events)')
+          }, [h('i', { class: 'sw' }), h('span', { text: SHORT[t] })])
+        }))
+        replaceKids(el, [h('div', { class: 'head' }, [h('span', { class: 'title', text: 'Quick Test' })]), grid])
+      }
+
+      function renderGoal() {
+        const el = document.getElementById('rGoal')
+        const g = state.config.goal
+        const key = JSON.stringify(g)
+        if (sig.goal === key) return
+        sig.goal = key
+        const target = Math.max(1, Number(g.target) || 1)
+        const cur = Math.max(0, Number(g.current) || 0)
+        const pct = Math.min(100, (cur / target) * 100)
+        const info = [Math.floor(pct) + '%', KIND_LABEL[g.kind] || 'Custom']
+        if (g.autoTrack && g.kind !== 'custom') info.push('Auto-track')
+        replaceKids(el, [
+          h('div', { class: 'head' }, [
+            h('span', { class: 'title', text: 'Goal' }),
+            g.enabled ? null : h('span', { class: 'flag', text: 'Hidden on stream' })
+          ]),
+          h('div', { class: 'goal' + (g.enabled ? '' : ' hidden-goal'), style: { '--g': safeColor(g.accentColor) } }, [
+            h('div', { class: 'goal-top' }, [
+              h('span', { class: 'goal-title', text: g.title || 'Goal' }),
+              h('span', { class: 'goal-num' }, [h('b', { text: fmt(cur) }), ' / ' + fmt(target)])
+            ]),
+            h('div', { class: 'gbar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(target), 'aria-valuenow': String(cur) }, [
+              h('i', { style: { width: pct.toFixed(2) + '%' } })
+            ]),
+            h('div', { class: 'goal-foot' }, [
+              h('span', { class: 'info', text: info.join(' · ') }),
+              h('span', { class: 'steps' }, [
+                h('button', { data: { delta: '-1' }, title: 'Decrease goal by 1', disabled: cur <= 0 }, ['−1']),
+                h('button', { data: { delta: '1' }, title: 'Increase goal by 1' }, ['+1']),
+                h('button', { data: { delta: '5' }, title: 'Increase goal by 5' }, ['+5'])
+              ])
+            ])
+          ])
+        ])
+      }
+
+      function renderHistory(force) {
+        const el = document.getElementById('rHist')
+        const hist = state.history || []
+        const key = JSON.stringify(hist.map((a) => a.alertId))
+        if (!force && sig.hist === key) return
+        sig.hist = key
+        const kids = [h('div', { class: 'head' }, [
+          h('span', { class: 'title', text: 'Recent' }),
+          h('span', { class: 'count', text: String(hist.length) })
+        ])]
+        if (!hist.length) {
+          kids.push(h('div', { class: 'none', text: 'No alerts yet — fire a Quick Test to preview your overlay.' }))
+        } else {
+          kids.push(h('div', { class: 'hist' }, hist.map((a) => {
+            const color = safeColor(a.accentColor)
+            return h('div', { class: 'hrow', style: { '--a': color } }, [
+              h('i', { class: 'sw' }),
+              h('div', { class: 'txt' }, [
+                h('div', { class: 'line1', text: a.headline || '', title: a.headline || '' }),
+                h('div', { class: 'line2' }, [
+                  h('span', { class: 'tag', text: SHORT[a.type] || 'Alert' }),
+                  h('span', { class: 'when', text: ago(a.timestamp), data: { ts: String(a.timestamp || 0) } })
+                ])
+              ]),
+              h('button', { class: 'replay', data: { replay: a.alertId }, title: 'Replay this alert', 'aria-label': 'Replay ' + (a.headline || 'alert') }, [icon('replay'), h('span', { class: 'lbl', text: 'Replay' })])
+            ])
+          })))
+        }
+        replaceKids(el, kids)
+      }
+
+      function render() {
+        if (!state) return
+        ensureLayout()
+        renderUtil()
+        renderNow()
+        renderTests()
+        renderGoal()
+        renderHistory(false)
+      }
+
+      function applyState(next) {
+        if (!next || typeof next !== 'object' || !next.config) return
+        state = {
+          config: next.config,
+          activeAlert: next.activeAlert || null,
+          queue: Array.isArray(next.queue) ? next.queue : [],
+          history: Array.isArray(next.history) ? next.history : [],
+          alertsOverlayUrl: next.alertsOverlayUrl,
+          goalOverlayUrl: next.goalOverlayUrl
+        }
+        render()
+      }
+
+      // ---------- Events ----------
+      document.getElementById('app').addEventListener('click', (ev) => {
+        const el = ev.target.closest('button')
+        if (!el || el.disabled || !state) return
+        const d = el.dataset
+        if (d.act === 'pause') return run('pause', () => call('queueAction', { action: 'togglePause' }))
+        if (d.act === 'mute') return run('mute', () => call('queueAction', { action: 'toggleMute' }))
+        if (d.act === 'skip') return run('skip', () => call('queueAction', { action: 'skip' }))
+        if (d.act === 'clearQueue') return run('clear', () => call('queueAction', { action: 'clearQueue' }), 'Queue cleared')
+        if (d.act === 'setup') {
+          return run('setup', async () => {
+            const res = await api.openSetup()
+            if (res && res.ok === false) throw new Error(res.error || 'Could not open Setup')
+          })
+        }
+        if (d.test) return run('test:' + d.test, () => call('testAlert', { type: d.test }))
+        if (d.delta) return run('goal:' + d.delta, () => call('adjustGoal', { delta: Number(d.delta) }))
+        if (d.replay) return run('replay:' + d.replay, () => call('queueAction', { action: 'replay', alertId: d.replay }), 'Replay queued')
+      })
+
+      setInterval(() => {
+        for (const el of document.querySelectorAll('.when[data-ts]')) {
+          el.textContent = ago(Number(el.dataset.ts))
+        }
+      }, 15000)
+
+      api.ipc.on('state', applyState)
+      call('getState')
+        .then((s) => { if (!state) applyState(s) })
+        .catch((e) => {
+          const app = document.getElementById('app')
+          replaceKids(app, [h('div', { class: 'loading', text: 'Could not load alerts: ' + (e && e.message ? e.message : String(e)) })])
+        })
+    })()
+  </script>
+</body>
+</html>

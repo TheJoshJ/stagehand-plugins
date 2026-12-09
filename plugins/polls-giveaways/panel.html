@@ -1,0 +1,1363 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Polls &amp; Giveaways</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #0d0d0d;
+      --surface: #141413;
+      --surface-hi: #191918;
+      --input: #0a0a0a;
+      --line: #1f1f1e;
+      --line-2: #262624;
+      --line-hi: #3a3a37;
+      --fg: #faf9f5;
+      --muted: #8f8d87;
+      --faint: #5f5e58;
+      --accent: #e53935;
+      --accent-hi: #ef4c48;
+      --accent-tint: #1d1312;
+      --accent-line: #4a2220;
+      --err-fg: #f2a3a0;
+      --gold: #e6b450;
+      --gold-tint: #1c170d;
+      --gold-line: #4a3c1c;
+      --ok: #5fb98a;
+      --blue: #387aff;
+      --pink: #f5009b;
+      --font: 'Figtree Variable', 'Figtree', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
+      --pad: 14px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    body { user-select: none; }
+    button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; border: 2px solid var(--canvas); }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    svg.i {
+      width: 14px; height: 14px; flex-shrink: 0;
+      fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+    }
+    svg.i.fill { fill: currentColor; stroke: none; }
+
+    /* ---------- Controls ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 28px; padding: 0 11px;
+      border-radius: 5px; border: 1px solid var(--line-2);
+      background: var(--surface); color: var(--fg);
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+      transition: background 90ms, border-color 90ms, color 90ms;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-hi); border-color: var(--line-hi); }
+    .btn:disabled { opacity: 0.42; cursor: default; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
+    .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn.ghost:hover:not(:disabled) { background: var(--surface-hi); border-color: transparent; color: var(--fg); }
+    .btn.quiet { background: transparent; color: var(--muted); }
+    .btn.quiet:hover:not(:disabled) { color: var(--fg); }
+    .btn.sm { height: 24px; padding: 0 8px; font-size: 11.5px; border-radius: 4px; }
+    .btn.icon { width: 24px; padding: 0; }
+    .btn.armed, .btn.armed:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.ok { color: var(--ok); }
+
+    .field {
+      height: 28px; min-width: 0; width: 100%;
+      padding: 0 8px;
+      border-radius: 5px; border: 1px solid var(--line-2);
+      background: var(--input); color: var(--fg);
+      font-size: 12.5px;
+      user-select: text;
+      transition: border-color 90ms;
+    }
+    .field::placeholder { color: var(--faint); }
+    .field:hover { border-color: var(--line-hi); }
+    .field:focus { outline: none; border-color: #4f4f4a; }
+    .field.mono { font-family: var(--mono); font-size: 12px; letter-spacing: -0.01em; }
+    .field.bad, .field.bad:focus { border-color: var(--accent); }
+    select.field {
+      appearance: none; -webkit-appearance: none; cursor: pointer;
+      padding-right: 22px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 11px) 12px, calc(100% - 7px) 12px;
+      background-size: 4px 4px, 4px 4px;
+      background-repeat: no-repeat;
+    }
+    select.field option { background: var(--surface); color: var(--fg); }
+    input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .suffix { position: relative; min-width: 0; }
+    .suffix .field { padding-right: 26px; text-align: right; }
+    .suffix .sfx { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 11.5px; pointer-events: none; }
+
+    .check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; color: var(--fg); font-size: 12px; min-width: 0; }
+    .check input {
+      appearance: none; -webkit-appearance: none;
+      width: 14px; height: 14px; flex-shrink: 0;
+      border: 1px solid var(--line-hi); border-radius: 3px; background: var(--input);
+      display: inline-grid; place-content: center; cursor: pointer;
+      transition: background 90ms, border-color 90ms;
+    }
+    .check input::after {
+      content: ''; width: 7px; height: 4px; margin-top: -2px;
+      border-left: 1.6px solid #fff; border-bottom: 1.6px solid #fff;
+      transform: rotate(-45deg); opacity: 0;
+    }
+    .check input:checked { background: var(--accent); border-color: var(--accent); }
+    .check input:checked::after { opacity: 1; }
+    .check .hint { color: var(--faint); }
+
+    .lbl { color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+    .tag {
+      display: inline-flex; align-items: center; height: 18px; padding: 0 5px;
+      border-radius: 3px; border: 1px solid var(--line-2);
+      color: var(--muted); font-size: 10.5px; font-weight: 600; white-space: nowrap;
+    }
+    .tag.sub { color: #c7a6ff; border-color: #3a2d52; background: #17121f; }
+    .tag.vip { color: #ff8ad0; border-color: #4f2340; background: #1e1019; }
+    .tag.mod { color: #7fd6a4; border-color: #22432f; background: #0f1a14; }
+    .tag.gold { color: var(--gold); border-color: var(--gold-line); background: var(--gold-tint); }
+    .tag.mono { font-family: var(--mono); font-weight: 500; }
+
+    /* ---------- Frame ---------- */
+    #app { height: 100%; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      flex-shrink: 0; display: flex; align-items: stretch; gap: 4px;
+      height: 38px; padding: 0 var(--pad);
+      border-bottom: 1px solid var(--line); background: var(--canvas);
+    }
+    .tabs { display: flex; align-items: stretch; min-width: 0; gap: 2px; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 0 9px;
+      border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+      background: transparent; color: var(--muted);
+      font-size: 12.5px; font-weight: 500; white-space: nowrap;
+      margin-bottom: -1px;
+    }
+    .tab:first-child { padding-left: 0; }
+    .tab:hover { color: var(--fg); }
+    .tab .n { color: var(--faint); font-size: 11px; }
+    .tab .dot { width: 6px; height: 6px; border-radius: 1.5px; background: var(--accent); }
+    .tab[aria-selected='true'] { color: var(--fg); border-bottom-color: var(--accent); }
+    .tab[aria-selected='true'] .n { color: var(--muted); }
+
+    .errbar {
+      flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px 6px var(--pad);
+      border-bottom: 1px solid #3a2020; background: var(--accent-tint);
+      color: var(--err-fg); font-size: 12px;
+    }
+    .errbar .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+    .x-btn {
+      width: 22px; height: 22px; padding: 0; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 0; border-radius: 4px; background: transparent; color: inherit; opacity: 0.75;
+    }
+    .x-btn:hover { opacity: 1; background: rgba(255, 255, 255, 0.05); }
+    .x-btn svg.i { width: 12px; height: 12px; }
+
+    .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+    .view { padding: 12px var(--pad) 18px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+    .col { display: grid; gap: 12px; min-width: 0; align-content: start; }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+    .card-head {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      min-height: 38px; padding: 7px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .card-head .ttl { font-size: 12.5px; font-weight: 600; }
+    .card-head .meta { color: var(--faint); font-size: 11.5px; }
+    .card-head .grow { flex: 1; }
+    .card-body { padding: 12px; display: grid; gap: 12px; min-width: 0; }
+    .card-foot { padding: 10px 12px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .card-foot .grow { flex: 1; }
+
+    .row { display: grid; gap: 5px; min-width: 0; }
+    .row-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    .row-head .cnt { margin-left: auto; color: var(--faint); font-size: 11px; font-family: var(--mono); }
+    .row-head .cnt.over { color: var(--accent); }
+
+    .items { display: grid; gap: 5px; }
+    .item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 24px; gap: 6px; align-items: center; }
+    .marker {
+      width: 22px; height: 22px; border-radius: 4px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--line); color: var(--muted);
+      font-size: 11px; font-weight: 600; font-family: var(--mono);
+    }
+    .marker.blue { background: var(--blue); color: #fff; }
+    .marker.pink { background: var(--pink); color: #fff; }
+
+    .dur { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 5px; overflow: hidden; flex-shrink: 0; }
+    .seg button {
+      height: 26px; padding: 0 10px; border: 0; border-right: 1px solid var(--line-2);
+      background: var(--input); color: var(--muted); font-size: 12px; font-family: var(--mono);
+    }
+    .seg button:last-child { border-right: 0; }
+    .seg button:hover { color: var(--fg); background: var(--surface-hi); }
+    .seg button[aria-pressed='true'] { background: var(--accent-tint); color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
+    .dur .suffix { width: 92px; }
+    .dur .suffix.pts { width: 120px; }
+    .dur .note { color: var(--faint); font-size: 11.5px; min-width: 0; }
+    .form-err { color: var(--err-fg); font-size: 12px; overflow-wrap: anywhere; }
+    .editing-tag { color: var(--gold); font-size: 11.5px; display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+    .editing-tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+
+    .status {
+      display: flex; align-items: flex-start; gap: 8px; min-width: 0;
+      padding: 8px 12px; border-top: 1px solid var(--line);
+      color: var(--muted); font-size: 11.5px;
+    }
+    .status .sq { width: 6px; height: 6px; border-radius: 1.5px; background: var(--faint); flex-shrink: 0; margin-top: 5px; }
+    .status.live .sq { background: var(--accent); animation: blink 1.4s steps(2, start) infinite; }
+    .status.done .sq { background: var(--ok); }
+    .status.err { color: var(--err-fg); background: var(--accent-tint); border-radius: 0 0 6px 6px; }
+    .status.err .sq { background: var(--accent); }
+    .status .txt { min-width: 0; overflow-wrap: anywhere; user-select: text; }
+    .status b { color: var(--fg); font-weight: 600; }
+    .status .hint { display: block; color: var(--muted); margin-top: 2px; }
+    @keyframes blink { to { opacity: 0.25; } }
+
+    /* ---------- Preset list ---------- */
+    .plist { display: grid; }
+    .preset {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center;
+      padding: 9px 12px; border-bottom: 1px solid var(--line);
+      transition: background 90ms;
+    }
+    .preset:last-child { border-bottom: 0; }
+    .preset:hover { background: var(--surface-hi); }
+    .preset.editing { box-shadow: inset 2px 0 0 var(--gold); }
+    .preset.flash { animation: flash 900ms ease-out; }
+    @keyframes flash { from { background: var(--accent-tint); } }
+    .p-main { min-width: 0; display: grid; gap: 5px; }
+    .p-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .p-title { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .p-opts { display: flex; flex-wrap: wrap; gap: 3px 4px; min-width: 0; }
+    .p-opt {
+      display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+      height: 19px; padding: 0 6px; border-radius: 3px;
+      background: var(--input); border: 1px solid var(--line-2);
+      color: var(--muted); font-size: 11px;
+    }
+    .p-opt > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .p-opt i { width: 6px; height: 6px; border-radius: 1.5px; flex-shrink: 0; background: var(--faint); }
+    .p-opt i.blue { background: var(--blue); }
+    .p-opt i.pink { background: var(--pink); }
+    .p-meta { display: flex; gap: 4px; flex-shrink: 0; }
+    .p-actions { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+    .empty { padding: 22px 12px; text-align: center; color: var(--faint); font-size: 12px; }
+    .empty b { display: block; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+
+    /* ---------- Giveaway ---------- */
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px;
+      border-radius: 4px; border: 1px solid var(--line-2); background: var(--input);
+      font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--muted);
+    }
+    .badge i { width: 7px; height: 7px; border-radius: 1.5px; background: var(--faint); }
+    .badge.open { color: var(--fg); border-color: var(--accent-line); background: var(--accent-tint); }
+    .badge.open i { background: var(--accent); animation: blink 1.4s steps(2, start) infinite; }
+    .badge.closed { color: #e9c58a; border-color: #43361f; background: #19150d; }
+    .badge.closed i { background: #d9a441; }
+    .badge.drawn { color: var(--gold); border-color: var(--gold-line); background: var(--gold-tint); }
+    .badge.drawn i { background: var(--gold); }
+    .badge .kw { font-family: var(--mono); font-weight: 500; }
+
+    .stage-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .stage-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; min-width: 0; overflow-wrap: anywhere; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+    .stat { padding: 8px 10px; border-right: 1px solid var(--line); min-width: 0; }
+    .stat:last-child { border-right: 0; }
+    .stat .v { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat .v.mono { font-family: var(--mono); font-size: 14px; font-weight: 600; line-height: 24px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .actions .grow { flex: 1; }
+    .obs-url {
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+      padding: 8px 12px; border-top: 1px solid var(--line);
+    }
+    .obs-url code {
+      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); user-select: text;
+    }
+
+    .winner {
+      position: relative; overflow: hidden;
+      border: 1px solid var(--gold-line); border-radius: 6px;
+      background: linear-gradient(120deg, #1d1712 0%, #171311 45%, #141413 100%);
+      padding: 14px 14px 14px 17px;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; align-items: center;
+    }
+    .winner::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(var(--gold), var(--accent)); }
+    .winner.pop { animation: pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+    @keyframes pop { from { transform: scale(0.97); opacity: 0.4; } }
+    .w-main { min-width: 0; display: grid; gap: 4px; }
+    .w-label { color: var(--gold); font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+    .w-label svg.i { width: 13px; height: 13px; }
+    .w-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .w-name .nm { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .w-name .sw { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+    .w-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; color: var(--muted); font-size: 11.5px; }
+    .w-acts { display: flex; flex-direction: column; gap: 6px; }
+
+    .cfg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .cfg .full { grid-column: 1 / -1; }
+    .cfg-checks { display: flex; gap: 8px 18px; flex-wrap: wrap; }
+    .saved-note { color: var(--ok); font-size: 11px; opacity: 0; transition: opacity 200ms; }
+    .saved-note.show { opacity: 1; }
+    .field-err { color: var(--err-fg); font-size: 11px; }
+
+    .search { position: relative; flex: 1 1 160px; min-width: 0; max-width: 260px; }
+    .search svg.i { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 13px; height: 13px; color: var(--faint); pointer-events: none; }
+    .search .field { height: 26px; padding-left: 26px; }
+    .search .field::-webkit-search-cancel-button { display: none; }
+    .elist { display: grid; max-height: 520px; overflow-y: auto; overflow-x: hidden; }
+    .entrant {
+      display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto 22px; gap: 8px; align-items: center;
+      height: 34px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line);
+    }
+    .entrant:last-child { border-bottom: 0; }
+    .entrant:hover { background: var(--surface-hi); }
+    .entrant .sw { width: 8px; height: 8px; border-radius: 2px; background: var(--faint); }
+    .entrant .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    .entrant .nm small { color: var(--faint); font-weight: 400; margin-left: 5px; font-size: 11px; }
+    .entrant .tags { display: flex; gap: 3px; }
+    .entrant .wt { font-family: var(--mono); font-size: 11.5px; color: var(--muted); min-width: 22px; text-align: right; }
+    .entrant .wt.hi { color: var(--fg); }
+    .entrant.is-winner { background: var(--gold-tint); box-shadow: inset 2px 0 0 var(--gold); }
+    .entrant.past .nm { color: var(--muted); }
+    .entrant .rm { opacity: 0.55; color: var(--muted); }
+    .entrant:hover .rm { opacity: 1; }
+    .entrant .rm.armed { opacity: 1; color: #fff; background: var(--accent); }
+    .more-note { padding: 8px 12px; color: var(--faint); font-size: 11.5px; text-align: center; border-top: 1px solid var(--line); }
+
+    /* ---------- Responsive ---------- */
+    @media (min-width: 760px) {
+      .view.split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+      .view.split-give { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+    }
+    @media (max-width: 420px) {
+      :root { --pad: 10px; }
+      .card-body { padding: 10px; }
+      .card-head, .card-foot, .status, .obs-url { padding-left: 10px; padding-right: 10px; }
+      .preset { grid-template-columns: minmax(0, 1fr); padding: 9px 10px; }
+      .p-actions { justify-content: flex-start; }
+      .cfg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .stat .v { font-size: 15px; }
+      .stat .v.mono { font-size: 12.5px; }
+      .winner { grid-template-columns: minmax(0, 1fr); }
+      .w-acts { flex-direction: row; }
+      .w-name .nm { font-size: 19px; }
+      .tab { padding: 0 7px; }
+      .search { max-width: none; flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" role="tab" id="tabBtn-polls" data-tab="polls" aria-controls="view-polls">Polls <span class="n" id="nPolls"></span></button>
+        <button class="tab" role="tab" id="tabBtn-preds" data-tab="preds" aria-controls="view-preds">Predictions <span class="n" id="nPreds"></span></button>
+        <button class="tab" role="tab" id="tabBtn-give" data-tab="give" aria-controls="view-give">Giveaway <span class="dot" id="giveDot" hidden></span><span class="n" id="nGive"></span></button>
+      </nav>
+    </header>
+    <div class="errbar" id="errbar" role="alert" hidden>
+      <span class="txt" id="errTxt"></span>
+      <button class="x-btn" id="errClose" type="button" aria-label="Dismiss"></button>
+    </div>
+    <main class="scroll" id="scroll">
+      <section class="view split" id="view-polls" role="tabpanel" aria-labelledby="tabBtn-polls"></section>
+      <section class="view split" id="view-preds" role="tabpanel" aria-labelledby="tabBtn-preds" hidden></section>
+      <section class="view split-give" id="view-give" role="tabpanel" aria-labelledby="tabBtn-give" hidden></section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict'
+
+      const api = window.stagehandPlugin
+      const TRIGGER_RE = /^![a-z0-9_-]{1,32}$/
+      const COLOR_RE = /^#[0-9a-f]{3,8}$/i
+      const ARM_MS = 3000
+
+      // Static icon markup only (never user data).
+      const ICONS = {
+        plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+        x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+        search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+        play: '<path d="M7 5v14l11-7z"/>',
+        pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
+        save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/>',
+        copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+        check: '<path d="m5 12 5 5L20 7"/>',
+        trophy: '<path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/>',
+        dice: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/>',
+        reroll: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>',
+        door: '<path d="M4 21h16"/><path d="M6 21V4h12v17"/><circle cx="14.5" cy="12.5" r="0.6" fill="currentColor"/>',
+        lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+        reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+        users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+        undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'
+      }
+      const iconTpl = document.createElement('template')
+      function icon(name, cls) {
+        iconTpl.innerHTML = '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'
+        return iconTpl.content.firstChild
+      }
+
+      function h(tag, props, ...kids) {
+        const el = document.createElement(tag)
+        if (props) {
+          for (const k in props) {
+            const v = props[k]
+            if (v == null || v === false) continue
+            if (k === 'class') el.className = v
+            else if (k === 'text') el.textContent = v
+            else if (k === 'dataset') Object.assign(el.dataset, v)
+            else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v)
+            else if (k in el && typeof v !== 'string') el[k] = v
+            else el.setAttribute(k, v === true ? '' : v)
+          }
+        }
+        for (const kid of kids.flat()) {
+          if (kid == null || kid === false) continue
+          el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)))
+        }
+        return el
+      }
+      const $ = (id) => document.getElementById(id)
+
+      function unwrap(res) {
+        if (res && typeof res === 'object' && 'ok' in res && !('giveaway' in res)) {
+          if (res.ok) return res.data
+          throw new Error(res.error || 'Request failed')
+        }
+        return res
+      }
+      async function call(channel, payload) {
+        if (!api || !api.ipc) throw new Error('Plugin bridge unavailable')
+        return unwrap(await api.ipc.invoke(channel, payload))
+      }
+      function errMsg(e) {
+        const m = e && e.message ? e.message : String(e)
+        return m.replace(/^Error invoking remote method '[^']*':\s*/, '').replace(/^Error:\s*/, '')
+      }
+
+      const store = {
+        get(k) { try { return localStorage.getItem(k) } catch { return null } },
+        set(k, v) { try { localStorage.setItem(k, v) } catch { /* ignore */ } }
+      }
+
+      function fmtDur(s) {
+        s = Math.max(0, Math.round(Number(s) || 0))
+        if (s < 60) return s + 's'
+        const m = Math.floor(s / 60)
+        const r = s % 60
+        return r ? m + 'm ' + r + 's' : m + 'm'
+      }
+      function fmtClock(s) {
+        s = Math.max(0, Math.ceil(s))
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+      }
+      function fmtAgo(ts) {
+        const d = Math.max(0, Math.round((Date.now() - ts) / 1000))
+        if (d < 10) return 'just now'
+        if (d < 60) return d + 's ago'
+        if (d < 3600) return Math.floor(d / 60) + 'm ago'
+        return Math.floor(d / 3600) + 'h ago'
+      }
+      function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's') }
+      function safeColor(c) { return typeof c === 'string' && COLOR_RE.test(c.trim()) ? c.trim() : '' }
+      function scopeHint(msg) {
+        if (/scope|401|403|unauthori|forbidden|token|reconnect|not connected|sign in|log ?in/i.test(msg)) {
+          return 'Reconnect your Twitch account in Stagehand Settings to grant poll & prediction permissions.'
+        }
+        if (/affiliate|partner/i.test(msg)) return 'Twitch only allows polls and predictions on Affiliate or Partner channels.'
+        if (/active|already/i.test(msg)) return 'End the current one on Twitch before launching another.'
+        return ''
+      }
+
+      // ---------- State ----------
+      let S = null
+      let tab = ['polls', 'preds', 'give'].includes(store.get('pg.tab')) ? store.get('pg.tab') : 'polls'
+      let armed = null
+      let armTimer = null
+      let flashKey = null
+      let entrantQuery = ''
+      let lastWinnerSeq = null
+      const launchErr = { poll: null, pred: null } // { message, at }
+      const busy = new Set()
+
+      function arm(key) {
+        armed = key
+        clearTimeout(armTimer)
+        armTimer = setTimeout(() => { armed = null; renderAll() }, ARM_MS)
+      }
+      function disarm() { armed = null; clearTimeout(armTimer) }
+
+      function showError(msg) {
+        $('errTxt').textContent = msg
+        $('errbar').hidden = !msg
+      }
+      $('errClose').append(icon('x'))
+      $('errClose').addEventListener('click', () => showError(''))
+
+      async function run(key, fn) {
+        if (busy.has(key)) return undefined
+        busy.add(key)
+        renderAll()
+        try {
+          const out = await fn()
+          showError('')
+          return out
+        } catch (e) {
+          showError(errMsg(e))
+          return undefined
+        } finally {
+          busy.delete(key)
+          renderAll()
+        }
+      }
+
+      function applyState(next) {
+        if (!next || typeof next !== 'object' || !next.giveaway) return
+        S = next
+        renderAll()
+      }
+
+      // ---------- Tabs ----------
+      function setTab(next) {
+        tab = next
+        store.set('pg.tab', tab)
+        for (const btn of document.querySelectorAll('.tab')) {
+          btn.setAttribute('aria-selected', String(btn.dataset.tab === tab))
+          btn.tabIndex = btn.dataset.tab === tab ? 0 : -1
+        }
+        $('view-polls').hidden = tab !== 'polls'
+        $('view-preds').hidden = tab !== 'preds'
+        $('view-give').hidden = tab !== 'give'
+        $('scroll').scrollTop = 0
+      }
+      for (const btn of document.querySelectorAll('.tab')) {
+        btn.addEventListener('click', () => setTab(btn.dataset.tab))
+        btn.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+          const all = [...document.querySelectorAll('.tab')]
+          const i = all.indexOf(btn) + (e.key === 'ArrowRight' ? 1 : -1)
+          const t = all[(i + all.length) % all.length]
+          setTab(t.dataset.tab)
+          t.focus()
+        })
+      }
+
+      // ---------- Composer (shared by polls & predictions) ----------
+      const KINDS = {
+        poll: {
+          key: 'poll', noun: 'Poll', itemNoun: 'choice', itemLabel: 'Choices',
+          listKey: 'pollPresets', itemsKey: 'choices', lastKey: 'lastPoll',
+          min: 2, max: 5, titleMax: 60, itemMax: 25,
+          minDur: 15, maxDur: 1800, defaultDur: 60,
+          saveCh: 'savePollPreset', deleteCh: 'deletePollPreset', launchCh: 'launchPoll',
+          titlePh: 'What should we play next?', points: true
+        },
+        pred: {
+          key: 'pred', noun: 'Prediction', itemNoun: 'outcome', itemLabel: 'Outcomes',
+          listKey: 'predictionPresets', itemsKey: 'outcomes', lastKey: 'lastPrediction',
+          min: 2, max: 10, titleMax: 45, itemMax: 25,
+          minDur: 30, maxDur: 1800, defaultDur: 120,
+          saveCh: 'savePredictionPreset', deleteCh: 'deletePredictionPreset', launchCh: 'launchPrediction',
+          titlePh: 'Will we win this run?', points: false
+        }
+      }
+      const QUICK_DURS = [60, 120, 300]
+
+      function markerClass(kind, count, idx) {
+        if (kind.key !== 'pred' || count !== 2) return ''
+        return idx === 0 ? 'blue' : 'pink'
+      }
+
+      function makeComposer(kind) {
+        const f = { id: null, editTitle: '', title: '', items: ['', ''], dur: kind.defaultDur, points: 0 }
+        let errText = ''
+        let triedSubmit = false
+
+        const titleIn = h('input', { class: 'field', type: 'text', maxLength: kind.titleMax, placeholder: kind.titlePh, 'aria-label': kind.noun + ' title' })
+        const titleCnt = h('span', { class: 'cnt' })
+        const itemsWrap = h('div', { class: 'items' })
+        const itemsCnt = h('span', { class: 'cnt' })
+        const addBtn = h('button', { class: 'btn ghost sm', type: 'button' }, icon('plus'), 'Add ' + kind.itemNoun)
+        const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Quick durations' })
+        const durIn = h('input', { class: 'field mono', type: 'number', min: kind.minDur, max: kind.maxDur, step: 1, 'aria-label': 'Duration in seconds' })
+        const ptsIn = kind.points ? h('input', { class: 'field mono', id: kind.key + '-pts', type: 'number', min: 0, max: 1000000, step: 10, 'aria-label': 'Channel Points per extra vote' }) : null
+        const errEl = h('div', { class: 'form-err', role: 'alert', hidden: true })
+        const editTag = h('span', { class: 'editing-tag', hidden: true })
+        const cancelBtn = h('button', { class: 'btn ghost sm', type: 'button', hidden: true }, 'New')
+        const launchBtn = h('button', { class: 'btn primary', type: 'button' }, icon('play', 'fill'), 'Launch ' + kind.noun)
+        const saveBtn = h('button', { class: 'btn', type: 'button' }, icon('save'), 'Save Preset')
+        const statusEl = h('div', { class: 'status', hidden: true })
+
+        for (const s of QUICK_DURS) {
+          seg.append(h('button', {
+            type: 'button', dataset: { s: String(s) }, text: s + 's',
+            onclick: () => { f.dur = s; durIn.value = String(s); syncDur() }
+          }))
+        }
+
+        function syncDur() {
+          for (const b of seg.children) b.setAttribute('aria-pressed', String(Number(b.dataset.s) === f.dur))
+        }
+
+        function renderItems() {
+          itemsWrap.textContent = ''
+          f.items.forEach((val, idx) => {
+            const input = h('input', {
+              class: 'field' + (triedSubmit && !val.trim() ? ' bad' : ''), type: 'text', maxLength: kind.itemMax,
+              placeholder: kind.itemNoun[0].toUpperCase() + kind.itemNoun.slice(1) + ' ' + (idx + 1),
+              'aria-label': kind.itemNoun + ' ' + (idx + 1)
+            })
+            input.value = val
+            input.addEventListener('input', () => {
+              f.items[idx] = input.value
+              if (triedSubmit) input.classList.toggle('bad', !input.value.trim())
+            })
+            input.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' && !e.isComposing) {
+                e.preventDefault()
+                if (idx === f.items.length - 1 && f.items.length < kind.max && input.value.trim()) {
+                  f.items.push('')
+                  renderItems()
+                  itemsWrap.querySelectorAll('input')[idx + 1].focus()
+                } else {
+                  const next = itemsWrap.querySelectorAll('input')[idx + 1]
+                  if (next) next.focus()
+                }
+              }
+            })
+            const rm = h('button', {
+              class: 'btn ghost icon sm', type: 'button', 'aria-label': 'Remove ' + kind.itemNoun + ' ' + (idx + 1),
+              title: 'Remove', disabled: f.items.length <= kind.min,
+              onclick: () => { f.items.splice(idx, 1); renderItems() }
+            }, icon('x'))
+            itemsWrap.append(h('div', { class: 'item' },
+              h('span', { class: 'marker ' + markerClass(kind, f.items.length, idx), text: String(idx + 1), 'aria-hidden': 'true' }),
+              input, rm))
+          })
+          itemsCnt.textContent = f.items.length + ' / ' + kind.max
+          addBtn.disabled = f.items.length >= kind.max
+        }
+
+        function updateTitleCnt() {
+          const n = titleIn.value.length
+          titleCnt.textContent = n + ' / ' + kind.titleMax
+          titleCnt.classList.toggle('over', n > kind.titleMax)
+        }
+
+        titleIn.addEventListener('input', () => {
+          f.title = titleIn.value
+          updateTitleCnt()
+          if (triedSubmit) titleIn.classList.toggle('bad', !titleIn.value.trim())
+        })
+        durIn.addEventListener('input', () => {
+          const n = Math.round(Number(durIn.value))
+          f.dur = Number.isFinite(n) ? n : kind.defaultDur
+          syncDur()
+        })
+        durIn.addEventListener('change', () => {
+          f.dur = clamp(f.dur, kind.minDur, kind.maxDur)
+          durIn.value = String(f.dur)
+          syncDur()
+        })
+        if (ptsIn) {
+          ptsIn.addEventListener('input', () => { f.points = Math.max(0, Math.round(Number(ptsIn.value) || 0)) })
+        }
+        addBtn.addEventListener('click', () => {
+          if (f.items.length >= kind.max) return
+          f.items.push('')
+          renderItems()
+          const inputs = itemsWrap.querySelectorAll('input')
+          inputs[inputs.length - 1].focus()
+        })
+        cancelBtn.addEventListener('click', () => { reset(); titleIn.focus() })
+
+        function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, Math.round(Number(n) || lo))) }
+
+        function setErr(msg) {
+          errText = msg
+          errEl.textContent = msg
+          errEl.hidden = !msg
+        }
+
+        function payload() {
+          triedSubmit = true
+          const title = f.title.trim()
+          const items = f.items.map((s) => s.trim()).filter(Boolean)
+          titleIn.classList.toggle('bad', !title)
+          renderItems()
+          if (!title) { setErr('Give the ' + kind.noun.toLowerCase() + ' a title.'); titleIn.focus(); return null }
+          if (items.length < kind.min) { setErr('Add at least ' + kind.min + ' ' + kind.itemNoun + 's.'); return null }
+          if (new Set(items.map((s) => s.toLowerCase())).size !== items.length) {
+            setErr('Each ' + kind.itemNoun + ' must be different.')
+            return null
+          }
+          setErr('')
+          const dur = clamp(f.dur, kind.minDur, kind.maxDur)
+          f.dur = dur
+          durIn.value = String(dur)
+          syncDur()
+          const out = { title, durationSeconds: dur }
+          out[kind.itemsKey] = items
+          if (kind.points) out.channelPointsPerVote = Math.max(0, Math.min(1000000, f.points || 0))
+          return out
+        }
+
+        function load(preset) {
+          f.id = preset.id || null
+          f.editTitle = preset.title || ''
+          f.title = preset.title || ''
+          f.items = (preset[kind.itemsKey] || []).slice(0, kind.max)
+          while (f.items.length < kind.min) f.items.push('')
+          f.dur = Number(preset.durationSeconds) || kind.defaultDur
+          f.points = Number(preset.channelPointsPerVote) || 0
+          triedSubmit = false
+          sync()
+        }
+
+        function reset() {
+          f.id = null
+          f.editTitle = ''
+          f.title = ''
+          f.items = ['', '']
+          f.dur = kind.defaultDur
+          f.points = 0
+          triedSubmit = false
+          sync()
+        }
+
+        function sync() {
+          titleIn.value = f.title
+          titleIn.classList.remove('bad')
+          updateTitleCnt()
+          durIn.value = String(f.dur)
+          if (ptsIn) ptsIn.value = String(f.points)
+          setErr('')
+          renderItems()
+          syncDur()
+          renderMode()
+        }
+
+        function renderMode() {
+          const editing = Boolean(f.id && S && S[kind.listKey].some((p) => p.id === f.id))
+          if (!editing && f.id) f.id = null
+          editTag.hidden = !editing
+          cancelBtn.hidden = !editing
+          editTag.textContent = ''
+          if (editing) editTag.append(icon('pen'), h('span', { text: 'Editing “' + f.editTitle + '”' }))
+          saveBtn.lastChild.textContent = editing ? 'Update Preset' : 'Save Preset'
+          launchBtn.disabled = busy.has(kind.key + ':launch')
+          saveBtn.disabled = busy.has(kind.key + ':save')
+        }
+
+        async function doLaunch(source) {
+          const p = source || payload()
+          if (!p) return
+          const res = await run(kind.key + ':launch', () => call(kind.launchCh, p))
+          if (!res) return
+          if (res.state) applyState(res.state)
+          const r = res.result || {}
+          if (r.ok) {
+            launchErr[kind.key] = null
+          } else {
+            launchErr[kind.key] = { message: r.error || 'Twitch rejected the request.', at: Date.now() }
+          }
+          renderStatus()
+        }
+
+        async function doSave() {
+          const p = payload()
+          if (!p) return
+          if (f.id) p.id = f.id
+          const before = new Set((S ? S[kind.listKey] : []).map((x) => x.id))
+          const next = await run(kind.key + ':save', () => call(kind.saveCh, p))
+          if (!next) return
+          applyState(next)
+          const saved = f.id ? next[kind.listKey].find((x) => x.id === f.id) : next[kind.listKey].find((x) => !before.has(x.id))
+          if (saved) {
+            f.id = saved.id
+            f.editTitle = saved.title
+            flashKey = kind.key + ':' + saved.id
+            setTimeout(() => { flashKey = null }, 1000)
+          }
+          renderAll()
+        }
+
+        launchBtn.addEventListener('click', () => doLaunch())
+        saveBtn.addEventListener('click', () => doSave())
+        titleIn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault()
+            const first = itemsWrap.querySelector('input')
+            if (first) first.focus()
+          }
+        })
+
+        function renderStatus() {
+          if (!S) { statusEl.hidden = true; return }
+          const last = S[kind.lastKey]
+          const err = launchErr[kind.key]
+          statusEl.textContent = ''
+          statusEl.className = 'status'
+          if (err && (!last || err.at > last.launchedAt)) {
+            statusEl.classList.add('err')
+            const hint = scopeHint(err.message)
+            statusEl.append(h('span', { class: 'sq' }), h('span', { class: 'txt' },
+              'Twitch error: ' + err.message,
+              hint ? h('span', { class: 'hint', text: hint }) : null))
+            statusEl.hidden = false
+            return
+          }
+          if (!last) {
+            statusEl.append(h('span', { class: 'sq' }), h('span', { class: 'txt', text: 'Nothing launched this session. Launches go straight to your Twitch channel.' }))
+            statusEl.hidden = false
+            return
+          }
+          const endsAt = last.launchedAt + last.durationSeconds * 1000
+          const left = (endsAt - Date.now()) / 1000
+          const items = last[kind.itemsKey] || []
+          if (left > 0) {
+            statusEl.classList.add('live')
+            statusEl.append(h('span', { class: 'sq' }), h('span', { class: 'txt' },
+              'Live on Twitch: ', h('b', { text: last.title }), ' · ' + fmtClock(left) + ' left · ' + plural(items.length, kind.itemNoun)))
+          } else {
+            statusEl.classList.add('done')
+            statusEl.append(h('span', { class: 'sq' }), h('span', { class: 'txt' },
+              'Last ' + kind.noun.toLowerCase() + ': ', h('b', { text: last.title }), ' · launched ' + fmtAgo(last.launchedAt)))
+          }
+          statusEl.hidden = false
+        }
+
+        const el = h('div', { class: 'card' },
+          h('div', { class: 'card-head' },
+            h('span', { class: 'ttl', text: 'Quick launch' }),
+            editTag, h('span', { class: 'grow' }), cancelBtn),
+          h('div', { class: 'card-body' },
+            h('label', { class: 'row' },
+              h('span', { class: 'row-head' }, h('span', { class: 'lbl', text: 'Title' }), titleCnt),
+              titleIn),
+            h('div', { class: 'row' },
+              h('div', { class: 'row-head' }, h('span', { class: 'lbl', text: kind.itemLabel }), itemsCnt),
+              itemsWrap,
+              h('div', null, addBtn)),
+            h('div', { class: 'row' },
+              h('span', { class: 'lbl', text: 'Duration' }),
+              h('div', { class: 'dur' }, seg, h('div', { class: 'suffix' }, durIn, h('span', { class: 'sfx', text: 'sec' })))),
+            kind.points
+              ? h('div', { class: 'row' },
+                h('label', { class: 'lbl', text: 'Extra votes', for: kind.key + '-pts' }),
+                h('div', { class: 'dur' },
+                  h('div', { class: 'suffix pts' }, ptsIn, h('span', { class: 'sfx', text: 'pts' })),
+                  h('span', { class: 'note', text: 'Channel Points per extra vote · 0 = off' })))
+              : null,
+            errEl),
+          h('div', { class: 'card-foot' }, launchBtn, saveBtn),
+          statusEl)
+
+        reset()
+        return { el, load, reset, renderMode, renderStatus, launch: doLaunch, get id() { return f.id }, clearIfDeleted(id) { if (f.id === id) reset() } }
+      }
+
+      // ---------- Preset lists ----------
+      function presetList(kind, composer) {
+        const list = h('div', { class: 'plist' })
+        const meta = h('span', { class: 'meta' })
+        const el = h('div', { class: 'card' },
+          h('div', { class: 'card-head' }, h('span', { class: 'ttl', text: 'Saved presets' }), meta),
+          list)
+
+        function render() {
+          const presets = S ? S[kind.listKey] : []
+          meta.textContent = presets.length ? String(presets.length) : ''
+          list.textContent = ''
+          if (!S) {
+            list.append(h('div', { class: 'empty', text: 'Loading…' }))
+            return
+          }
+          if (!presets.length) {
+            list.append(h('div', { class: 'empty' },
+              h('b', { text: 'No saved ' + kind.noun.toLowerCase() + 's yet' }),
+              'Fill in the form and hit Save Preset to launch it in one click later.'))
+            return
+          }
+          for (const p of presets) {
+            const items = p[kind.itemsKey] || []
+            const delKey = kind.key + ':del:' + p.id
+            const launchKey = kind.key + ':launch'
+            const isArmed = armed === delKey
+            const row = h('div', {
+              class: 'preset' + (composer.id === p.id ? ' editing' : '') + (flashKey === kind.key + ':' + p.id ? ' flash' : '')
+            },
+            h('div', { class: 'p-main' },
+              h('div', { class: 'p-head' },
+                h('div', { class: 'p-title', text: p.title, title: p.title }),
+                h('div', { class: 'p-meta' },
+                  h('span', { class: 'tag mono', text: fmtDur(p.durationSeconds), title: 'Duration' }),
+                  kind.points && p.channelPointsPerVote > 0 ? h('span', { class: 'tag mono', text: p.channelPointsPerVote.toLocaleString() + ' pts', title: 'Channel Points per extra vote' }) : null)),
+              h('div', { class: 'p-opts' }, items.map((it, i) => {
+                const mc = markerClass(kind, items.length, i)
+                return h('span', { class: 'p-opt', title: it }, mc ? h('i', { class: mc }) : null, h('span', { text: it }))
+              }))),
+            h('div', { class: 'p-actions' },
+              h('button', {
+                class: 'btn primary sm', type: 'button', disabled: busy.has(launchKey),
+                title: 'Launch on Twitch now',
+                onclick: () => composer.launch({ id: p.id })
+              }, icon('play', 'fill'), 'Launch'),
+              h('button', {
+                class: 'btn ghost icon sm', type: 'button', title: 'Edit preset', 'aria-label': 'Edit ' + p.title,
+                onclick: () => { disarm(); composer.load(p); renderAll(); $('scroll').scrollTop = 0 }
+              }, icon('pen')),
+              h('button', {
+                class: 'btn sm ' + (isArmed ? 'armed' : 'ghost icon'), type: 'button',
+                title: isArmed ? 'Click again to delete' : 'Delete preset',
+                'aria-label': isArmed ? 'Confirm delete ' + p.title : 'Delete ' + p.title,
+                disabled: busy.has(delKey),
+                onclick: async () => {
+                  if (armed !== delKey) { arm(delKey); renderAll(); return }
+                  disarm()
+                  const next = await run(delKey, () => call(kind.deleteCh, { id: p.id }))
+                  if (next) { composer.clearIfDeleted(p.id); applyState(next) }
+                }
+              }, icon('trash'), isArmed ? 'Delete?' : null)))
+            list.append(row)
+          }
+        }
+        return { el, render }
+      }
+
+      const pollComposer = makeComposer(KINDS.poll)
+      const pollList = presetList(KINDS.poll, pollComposer)
+      const predComposer = makeComposer(KINDS.pred)
+      const predList = presetList(KINDS.pred, predComposer)
+      $('view-polls').append(h('div', { class: 'col' }, pollComposer.el), h('div', { class: 'col' }, pollList.el))
+      $('view-preds').append(h('div', { class: 'col' }, predComposer.el), h('div', { class: 'col' }, predList.el))
+
+      // ---------- Giveaway ----------
+      const G = {}
+      ;(function buildGiveaway() {
+        G.badge = h('span', { class: 'badge' })
+        G.title = h('div', { class: 'stage-title' })
+        G.vEntrants = h('div', { class: 'v' })
+        G.vTickets = h('div', { class: 'v' })
+        G.vKeyword = h('div', { class: 'v mono' })
+        G.actions = h('div', { class: 'actions' })
+        G.copyBtn = h('button', { class: 'btn sm', type: 'button', title: 'Copy OBS Browser Source URL' })
+        G.url = h('code')
+        G.winner = h('div', { class: 'winner', hidden: true })
+
+        G.cfgTitle = h('input', { class: 'field', type: 'text', maxLength: 100, 'aria-label': 'Giveaway title' })
+        G.cfgTrigger = h('input', { class: 'field mono', type: 'text', maxLength: 33, spellcheck: false, autocomplete: 'off', 'aria-label': 'Entry keyword' })
+        G.cfgTriggerErr = h('div', { class: 'field-err', hidden: true })
+        G.cfgSub = h('select', { class: 'field', 'aria-label': 'Subscriber luck' })
+        G.cfgVip = h('select', { class: 'field', 'aria-label': 'VIP luck' })
+        for (const sel of [G.cfgSub, G.cfgVip]) {
+          for (let i = 1; i <= 5; i++) sel.append(h('option', { value: String(i), text: i + 'x' + (i === 1 ? ' (no bonus)' : ' tickets') }))
+        }
+        G.cfgSubOnly = h('input', { type: 'checkbox' })
+        G.cfgAnnounce = h('input', { type: 'checkbox' })
+        G.saved = h('span', { class: 'saved-note', text: 'Saved' })
+
+        G.search = h('input', { class: 'field', type: 'search', placeholder: 'Search entrants', 'aria-label': 'Search entrants', spellcheck: false })
+        G.eMeta = h('span', { class: 'meta' })
+        G.elist = h('div', { class: 'elist' })
+        G.more = h('div', { class: 'more-note', hidden: true })
+
+        const stage = h('div', { class: 'card' },
+          h('div', { class: 'card-body' },
+            h('div', { class: 'stage-top' }, G.badge, h('span', { style: 'flex:1' }), G.copyBtn),
+            G.title,
+            h('div', { class: 'stats' },
+              h('div', { class: 'stat' }, h('div', { class: 'lbl', text: 'Entrants' }), G.vEntrants),
+              h('div', { class: 'stat' }, h('div', { class: 'lbl', text: 'Tickets' }), G.vTickets),
+              h('div', { class: 'stat' }, h('div', { class: 'lbl', text: 'Keyword' }), G.vKeyword)),
+            G.actions),
+          h('div', { class: 'obs-url' }, h('span', { class: 'lbl', text: 'OBS' }), G.url))
+
+        const cfg = h('div', { class: 'card' },
+          h('div', { class: 'card-head' }, h('span', { class: 'ttl', text: 'Settings' }), h('span', { class: 'grow' }), G.saved),
+          h('div', { class: 'card-body' },
+            h('div', { class: 'cfg' },
+              h('label', { class: 'row full' }, h('span', { class: 'lbl', text: 'Title' }), G.cfgTitle),
+              h('label', { class: 'row full' }, h('span', { class: 'lbl', text: 'Entry keyword' }), G.cfgTrigger, G.cfgTriggerErr),
+              h('label', { class: 'row' }, h('span', { class: 'lbl', text: 'Sub luck' }), G.cfgSub),
+              h('label', { class: 'row' }, h('span', { class: 'lbl', text: 'VIP luck' }), G.cfgVip)),
+            h('div', { class: 'cfg-checks' },
+              h('label', { class: 'check' }, G.cfgSubOnly, 'Subscribers only'),
+              h('label', { class: 'check' }, G.cfgAnnounce, 'Announce in chat'))))
+
+        const ents = h('div', { class: 'card' },
+          h('div', { class: 'card-head' },
+            h('span', { class: 'ttl', text: 'Entrants' }), G.eMeta, h('span', { class: 'grow' }),
+            h('div', { class: 'search' }, icon('search'), G.search)),
+          G.elist, G.more)
+
+        $('view-give').append(h('div', { class: 'col' }, stage, G.winner, cfg), h('div', { class: 'col' }, ents))
+
+        G.copyBtn.addEventListener('click', copyOverlayUrl)
+        G.search.addEventListener('input', () => { entrantQuery = G.search.value.trim().toLowerCase(); renderEntrants() })
+
+        let savedTimer = null
+        async function patchConfig(patch) {
+          const next = await run('give:cfg', () => call('updateGiveawayConfig', patch))
+          if (next) {
+            applyState(next)
+            G.saved.classList.add('show')
+            clearTimeout(savedTimer)
+            savedTimer = setTimeout(() => G.saved.classList.remove('show'), 1400)
+          } else {
+            renderGiveaway(true)
+          }
+        }
+        function commitText(input, key, normalize, validate) {
+          const commit = () => {
+            if (!S) return
+            const raw = normalize ? normalize(input.value) : input.value.trim()
+            const err = validate ? validate(raw) : ''
+            if (err) return
+            if (!raw) { input.value = S.giveaway.config[key]; return }
+            input.value = raw
+            if (raw === S.giveaway.config[key]) return
+            patchConfig({ [key]: raw })
+          }
+          input.addEventListener('change', commit)
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); input.blur() }
+            if (e.key === 'Escape' && S) { input.value = S.giveaway.config[key]; input.classList.remove('bad'); G.cfgTriggerErr.hidden = true; input.blur() }
+          })
+        }
+        const normTrigger = (v) => {
+          const t = v.trim().toLowerCase().replace(/\s+/g, '')
+          if (!t) return ''
+          return t.startsWith('!') ? t : '!' + t
+        }
+        const validTrigger = (t) => {
+          const msg = !t || TRIGGER_RE.test(t) ? '' : 'Use ! followed by 1–32 letters, numbers, - or _ (e.g. !enter).'
+          G.cfgTriggerErr.textContent = msg
+          G.cfgTriggerErr.hidden = !msg
+          G.cfgTrigger.classList.toggle('bad', Boolean(msg))
+          return msg
+        }
+        G.cfgTrigger.addEventListener('input', () => validTrigger(normTrigger(G.cfgTrigger.value)))
+        commitText(G.cfgTitle, 'title')
+        commitText(G.cfgTrigger, 'trigger', normTrigger, validTrigger)
+        G.cfgSub.addEventListener('change', () => patchConfig({ subMultiplier: Number(G.cfgSub.value) }))
+        G.cfgVip.addEventListener('change', () => patchConfig({ vipMultiplier: Number(G.cfgVip.value) }))
+        G.cfgSubOnly.addEventListener('change', () => patchConfig({ subscribersOnly: G.cfgSubOnly.checked }))
+        G.cfgAnnounce.addEventListener('change', () => patchConfig({ announceInChat: G.cfgAnnounce.checked }))
+      })()
+
+      function giveAction(action, extra) {
+        return run('give:' + action + (extra && extra.userId ? ':' + extra.userId : ''), () =>
+          call('giveawayAction', Object.assign({ action }, extra || {}))
+        ).then((next) => { if (next) applyState(next); return next })
+      }
+
+      let copyTimer = null
+      function setCopyBtn(done) {
+        G.copyBtn.textContent = ''
+        G.copyBtn.append(icon(done ? 'check' : 'copy'), done ? 'Copied' : 'Copy OBS URL')
+        G.copyBtn.classList.toggle('ok', done)
+      }
+      setCopyBtn(false)
+      async function copyOverlayUrl() {
+        const url = S && S.giveaway.overlayUrl
+        if (!url) return
+        let ok = false
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url)
+            ok = true
+          }
+        } catch { ok = false }
+        if (!ok) {
+          try {
+            const ta = h('textarea', { style: 'position:fixed;left:-9999px;top:0;opacity:0' })
+            ta.value = url
+            document.body.append(ta)
+            ta.select()
+            ok = document.execCommand('copy')
+            ta.remove()
+          } catch { ok = false }
+        }
+        if (!ok) { showError('Could not access the clipboard. Select the URL below and copy it manually.'); return }
+        setCopyBtn(true)
+        clearTimeout(copyTimer)
+        copyTimer = setTimeout(() => setCopyBtn(false), 1500)
+      }
+
+      function entrantRoles(e) {
+        return [
+          e.isSubscriber ? h('span', { class: 'tag sub', text: 'Sub' }) : null,
+          e.isVip ? h('span', { class: 'tag vip', text: 'VIP' }) : null,
+          e.isMod ? h('span', { class: 'tag mod', text: 'Mod' }) : null
+        ]
+      }
+      function totalTickets(list) {
+        let t = 0
+        for (const e of list) t += Math.max(1, Number(e.weight) || 1)
+        return t
+      }
+
+      function actionBtn(label, iconName, cls, action, opts) {
+        opts = opts || {}
+        const key = 'give:' + action
+        const isArmed = opts.confirm && armed === key
+        return h('button', {
+          class: 'btn ' + (isArmed ? 'armed' : cls || ''), type: 'button',
+          disabled: busy.has(key) || opts.disabled, title: opts.title,
+          onclick: () => {
+            if (opts.confirm && armed !== key) { arm(key); renderAll(); return }
+            disarm()
+            giveAction(action)
+          }
+        }, icon(iconName, iconName === 'play' ? 'fill' : ''), isArmed ? 'Confirm ' + label.toLowerCase() + '?' : label)
+      }
+
+      function renderGiveaway(forceCfg) {
+        if (!S) return
+        const g = S.giveaway
+        const c = g.config
+        const status = g.status
+        const n = g.entrants.length
+        const tickets = totalTickets(g.entrants)
+
+        // Badge
+        G.badge.className = 'badge ' + status
+        G.badge.textContent = ''
+        G.badge.append(h('i'))
+        if (status === 'open') G.badge.append('Open — ', h('span', { class: 'kw', text: c.trigger }))
+        else G.badge.append({ idle: 'Idle', closed: 'Closed', drawn: 'Winner Drawn' }[status] || status)
+
+        G.title.textContent = c.title
+        G.vEntrants.textContent = n.toLocaleString()
+        G.vTickets.textContent = tickets.toLocaleString()
+        G.vKeyword.textContent = c.trigger
+        G.vKeyword.title = c.trigger
+        G.url.textContent = g.overlayUrl
+        G.url.title = g.overlayUrl
+
+        // Actions adapt to status
+        const noEntrants = n === 0
+        const A = G.actions
+        A.textContent = ''
+        if (status === 'idle') {
+          A.append(actionBtn('Open Entries', 'door', 'primary', 'open'))
+          if (n > 0) A.append(actionBtn('Draw Winner', 'dice', '', 'draw'))
+        } else if (status === 'open') {
+          A.append(
+            actionBtn('Close Entries', 'lock', '', 'close'),
+            actionBtn('Draw Winner', 'dice', 'primary', 'draw', { disabled: noEntrants, title: noEntrants ? 'Waiting for entrants' : 'Close entries and draw' }))
+        } else if (status === 'closed') {
+          A.append(
+            actionBtn('Draw Winner', 'dice', 'primary', 'draw', { disabled: noEntrants, title: noEntrants ? 'No entrants to draw from' : '' }),
+            actionBtn('Reopen', 'door', '', 'open'))
+        } else if (status === 'drawn') {
+          A.append(
+            actionBtn('Reroll', 'reroll', 'primary', 'reroll', { disabled: n < 1 }),
+            actionBtn('Reopen', 'door', '', 'open', { title: 'Accept more entries (keeps entrants)' }))
+        }
+        if (status !== 'idle' || n > 0) {
+          A.append(actionBtn('Reset', 'reset', 'ghost', 'reset', { confirm: true, title: 'Clear entrants and winners' }))
+        }
+        A.append(h('span', { class: 'grow' }), actionBtn('Test Entrants', 'plus', 'ghost sm', 'addTestEntrants', { title: 'Add 5 sample chatters to preview the overlay' }))
+
+        // Winner banner
+        const w = g.winner
+        const W = G.winner
+        if (w && status === 'drawn') {
+          const src = g.entrants.find((e) => String(e.userId).toLowerCase() === String(w.userId).toLowerCase()) || w
+          const weight = Math.max(1, Number(w.weight) || 1)
+          const odds = tickets > 0 ? Math.round((weight / tickets) * 1000) / 10 : 0
+          const prior = (g.pastWinners || []).filter((p) => String(p.userId).toLowerCase() !== String(w.userId).toLowerCase())
+          const col = safeColor(w.color)
+          const sw = h('span', { class: 'sw' })
+          sw.style.background = col || 'var(--gold)'
+          W.textContent = ''
+          W.append(
+            h('div', { class: 'w-main' },
+              h('div', { class: 'w-label' }, icon('trophy'), 'Winner'),
+              h('div', { class: 'w-name' }, sw, h('span', { class: 'nm', text: w.userDisplayName, title: w.userDisplayName })),
+              h('div', { class: 'w-meta' },
+                entrantRoles({ isSubscriber: w.isSubscriber, isVip: src.isVip, isMod: src.isMod }),
+                h('span', { class: 'tag gold mono', text: weight + 'x' }),
+                h('span', { text: weight + ' of ' + tickets + ' tickets · ' + odds + '% odds' }),
+                prior.length ? h('span', { text: '· ' + plural(prior.length, 'reroll') }) : null)),
+            h('div', { class: 'w-acts' },
+              h('button', {
+                class: 'btn', type: 'button', disabled: busy.has('give:reroll'),
+                onclick: () => giveAction('reroll')
+              }, icon('reroll'), 'Reroll')))
+          if (lastWinnerSeq !== null && lastWinnerSeq !== w.drawSeq) {
+            W.classList.remove('pop')
+            void W.offsetWidth
+            W.classList.add('pop')
+          }
+          lastWinnerSeq = w.drawSeq
+          W.hidden = false
+        } else {
+          W.hidden = true
+          if (lastWinnerSeq === null) lastWinnerSeq = w ? w.drawSeq : 0
+        }
+
+        // Config (never clobber a field being edited)
+        const active = document.activeElement
+        if (forceCfg || active !== G.cfgTitle) G.cfgTitle.value = c.title
+        if (forceCfg || active !== G.cfgTrigger) {
+          G.cfgTrigger.value = c.trigger
+          G.cfgTrigger.classList.remove('bad')
+          G.cfgTriggerErr.hidden = true
+        }
+        G.cfgSub.value = String(c.subMultiplier)
+        G.cfgVip.value = String(c.vipMultiplier)
+        G.cfgSubOnly.checked = Boolean(c.subscribersOnly)
+        G.cfgAnnounce.checked = Boolean(c.announceInChat)
+
+        // Tab indicator
+        $('giveDot').hidden = status !== 'open'
+        $('nGive').textContent = n ? String(n) : ''
+
+        renderEntrants()
+      }
+
+      const MAX_ROWS = 300
+      function renderEntrants() {
+        if (!S) return
+        const g = S.giveaway
+        const all = g.entrants
+        const tickets = totalTickets(all)
+        G.eMeta.textContent = all.length ? plural(all.length, 'entrant') + ' · ' + plural(tickets, 'ticket') : ''
+        const q = entrantQuery
+        const rows = all.slice().reverse().filter((e) => !q ||
+          String(e.userDisplayName || '').toLowerCase().includes(q) ||
+          String(e.userName || '').toLowerCase().includes(q))
+        const winnerId = g.winner ? String(g.winner.userId).toLowerCase() : ''
+        const past = new Set((g.pastWinners || []).map((p) => String(p.userId).toLowerCase()))
+        G.elist.textContent = ''
+        if (!all.length) {
+          G.elist.append(h('div', { class: 'empty' },
+            h('b', { text: 'No entrants yet' }),
+            g.status === 'open'
+              ? 'Chatters join by typing ' + g.config.trigger + ' in chat.'
+              : 'Open entries, then chatters type ' + g.config.trigger + ' to join. Use Test Entrants to preview.'))
+          G.more.hidden = true
+          return
+        }
+        if (!rows.length) {
+          G.elist.append(h('div', { class: 'empty', text: 'No entrants match “' + G.search.value.trim() + '”.' }))
+          G.more.hidden = true
+          return
+        }
+        const frag = document.createDocumentFragment()
+        for (const e of rows.slice(0, MAX_ROWS)) {
+          const id = String(e.userId).toLowerCase()
+          const isWinner = id === winnerId && g.status === 'drawn'
+          const wasPast = !isWinner && past.has(id)
+          const key = 'give:rm:' + e.userId
+          const isArmed = armed === key
+          const sw = h('span', { class: 'sw' })
+          const col = safeColor(e.color)
+          if (col) sw.style.background = col
+          const showLogin = e.userName && String(e.userName).toLowerCase() !== String(e.userDisplayName || '').toLowerCase()
+          const weight = Math.max(1, Number(e.weight) || 1)
+          frag.append(h('div', { class: 'entrant' + (isWinner ? ' is-winner' : '') + (wasPast ? ' past' : '') },
+            sw,
+            h('span', { class: 'nm', title: e.userDisplayName }, e.userDisplayName, showLogin ? h('small', { text: e.userName }) : null),
+            h('span', { class: 'tags' },
+              isWinner ? h('span', { class: 'tag gold', text: 'Winner' }) : wasPast ? h('span', { class: 'tag', text: 'Won' }) : null,
+              entrantRoles(e)),
+            h('span', { class: 'wt' + (weight > 1 ? ' hi' : ''), text: weight + 'x', title: plural(weight, 'ticket') }),
+            h('button', {
+              class: 'x-btn rm' + (isArmed ? ' armed' : ''), type: 'button',
+              title: isArmed ? 'Click again to remove' : 'Remove entrant',
+              'aria-label': (isArmed ? 'Confirm remove ' : 'Remove ') + e.userDisplayName,
+              disabled: busy.has('give:removeEntrant:' + e.userId),
+              onclick: () => {
+                if (armed !== key) { arm(key); renderEntrants(); return }
+                disarm()
+                giveAction('removeEntrant', { userId: e.userId })
+              }
+            }, icon('x'))))
+        }
+        G.elist.append(frag)
+        const hiddenCount = rows.length - Math.min(rows.length, MAX_ROWS)
+        G.more.hidden = hiddenCount <= 0
+        G.more.textContent = hiddenCount > 0 ? '+' + hiddenCount.toLocaleString() + ' more — search to find a chatter' : ''
+      }
+
+      // ---------- Render ----------
+      function renderAll() {
+        $('nPolls').textContent = S ? String(S.pollPresets.length) : ''
+        $('nPreds').textContent = S ? String(S.predictionPresets.length) : ''
+        pollComposer.renderMode()
+        predComposer.renderMode()
+        pollComposer.renderStatus()
+        predComposer.renderStatus()
+        pollList.render()
+        predList.render()
+        renderGiveaway(false)
+      }
+
+      // Tick live countdowns / relative times
+      setInterval(() => {
+        if (!S) return
+        if (tab === 'polls') pollComposer.renderStatus()
+        else if (tab === 'preds') predComposer.renderStatus()
+      }, 1000)
+
+      // ---------- Boot ----------
+      setTab(tab)
+      renderAll()
+      if (api && api.ipc) {
+        api.ipc.on('state', (next) => applyState(next))
+      }
+      ;(async function boot() {
+        for (let attempt = 0; attempt < 6; attempt++) {
+          try {
+            applyState(await call('getState'))
+            showError('')
+            return
+          } catch (e) {
+            if (attempt === 5) showError('Could not load plugin state: ' + errMsg(e))
+            await new Promise((r) => setTimeout(r, 400 * (attempt + 1)))
+          }
+        }
+      })()
+    })()
+  </script>
+</body>
+</html>

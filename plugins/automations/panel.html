@@ -1,0 +1,1934 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Automations</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #0d0d0d;
+      --surface: #141413;
+      --surface-2: #1a1a19;
+      --input: #0a0a0a;
+      --hair: #1f1f1e;
+      --border: #262624;
+      --border-hi: #3a3a37;
+      --fg: #faf9f5;
+      --body: #d9d7cf;
+      --muted: #8f8d87;
+      --faint: #5f5e58;
+      --accent: #e53935;
+      --accent-hi: #ef4a46;
+      --accent-tint: #1f1312;
+      --accent-line: #4a2523;
+      --tok: #ff9a91;
+      --ok: #63c08f;
+      --ok-tint: #111a14;
+      --warn: #e2b357;
+      --err-fg: #f0a3a3;
+      --font: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
+      --pad: 14px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0; height: 100%;
+      background: var(--canvas); color: var(--fg);
+      font-family: var(--font); font-size: 12.5px; line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    body { user-select: none; }
+    button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    svg.i {
+      width: 14px; height: 14px; flex-shrink: 0;
+      fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .spin { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Controls ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 28px; padding: 0 11px;
+      border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--fg);
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+      transition: background 90ms, border-color 90ms, color 90ms;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-hi); }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
+    .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn.ghost:hover:not(:disabled) { background: var(--surface-2); border-color: transparent; color: var(--fg); }
+    .btn.sm { height: 24px; padding: 0 8px; font-size: 11.5px; border-radius: 4px; }
+    .btn.danger { color: var(--err-fg); }
+    .btn.armed { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.armed:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
+    .btn.icon { width: 28px; padding: 0; }
+    .btn.sm.icon { width: 24px; }
+    .btn svg.i { width: 13px; height: 13px; }
+
+    .field {
+      height: 28px; min-width: 0; width: 100%;
+      padding: 0 8px;
+      border-radius: 5px; border: 1px solid var(--border);
+      background: var(--input); color: var(--fg);
+      font-size: 12.5px; user-select: text;
+      transition: border-color 90ms;
+    }
+    .field::placeholder { color: var(--faint); }
+    .field:hover { border-color: var(--border-hi); }
+    .field:focus { outline: none; border-color: #4a4a46; }
+    .field.mono { font-family: var(--mono); font-size: 12px; letter-spacing: -0.01em; }
+    .field.bad { border-color: var(--accent); }
+    textarea.field { height: auto; min-height: 52px; padding: 6px 8px; line-height: 1.45; resize: vertical; display: block; }
+    select.field {
+      appearance: none; -webkit-appearance: none; cursor: pointer;
+      padding-right: 22px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 11px) 12px, calc(100% - 7px) 12px;
+      background-size: 4px 4px, 4px 4px;
+      background-repeat: no-repeat;
+      text-overflow: ellipsis;
+    }
+    select.field option, select.field optgroup { background: var(--surface); color: var(--fg); }
+    .suffix { position: relative; min-width: 0; display: block; }
+    .suffix .field { padding-right: 26px; }
+    .suffix::after {
+      content: attr(data-suffix); position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      color: var(--faint); font-size: 11.5px; pointer-events: none;
+    }
+    input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .lbl { color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+    .hint { color: var(--faint); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+    .hint .tk, .tk { font-family: var(--mono); color: var(--tok); font-size: 11px; }
+    .hint.warn { color: var(--warn); }
+    .hint.bad { color: var(--err-fg); }
+    .hint.good { color: var(--ok); }
+
+    .sw {
+      position: relative; width: 26px; height: 14px; padding: 0; flex-shrink: 0;
+      border: 1px solid var(--border-hi); border-radius: 3px; background: var(--input);
+      transition: background 120ms, border-color 120ms;
+    }
+    .sw::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 8px; height: 8px; border-radius: 2px; background: var(--faint);
+      transition: transform 120ms, background 120ms;
+    }
+    .sw[aria-checked='true'] { background: var(--accent); border-color: var(--accent); }
+    .sw[aria-checked='true']::after { transform: translateX(12px); background: #fff; }
+    .sw:disabled { opacity: 0.5; cursor: default; }
+
+    .check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; color: var(--body); font-size: 12px; min-width: 0; }
+    .check input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .check .box {
+      width: 14px; height: 14px; flex-shrink: 0;
+      border: 1px solid var(--border-hi); border-radius: 3px; background: var(--input);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .check .box svg.i { width: 10px; height: 10px; stroke-width: 2.4; color: #fff; visibility: hidden; }
+    .check input:checked + .box { background: var(--accent); border-color: var(--accent); }
+    .check input:checked + .box svg.i { visibility: visible; }
+    .check input:focus-visible + .box { outline: 1px solid var(--muted); outline-offset: 1px; }
+
+    /* Segmented Keep / On / Off */
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; flex-shrink: 0; }
+    .seg button {
+      height: 24px; padding: 0 9px; border: 0; border-radius: 0;
+      background: var(--input); color: var(--faint); font-size: 11.5px; font-weight: 500;
+    }
+    .seg button + button { border-left: 1px solid var(--border); }
+    .seg button:hover { color: var(--fg); }
+    .seg button[aria-pressed='true'] { background: var(--surface-2); color: var(--fg); }
+    .seg button.on[aria-pressed='true'] { background: var(--accent-tint); color: var(--tok); }
+
+    /* ---------- Frame ---------- */
+    #app { height: 100%; display: flex; flex-direction: column; min-width: 0; }
+    .view { flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
+    .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
+    .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+
+    .top {
+      flex-shrink: 0; display: flex; align-items: stretch; gap: 8px;
+      height: 40px; padding: 0 8px 0 var(--pad);
+      background: var(--surface); border-bottom: 1px solid var(--hair);
+    }
+    .tabs { display: flex; align-items: stretch; min-width: 0; overflow: hidden; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 0 9px;
+      border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+      background: transparent; color: var(--muted);
+      font-size: 12.5px; font-weight: 500; white-space: nowrap;
+    }
+    .tab:first-child { padding-left: 0; }
+    .tab:hover { color: var(--fg); }
+    .tab .n { color: var(--faint); font-size: 11px; }
+    .tab[aria-selected='true'] { color: var(--fg); border-bottom-color: var(--accent); }
+    .tab[aria-selected='true'] .n { color: var(--muted); }
+    .top-act { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .strip {
+      flex-shrink: 0; display: flex; align-items: center; gap: 10px;
+      height: 36px; padding: 0 8px 0 var(--pad);
+      border-bottom: 1px solid var(--hair);
+    }
+    .search { position: relative; flex: 1 1 auto; min-width: 0; max-width: 360px; height: 100%; display: flex; align-items: center; }
+    .search svg.i { position: absolute; left: 0; width: 13px; height: 13px; color: var(--faint); pointer-events: none; }
+    .search input {
+      width: 100%; height: 100%; min-width: 0;
+      padding: 0 22px 0 20px;
+      border: 0; background: transparent; color: var(--fg);
+      font-size: 12.5px; user-select: text;
+    }
+    .search input::placeholder { color: var(--faint); }
+    .search input:focus { outline: none; }
+    .search input::-webkit-search-cancel-button { display: none; }
+    .search .kbd {
+      position: absolute; right: 0;
+      min-width: 16px; height: 16px; padding: 0 4px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); border-radius: 3px;
+      color: var(--faint); font-family: var(--mono); font-size: 10px; pointer-events: none;
+    }
+    .summary { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--faint); font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
+    .summary .dot { width: 6px; height: 6px; border-radius: 1px; background: var(--ok); }
+
+    /* ---------- WHEN → DO flow ---------- */
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+    .when {
+      display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0;
+      height: 20px; padding: 0 6px;
+      border-radius: 3px; border: 1px solid var(--accent-line);
+      background: var(--accent-tint); color: var(--tok);
+      font-family: var(--mono); font-size: 11px; white-space: nowrap;
+    }
+    .when svg.i { width: 11px; height: 11px; }
+    .when span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .flow .arr { width: 12px; height: 12px; color: var(--faint); }
+    .flow .arr.lead { color: var(--muted); }
+    .stp {
+      display: inline-flex; align-items: center; max-width: 100%; min-width: 0;
+      height: 20px; padding: 0 6px;
+      border-radius: 3px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--body);
+      font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .stp.none { color: var(--faint); border-style: dashed; }
+
+    /* ---------- Rules list ---------- */
+    .rule {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'sw main act';
+      column-gap: 12px; row-gap: 8px;
+      align-items: center;
+      padding: 10px 8px 10px var(--pad);
+      border-bottom: 1px solid var(--hair);
+      transition: background 90ms;
+    }
+    .rule:hover { background: #111110; }
+    .rule.flash { animation: flash 1.6s ease-out; }
+    @keyframes flash { 0%, 30% { background: var(--accent-tint); } 100% { background: transparent; } }
+    .rule > .sw { grid-area: sw; }
+    .r-main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .r-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    .r-name { font-weight: 600; font-size: 13px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; user-select: text; }
+    .r-meta { display: flex; align-items: center; gap: 8px; color: var(--faint); font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+    .r-meta .m { display: inline-flex; align-items: center; gap: 3px; }
+    .r-meta svg.i { width: 11px; height: 11px; }
+    .r-act { grid-area: act; display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+    .rule.off .r-name, .rule.off .flow, .rule.off .r-meta { opacity: 0.45; }
+    .off-tag { color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+
+    .empty { padding: 40px 18px; text-align: center; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+    .empty .tk { font-size: 12px; color: var(--fg); }
+    .hero {
+      max-width: 440px; margin: 36px auto; padding: 22px 20px;
+      border: 1px solid var(--border); border-radius: 6px; background: var(--surface);
+      text-align: center;
+    }
+    .hero .badge {
+      width: 34px; height: 34px; margin: 0 auto 12px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--accent-line); border-radius: 5px; background: var(--accent-tint); color: var(--accent);
+    }
+    .hero .badge svg.i { width: 17px; height: 17px; }
+    .hero h2 { margin: 0 0 6px; font-size: 15px; font-weight: 650; }
+    .hero p { margin: 0 auto 14px; color: var(--muted); font-size: 12.5px; line-height: 1.5; max-width: 360px; }
+    .hero .flow { justify-content: center; margin-bottom: 16px; }
+    .hero .row-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+    /* ---------- Recipes ---------- */
+    .recipes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px var(--pad) 16px; }
+    .rc {
+      display: flex; flex-direction: column; gap: 9px; min-width: 0;
+      padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface);
+    }
+    .rc-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .rc-h .ico {
+      width: 24px; height: 24px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); border-radius: 4px; color: var(--accent);
+    }
+    .rc-h .ico svg.i { width: 13px; height: 13px; }
+    .rc-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .rc-added { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+    .rc-added svg.i { width: 11px; height: 11px; }
+    .rc-desc { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+    .rc-foot { margin-top: auto; padding-top: 2px; display: flex; align-items: center; gap: 8px; }
+    .rc-foot .hint { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rc-tip { padding: 0 var(--pad) 16px; }
+
+    /* ---------- Run log ---------- */
+    .log { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; padding: 10px 8px 10px var(--pad); border-bottom: 1px solid var(--hair); }
+    .mark {
+      width: 16px; height: 16px; margin-top: 1px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 3px; border: 1px solid;
+    }
+    .mark svg.i { width: 10px; height: 10px; stroke-width: 2.4; }
+    .mark.ok { color: var(--ok); border-color: #24432f; background: var(--ok-tint); }
+    .mark.fail { color: var(--err-fg); border-color: var(--accent-line); background: var(--accent-tint); }
+    .lg-main { min-width: 0; }
+    .lg-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: wrap; }
+    .lg-name { font-weight: 600; color: var(--fg); overflow-wrap: anywhere; }
+    .lg-trig { color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; min-width: 0; }
+    .lg-time { color: var(--faint); font-size: 11px; white-space: nowrap; font-family: var(--mono); padding-top: 1px; }
+    .lg-steps { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+    .lg-steps li { display: grid; grid-template-columns: 14px auto minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: 11.5px; }
+    .lg-steps .sm { font-family: var(--mono); font-size: 11px; }
+    .lg-steps .sm.ok { color: var(--ok); }
+    .lg-steps .sm.fail { color: var(--err-fg); }
+    .lg-steps .ty { color: var(--muted); white-space: nowrap; }
+    .lg-steps .dt { color: var(--body); overflow-wrap: anywhere; user-select: text; }
+    .lg-steps li.fail .dt { color: var(--err-fg); }
+
+    /* ---------- Editor ---------- */
+    .ed-top { gap: 8px; align-items: center; }
+    .ed-title { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .ed-top .crumb { color: var(--faint); font-size: 12px; white-space: nowrap; }
+    .ed-body { padding: 12px var(--pad) 18px; }
+    .ed-head { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 10px; align-items: end; margin-bottom: 12px; }
+    .fl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .fl.inline { flex-direction: row; align-items: center; gap: 8px; height: 28px; }
+    .ed-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+    .card { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); min-width: 0; }
+    .card-h {
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+      height: 36px; padding: 0 12px; border-bottom: 1px solid var(--hair);
+    }
+    .kw {
+      display: inline-flex; align-items: center; height: 18px; padding: 0 6px;
+      border-radius: 3px; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
+      background: var(--accent); color: #fff;
+    }
+    .kw.do { background: transparent; color: var(--fg); border: 1px solid var(--border-hi); }
+    .card-h .t { font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+    .card-h .s { color: var(--faint); font-size: 11.5px; margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .card-b { padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .grid3 > .span2 { grid-column: span 2; }
+    .bound {
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+      padding: 7px 9px; border: 1px solid var(--hair); border-radius: 4px; background: var(--input);
+    }
+    .bound .k {
+      font-family: var(--mono); font-size: 11.5px; color: var(--fg);
+      padding: 1px 5px; border: 1px solid var(--border-hi); border-radius: 3px; background: var(--surface);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+    }
+    .bound .k.none { color: var(--faint); border-style: dashed; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+    .chip {
+      height: 22px; padding: 0 6px;
+      border-radius: 3px; border: 1px solid var(--border);
+      background: var(--input); color: var(--tok);
+      font-family: var(--mono); font-size: 11px;
+      transition: border-color 90ms, background 90ms;
+    }
+    .chip:hover { border-color: var(--accent-line); background: var(--accent-tint); }
+    .tokbar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 8px 12px; border-bottom: 1px solid var(--hair); background: #111110;
+      position: sticky; top: -12px; z-index: 2;
+    }
+
+    .steps { display: flex; flex-direction: column; gap: 8px; }
+    .step { border: 1px solid var(--border); border-radius: 5px; background: var(--canvas); min-width: 0; }
+    .step-h {
+      display: flex; align-items: center; gap: 7px; min-width: 0;
+      height: 34px; padding: 0 4px 0 8px; border-bottom: 1px solid var(--hair);
+    }
+    .step-h .num {
+      width: 18px; height: 18px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border-hi); border-radius: 3px;
+      font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+    }
+    .step-h .ty { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; min-width: 0; white-space: nowrap; overflow: hidden; }
+    .step-h .ty svg.i { color: var(--accent); width: 13px; height: 13px; }
+    .step-h .ty span { overflow: hidden; text-overflow: ellipsis; }
+    .step-h .tools { margin-left: auto; display: flex; gap: 2px; flex-shrink: 0; }
+    .step-b { padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .step.bad { border-color: var(--accent-line); }
+    .mode-row { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+    .mode-row .nm { flex: 1 1 120px; min-width: 0; color: var(--body); font-size: 12px; }
+    .mode-row .extra { width: 104px; flex-shrink: 0; }
+    .no-steps { padding: 16px 10px; text-align: center; color: var(--faint); border: 1px dashed var(--border); border-radius: 5px; font-size: 12px; }
+    .add-row { display: flex; gap: 8px; align-items: center; }
+    .add-row select { max-width: 240px; }
+    .ed-foot {
+      flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+      min-height: 46px; padding: 8px 8px 8px var(--pad);
+      border-top: 1px solid var(--hair); background: var(--surface);
+    }
+    .ed-foot .err { flex: 1; min-width: 0; color: var(--err-fg); font-size: 12px; overflow-wrap: anywhere; }
+    .ed-foot .grow { flex: 1; }
+    .ed-foot .kb { color: var(--faint); font-size: 11px; white-space: nowrap; }
+
+    /* ---------- Note / feedback ---------- */
+    .note {
+      flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+      min-height: 34px; padding: 4px 8px 4px var(--pad);
+      border-top: 1px solid var(--hair); background: var(--surface);
+      font-size: 12px; color: var(--muted);
+    }
+    .note .tag { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; flex-shrink: 0; color: var(--faint); }
+    .note.ok .tag { color: var(--ok); }
+    .note.err .tag { color: var(--err-fg); }
+    .note .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg); user-select: text; }
+    .note.err .txt { color: var(--err-fg); }
+    .x-btn {
+      width: 22px; height: 22px; padding: 0; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 0; border-radius: 4px; background: transparent; color: inherit; opacity: 0.8;
+    }
+    .x-btn:hover { opacity: 1; background: rgba(255, 255, 255, 0.05); }
+    .x-btn svg.i { width: 12px; height: 12px; }
+
+    /* ---------- Responsive ---------- */
+    @media (min-width: 920px) {
+      .ed-cols { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }
+    }
+    @media (min-width: 920px) and (min-height: 560px) {
+      .ed-cols .card.c-when { position: sticky; top: 0; z-index: 3; }
+    }
+    @media (max-width: 719px) {
+      .recipes { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 619px) {
+      .rule { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'sw main' '. act'; }
+      .r-act { justify-content: flex-start; }
+      .r-head { flex-wrap: wrap; row-gap: 2px; }
+      .ed-head { grid-template-columns: minmax(0, 1fr) 96px; }
+      .ed-head .fl.inline { grid-column: 1 / -1; }
+      .ed-foot .kb { display: none; }
+    }
+    @media (max-width: 519px) {
+      :root { --pad: 12px; }
+      .top { gap: 4px; }
+      .tab { padding: 0 6px; font-size: 12px; }
+      .hide-sm { display: none; }
+      .search .kbd { display: none; }
+      .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lg-steps li { grid-template-columns: 14px minmax(0, 1fr); }
+      .lg-steps .ty { display: none; }
+      .add-row select { max-width: none; }
+    }
+    @media (max-width: 419px) {
+      .grid2 { grid-template-columns: minmax(0, 1fr); }
+      .top-act .btn.primary { width: 28px; padding: 0; }
+      .top-act .btn.primary .t { display: none; }
+      .log { grid-template-columns: auto minmax(0, 1fr); }
+      .lg-time { grid-column: 2; grid-row: 2; padding-top: 2px; }
+      .summary { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Main tabbed view -->
+    <div class="view" id="mainView">
+      <header class="top">
+        <div class="tabs" role="tablist" id="tabs" aria-label="Automations sections"></div>
+        <div class="top-act">
+          <button class="btn ghost" id="refreshBtn" type="button" title="Refresh discovered plugin bus actions, hotkey bindings, and channel point rewards"></button>
+          <button class="btn primary" id="newBtn" type="button" title="Create a new automation rule"></button>
+        </div>
+      </header>
+
+      <section class="pane" id="pane-rules" role="tabpanel">
+        <div class="strip">
+          <label class="search">
+            <span id="searchIco"></span>
+            <input id="search" type="search" placeholder="Search rules, triggers, or actions…" spellcheck="false" aria-label="Search rules" />
+            <span class="kbd" id="searchKbd">/</span>
+          </label>
+          <div class="summary" id="summary"></div>
+        </div>
+        <div class="scroll" id="rulesScroll"><div id="rulesList"></div></div>
+      </section>
+
+      <section class="pane" id="pane-recipes" role="tabpanel" hidden>
+        <div class="scroll"><div class="recipes" id="recipeGrid"></div><div class="rc-tip hint" id="recipeTip"></div></div>
+      </section>
+
+      <section class="pane" id="pane-log" role="tabpanel" hidden>
+        <div class="strip">
+          <span class="hint" id="logInfo"></span>
+          <button class="btn sm ghost" id="clearLogBtn" type="button" style="margin-left:auto"></button>
+        </div>
+        <div class="scroll" id="logList"></div>
+      </section>
+    </div>
+
+    <!-- Rule editor view -->
+    <form class="view" id="editorView" hidden novalidate autocomplete="off">
+      <header class="top ed-top">
+        <button class="btn sm ghost icon" id="edBack" type="button" title="Back to rules" aria-label="Back to rules"></button>
+        <span class="crumb hide-sm">Rules /</span>
+        <span class="ed-title" id="edTitle"></span>
+        <div class="top-act">
+          <button class="btn ghost" id="edRefresh" type="button" title="Refresh discovered plugin bus actions, hotkeys, and rewards"></button>
+        </div>
+      </header>
+      <div class="scroll ed-body" id="edBody"></div>
+      <footer class="ed-foot">
+        <span class="err" id="edErr" role="alert"></span>
+        <span class="kb" id="edKb">Ctrl+S to save</span>
+        <button class="btn" id="edCancel" type="button">Cancel</button>
+        <button class="btn primary" id="edSave" type="submit">Save Rule</button>
+      </footer>
+    </form>
+
+    <div class="note" id="note" role="status" hidden></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict'
+
+      const api = window.stagehandPlugin
+      const OWN_ID = 'automations'
+      const COMMAND_RE = /^![a-z0-9_-]{1,32}$/
+      const TOKEN_RE = /\{(user|userName|target|args|amount|bits|viewers|reward|message|title|game|clipUrl)\}/gi
+
+      // ---------- Static definitions ----------
+      const TRIGGER_TYPES = [
+        { value: 'twitch_event', label: 'Twitch Event' },
+        { value: 'command', label: 'Chat Command' },
+        { value: 'hotkey', label: 'Global Hotkey' },
+        { value: 'stream_status', label: 'Stream Status' },
+        { value: 'bus_event', label: 'Plugin Bus Event' },
+        { value: 'manual', label: 'Manual / Palette' }
+      ]
+      const TWITCH_EVENTS = [
+        { value: 'raid', label: 'Raid' },
+        { value: 'sub', label: 'Subscription' },
+        { value: 'resub', label: 'Resub' },
+        { value: 'gift_sub', label: 'Gift Sub' },
+        { value: 'any_sub', label: 'Any Sub (sub · resub · gift)' },
+        { value: 'cheer', label: 'Cheer (bits)' },
+        { value: 'follow', label: 'Follow' },
+        { value: 'redemption', label: 'Channel Point Redemption' }
+      ]
+      const EVENT_SHORT = { sub: 'Sub', resub: 'Resub', gift_sub: 'Gift Sub', cheer: 'Cheer', follow: 'Follow', raid: 'Raid', redemption: 'Redeem' }
+      const MIN_AMOUNT = {
+        raid: { label: 'Min viewers', ph: '2' },
+        cheer: { label: 'Min bits', ph: '100' },
+        gift_sub: { label: 'Min gifts', ph: '5' },
+        resub: { label: 'Min months', ph: '6' },
+        redemption: { label: 'Min cost', ph: 'Any' }
+      }
+      const ROLES = [
+        { value: 'everyone', label: 'Everyone' },
+        { value: 'subscriber', label: 'Subscriber+' },
+        { value: 'vip', label: 'VIP+' },
+        { value: 'moderator', label: 'Moderator+' },
+        { value: 'broadcaster', label: 'Broadcaster' }
+      ]
+      const ROLE_SHORT = { subscriber: 'Sub+', vip: 'VIP+', moderator: 'Mod+', broadcaster: 'Owner' }
+      const SLOTS = ['slot-1', 'slot-2', 'slot-3', 'slot-4']
+      const ANN_COLORS = ['primary', 'blue', 'green', 'orange', 'purple']
+      const AD_LENGTHS = [30, 60, 90, 120, 150, 180]
+      const TOAST_LEVELS = ['info', 'success', 'warn', 'error']
+      const TOKENS = [
+        { t: '{user}', d: 'Display name of the viewer who triggered it' },
+        { t: '{userName}', d: 'Login name (lowercase) of the viewer' },
+        { t: '{target}', d: 'Command target / first argument, or the viewer' },
+        { t: '{args}', d: 'Everything typed after the command' },
+        { t: '{amount}', d: 'Event amount: raid viewers, bits, gifts, months, reward cost' },
+        { t: '{bits}', d: 'Bits cheered' },
+        { t: '{viewers}', d: 'Raid size, or current viewer count' },
+        { t: '{reward}', d: 'Channel point reward title' },
+        { t: '{message}', d: 'Chat or event message text' },
+        { t: '{title}', d: 'Stream title' },
+        { t: '{game}', d: 'Stream category' },
+        { t: '{clipUrl}', d: 'URL of the clip created by an earlier Create Clip step' }
+      ]
+      const CHAT_MODES = [
+        { key: 'emoteMode', label: 'Emote-only' },
+        { key: 'slowMode', label: 'Slow mode', extra: { key: 'slowModeWaitTime', suffix: 's', max: 120, ph: '30', title: 'Seconds between messages (0–120)' } },
+        { key: 'followerMode', label: 'Follower-only', extra: { key: 'followerModeDuration', suffix: 'min', max: 129600, ph: '0', title: 'Minimum follow age in minutes (0 = any follower)' } },
+        { key: 'subscriberMode', label: 'Subscriber-only' },
+        { key: 'uniqueChatMode', label: 'Unique chat' }
+      ]
+
+      const ACTIONS = {
+        send_chat: { label: 'Send Chat Message', short: 'Chat', icon: 'chat', make: () => ({ message: '' }) },
+        send_announcement: { label: 'Send Announcement', short: 'Announcement', icon: 'megaphone', make: () => ({ message: '', color: 'primary' }) },
+        shoutout: { label: 'Shoutout', short: 'Shoutout', icon: 'at', make: () => ({ targetLogin: '{userName}' }) },
+        create_clip: { label: 'Create Clip', short: 'Create Clip', icon: 'clip', make: () => ({ postInChat: true, chatTemplate: 'New clip: {clipUrl}' }) },
+        create_marker: { label: 'Create Stream Marker', short: 'Marker', icon: 'flag', make: () => ({ description: '' }) },
+        update_chat_settings: { label: 'Update Chat Modes', short: 'Chat Modes', icon: 'shield', make: () => ({ emoteMode: true }) },
+        run_commercial: { label: 'Run Commercial', short: 'Ad', icon: 'tv', make: () => ({ length: 60 }) },
+        bus_invoke: { label: 'Plugin Action (Bus)', short: 'Plugin Action', icon: 'plug', make: () => ({ targetPluginId: '', action: '', payloadJson: '' }) },
+        bus_emit: { label: 'Emit Bus Event', short: 'Emit', icon: 'send', make: () => ({ topic: '', payloadJson: '' }) },
+        toast: { label: 'Show Toast', short: 'Toast', icon: 'bell', make: () => ({ level: 'info', title: '', description: '' }) },
+        delay: { label: 'Delay', short: 'Wait', icon: 'clock', make: () => ({ delayMs: 1000 }) }
+      }
+      const ACTION_ORDER = ['send_chat', 'send_announcement', 'shoutout', 'create_clip', 'create_marker', 'update_chat_settings', 'run_commercial', 'bus_invoke', 'bus_emit', 'toast', 'delay']
+      const ACTION_GROUPS = [
+        { label: 'Twitch Chat', types: ['send_chat', 'send_announcement', 'shoutout', 'update_chat_settings'] },
+        { label: 'Twitch Stream', types: ['create_clip', 'create_marker', 'run_commercial'] },
+        { label: 'Plugins', types: ['bus_invoke', 'bus_emit'] },
+        { label: 'Flow', types: ['toast', 'delay'] }
+      ]
+      const TRIGGER_ICON = { twitch_event: 'spark', command: 'chat', hotkey: 'key', stream_status: 'live', bus_event: 'plug', manual: 'cursor' }
+      const RECIPE_ICON = { 'raid-shoutout': 'at', 'quick-clip': 'clip', 'raid-shield': 'shield', 'sub-marker': 'flag' }
+
+      // Static icon markup only (never user data).
+      const ICONS = {
+        plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+        x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+        search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+        play: '<path d="M7 5v14l11-7z"/>',
+        pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
+        refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
+        arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+        up: '<path d="m6 15 6-6 6 6"/>',
+        down: '<path d="m6 9 6 6 6-6"/>',
+        back: '<path d="m15 18-6-6 6-6"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+        chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+        key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+        live: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/>',
+        plug: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+        cursor: '<path d="m4 4 7 17 2.5-7.5L21 11z"/>',
+        megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+        at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+        clip: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>',
+        flag: '<path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/>',
+        shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        tv: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/>',
+        send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/>',
+        bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+        list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'
+      }
+      const iconTpl = document.createElement('template')
+      function icon(name, cls) {
+        iconTpl.innerHTML = '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'
+        return iconTpl.content.firstChild
+      }
+
+      function h(tag, props, ...kids) {
+        const el = document.createElement(tag)
+        if (props) {
+          for (const k in props) {
+            const v = props[k]
+            if (v == null || v === false) continue
+            if (k === 'class') el.className = v
+            else if (k === 'text') el.textContent = v
+            else if (k === 'value') el.value = v
+            else if (k === 'dataset') Object.assign(el.dataset, v)
+            else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+            else if (k in el && typeof v !== 'string') el[k] = v
+            else el.setAttribute(k, v === true ? '' : v)
+          }
+        }
+        for (const kid of kids.flat()) {
+          if (kid == null || kid === false) continue
+          el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)))
+        }
+        return el
+      }
+      function opt(value, label, selected) {
+        const o = h('option', { value: value, text: label })
+        if (selected) o.selected = true
+        return o
+      }
+
+      // ---------- IPC ----------
+      function unwrap(res) {
+        if (res && typeof res === 'object' && 'ok' in res) {
+          if (res.ok) return res.data
+          throw new Error(res.error || 'Request failed')
+        }
+        return res
+      }
+      async function call(channel, payload) {
+        if (!api || !api.ipc) throw new Error('Plugin bridge unavailable')
+        return unwrap(await api.ipc.invoke(channel, payload))
+      }
+      function errMsg(e) { return e && e.message ? e.message : String(e) }
+
+      const store = {
+        get(k) { try { return localStorage.getItem(k) } catch { return null } },
+        set(k, v) { try { localStorage.setItem(k, v) } catch { /* ignore */ } }
+      }
+
+      // ---------- State ----------
+      let S = null
+      let tab = ['rules', 'recipes', 'log'].includes(store.get('aut.tab')) ? store.get('aut.tab') : 'rules'
+      let query = ''
+      let armed = null
+      let armTimer = null
+      let flashId = null
+      let refreshing = false
+      const busy = new Set()
+      const optimistic = new Map()
+      let ED = null // editor session: { draft, baseSig, original, error, lastField }
+      let keySeq = 0
+
+      const $ = (id) => document.getElementById(id)
+
+      function rulesArr() { return S && Array.isArray(S.rules) ? S.rules : [] }
+      function busActions() { return S && Array.isArray(S.busActions) ? S.busActions.filter((a) => a && a.pluginId && a.action) : [] }
+      function hotkeyList() { return S && Array.isArray(S.hotkeys) ? S.hotkeys : [] }
+      function rewardList() { return S && Array.isArray(S.rewards) ? S.rewards.filter((r) => r && typeof r.title === 'string') : [] }
+      function recipeList() { return S && Array.isArray(S.recipes) ? S.recipes : [] }
+      function runLog() { return S && Array.isArray(S.runLog) ? S.runLog : [] }
+
+      // ---------- Formatting ----------
+      function fmtSecs(s) {
+        s = Number(s) || 0
+        if (s <= 0) return ''
+        if (s < 60) return s + 's'
+        if (s < 3600) return s % 60 ? Math.floor(s / 60) + 'm' + (s % 60) + 's' : s / 60 + 'm'
+        return s % 3600 ? Math.floor(s / 3600) + 'h' + Math.round((s % 3600) / 60) + 'm' : s / 3600 + 'h'
+      }
+      function fmtAgo(ts) {
+        if (!ts) return 'never'
+        const d = Math.max(0, Date.now() - ts) / 1000
+        if (d < 45) return 'just now'
+        if (d < 3600) return Math.round(d / 60) + 'm ago'
+        if (d < 86400) return Math.round(d / 3600) + 'h ago'
+        return Math.round(d / 86400) + 'd ago'
+      }
+      function fmtClock(ts) {
+        const d = new Date(ts)
+        if (isNaN(d.getTime())) return '--:--:--'
+        const p = (n) => String(n).padStart(2, '0')
+        return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds())
+      }
+      function fmtAccel(acc) {
+        if (!acc) return ''
+        return String(acc)
+          .replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl')
+          .replace(/Control/g, 'Ctrl')
+          .split('+').join(' + ')
+      }
+      function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many) }
+
+      function hotkeyFor(slot) {
+        return hotkeyList().find((b) => b && typeof b.id === 'string' && (b.id === slot || b.id.endsWith(':' + slot) || b.id.endsWith('.' + slot) || b.id.endsWith('/' + slot))) || null
+      }
+      function slotNum(slot) { return String(slot || 'slot-1').replace('slot-', '') }
+      function pluginName(pluginId) {
+        const a = busActions().find((x) => x.pluginId === pluginId)
+        return (a && a.pluginName) || pluginId
+      }
+
+      function isAnySub(t) {
+        if (!Array.isArray(t.eventTypes) || t.eventTypes.length !== 3) return false
+        return ['sub', 'resub', 'gift_sub'].every((x) => t.eventTypes.includes(x))
+      }
+
+      function whenText(t) {
+        t = t || { type: 'manual' }
+        switch (t.type) {
+          case 'twitch_event': {
+            let base
+            if (t.eventType === 'any_sub' || isAnySub(t)) base = 'Any Sub'
+            else if (Array.isArray(t.eventTypes) && t.eventTypes.length > 1) base = t.eventTypes.map((x) => EVENT_SHORT[x] || x).join(' / ')
+            else base = EVENT_SHORT[t.eventType] || t.eventType || 'Event'
+            if (t.eventType === 'redemption' && t.rewardTitle) base += ': ' + t.rewardTitle
+            if (t.minAmount > 0 && MIN_AMOUNT[t.eventType]) base += ' ≥ ' + t.minAmount
+            return base
+          }
+          case 'command':
+            return 'Command: ' + (t.commandTrigger || '!?') + (ROLE_SHORT[t.minRole] ? ' · ' + ROLE_SHORT[t.minRole] : '')
+          case 'hotkey':
+            return 'Hotkey: Slot ' + slotNum(t.hotkeyId)
+          case 'stream_status':
+            return t.status === 'offline' ? 'Stream Offline' : 'Stream Live'
+          case 'bus_event':
+            return 'Bus: ' + (t.topic || '?') + (t.fromPluginId ? ' · ' + t.fromPluginId : '')
+          default:
+            return 'Manual'
+        }
+      }
+      function whenTitle(t) {
+        if (t && t.type === 'hotkey') {
+          const b = hotkeyFor(t.hotkeyId)
+          return 'Global hotkey Slot ' + slotNum(t.hotkeyId) + (b && b.accelerator ? ' (' + fmtAccel(b.accelerator) + ')' : ' (unbound)')
+        }
+        if (t && t.type === 'manual') return 'Run manually or from the Command Palette'
+        return whenText(t)
+      }
+
+      function stepText(a) {
+        if (!a) return '?'
+        switch (a.type) {
+          case 'run_commercial': return 'Ad ' + (a.length || 30) + 's'
+          case 'delay': {
+            const ms = Number(a.delayMs) || 0
+            return 'Wait ' + (ms >= 1000 ? +(ms / 1000).toFixed(1) + 's' : ms + 'ms')
+          }
+          case 'bus_invoke':
+            return a.targetPluginId && a.action ? pluginName(a.targetPluginId) + ': ' + a.action : 'Plugin Action'
+          case 'bus_emit':
+            return a.topic ? 'Emit ' + a.topic : 'Emit'
+          case 'create_clip':
+            return a.postInChat ? 'Create Clip → Chat' : 'Create Clip'
+          default:
+            return (ACTIONS[a.type] && ACTIONS[a.type].short) || a.type
+        }
+      }
+
+      function flowNode(trigger, actions, opts) {
+        opts = opts || {}
+        const wrap = h('div', { class: 'flow' })
+        wrap.append(h('span', { class: 'when', title: whenTitle(trigger) }, icon(TRIGGER_ICON[(trigger && trigger.type)] || 'bolt'), h('span', { text: whenText(trigger) })))
+        wrap.append(icon('arrow', 'arr lead'))
+        const list = Array.isArray(actions) ? actions : []
+        if (!list.length) wrap.append(h('span', { class: 'stp none', text: 'No steps' }))
+        const max = opts.max || 6
+        list.slice(0, max).forEach((a, i) => {
+          if (i > 0) wrap.append(icon('arrow', 'arr'))
+          wrap.append(h('span', { class: 'stp', text: stepText(a), title: (ACTIONS[a.type] ? ACTIONS[a.type].label : a.type) }))
+        })
+        if (list.length > max) wrap.append(h('span', { class: 'stp none', text: '+' + (list.length - max) + ' more' }))
+        return wrap
+      }
+
+      function searchHay(r) {
+        const steps = (r.actions || []).map((a) => [stepText(a), a.message, a.title, a.description, a.topic, a.targetPluginId, a.action].filter(Boolean).join(' '))
+        return [r.name, whenText(r.trigger), steps.join(' ')].join('\n').toLowerCase()
+      }
+
+      // ---------- Note line ----------
+      let noteTimer = null
+      function note(text, opts) {
+        opts = opts || {}
+        const el = $('note')
+        const kids = []
+        if (opts.tag) kids.push(h('span', { class: 'tag', text: opts.tag }))
+        kids.push(h('span', { class: 'txt', text: text, title: text }))
+        if (opts.action) kids.push(h('button', { class: 'btn sm', type: 'button', text: opts.action.label, onclick: () => { hideNote(); opts.action.fn() } }))
+        kids.push(h('button', { class: 'x-btn', type: 'button', 'aria-label': 'Dismiss', onclick: hideNote }, icon('x')))
+        el.replaceChildren(...kids)
+        el.className = 'note' + (opts.err ? ' err' : opts.ok ? ' ok' : '')
+        el.hidden = false
+        clearTimeout(noteTimer)
+        noteTimer = setTimeout(hideNote, opts.ms || (opts.err ? 6000 : 3200))
+      }
+      function hideNote() { $('note').hidden = true; clearTimeout(noteTimer) }
+
+      // ---------- Two-click arming ----------
+      function arm(key) {
+        armed = key
+        clearTimeout(armTimer)
+        armTimer = setTimeout(() => { armed = null; renderAll() }, 3000)
+        renderAll()
+      }
+      function disarm() {
+        if (!armed) return
+        armed = null
+        clearTimeout(armTimer)
+        renderAll()
+      }
+
+      // ---------- Focus preservation ----------
+      function captureFocus() {
+        const ae = document.activeElement
+        if (!ae || !ae.dataset || !ae.dataset.fk) return null
+        let start = null
+        let end = null
+        try { start = ae.selectionStart; end = ae.selectionEnd } catch { /* not text */ }
+        return { fk: ae.dataset.fk, start: start, end: end }
+      }
+      function restoreFocus(f, root) {
+        if (!f) return
+        const el = (root || document).querySelector('[data-fk="' + CSS.escape(f.fk) + '"]')
+        if (!el) return
+        el.focus({ preventScroll: true })
+        if (f.start != null) { try { el.setSelectionRange(f.start, f.end) } catch { /* ignore */ } }
+      }
+
+      // ---------- Mutations ----------
+      function isState(d) { return d && typeof d === 'object' && Array.isArray(d.rules) }
+      async function afterMutation(data) {
+        if (isState(data)) { applyState(data); return }
+        if (data && isState(data.state)) { applyState(data.state); return }
+        try { applyState(await call('getState')) } catch { /* live 'state' event will catch up */ }
+      }
+
+      async function toggleRule(r) {
+        const key = 'toggle:' + r.id
+        if (busy.has(key)) return
+        busy.add(key)
+        const next = !(optimistic.has(r.id) ? optimistic.get(r.id) : r.enabled)
+        optimistic.set(r.id, next)
+        renderAll()
+        try {
+          await afterMutation(await call('toggleRule', { id: r.id, enabled: next }))
+          note('“' + r.name + '” ' + (next ? 'enabled' : 'disabled'), { ok: true, tag: next ? 'On' : 'Off', ms: 2000 })
+        } catch (e) {
+          note(errMsg(e), { err: true, tag: 'Error' })
+        } finally {
+          optimistic.delete(r.id)
+          busy.delete(key)
+          renderAll()
+        }
+      }
+
+      async function runRule(r) {
+        const key = 'run:' + r.id
+        if (busy.has(key)) return
+        busy.add(key)
+        renderAll()
+        note('Running “' + r.name + '”…', { tag: 'Run', ms: 60000 })
+        try {
+          const data = await call('runRule', { id: r.id })
+          await afterMutation(data)
+          const res = (data && data.result) || {}
+          const steps = Array.isArray(res.stepResults) ? res.stepResults : []
+          const okCount = steps.filter((s) => s && s.ok).length
+          if (res.skipped) {
+            note('“' + r.name + '” skipped (' + (res.reason || 'skipped') + ')', { tag: 'Skipped' })
+          } else if (res.ok !== false) {
+            note('“' + r.name + '” ran — ' + okCount + '/' + steps.length + ' steps OK', { ok: true, tag: 'Done', action: { label: 'View log', fn: () => setTab('log') } })
+          } else {
+            const fail = steps.find((s) => s && !s.ok)
+            note('“' + r.name + '” ' + okCount + '/' + steps.length + ' OK — ' + ((fail && fail.detail) || res.error || 'step failed'), { err: true, tag: 'Failed', ms: 8000, action: { label: 'View log', fn: () => setTab('log') } })
+          }
+        } catch (e) {
+          note(errMsg(e), { err: true, tag: 'Error' })
+        } finally {
+          busy.delete(key)
+          renderAll()
+        }
+      }
+
+      async function deleteRule(r) {
+        const key = 'del:' + r.id
+        if (armed !== key) return arm(key)
+        armed = null
+        clearTimeout(armTimer)
+        if (busy.has(key)) return
+        busy.add(key)
+        try {
+          await afterMutation(await call('deleteRule', { id: r.id }))
+          note('“' + r.name + '” deleted', { ok: true, tag: 'Deleted' })
+        } catch (e) {
+          note(errMsg(e), { err: true, tag: 'Error' })
+        } finally {
+          busy.delete(key)
+          renderAll()
+        }
+      }
+
+      async function addRecipe(rc) {
+        const key = 'recipe:' + rc.id
+        if (busy.has(key)) return
+        busy.add(key)
+        renderAll()
+        const before = new Set(rulesArr().map((r) => r.id))
+        try {
+          const data = await call('addRecipe', { recipeId: rc.id })
+          await afterMutation(data)
+          const added = rulesArr().find((r) => !before.has(r.id))
+          if (added) flashId = added.id
+          note('Added “' + rc.name + '” to your rules', {
+            ok: true, tag: 'Added',
+            action: { label: 'View rule', fn: () => setTab('rules') }
+          })
+        } catch (e) {
+          note(errMsg(e), { err: true, tag: 'Error' })
+        } finally {
+          busy.delete(key)
+          renderAll()
+        }
+      }
+
+      async function clearLog() {
+        if (armed !== 'clearlog') return arm('clearlog')
+        armed = null
+        clearTimeout(armTimer)
+        try {
+          await afterMutation(await call('clearLog'))
+          note('Run log cleared', { ok: true, tag: 'Log' })
+        } catch (e) {
+          note(errMsg(e), { err: true, tag: 'Error' })
+        }
+        renderAll()
+      }
+
+      async function refreshDiscovery() {
+        if (refreshing) return
+        refreshing = true
+        renderTopButtons()
+        try {
+          await afterMutation(await call('refreshDiscovery'))
+          const n = busActions().length
+          const hk = hotkeyList().filter((b) => b && b.accelerator).length
+          note(plural(n, 'plugin action', 'plugin actions') + ' · ' + hk + '/4 hotkeys bound · ' + plural(rewardList().length, 'reward', 'rewards'), { ok: true, tag: 'Refreshed' })
+        } catch (e) {
+          note(errMsg(e), { err: true, tag: 'Error' })
+        } finally {
+          refreshing = false
+          renderTopButtons()
+        }
+      }
+
+      // ---------- Tabs ----------
+      function setTab(next) {
+        tab = next
+        store.set('aut.tab', next)
+        if (ED) closeEditor(true)
+        renderAll()
+      }
+
+      function renderTabs() {
+        const defs = [
+          ['rules', 'Rules', rulesArr().length],
+          ['recipes', 'Recipes', null],
+          ['log', 'Run Log', runLog().length]
+        ]
+        $('tabs').replaceChildren(...defs.map(([k, label, n]) => h('button', {
+          class: 'tab', type: 'button', role: 'tab',
+          'aria-selected': tab === k ? 'true' : 'false',
+          dataset: { fk: 'tab:' + k },
+          onclick: () => setTab(k)
+        }, label, n == null ? null : h('span', { class: 'n', text: String(n) }))))
+        $('pane-rules').hidden = tab !== 'rules'
+        $('pane-recipes').hidden = tab !== 'recipes'
+        $('pane-log').hidden = tab !== 'log'
+      }
+
+      function renderTopButtons() {
+        for (const id of ['refreshBtn', 'edRefresh']) {
+          const b = $(id)
+          b.disabled = refreshing
+          b.replaceChildren(icon('refresh', refreshing ? 'spin' : ''), h('span', { class: 'hide-sm', text: refreshing ? 'Refreshing' : 'Refresh' }))
+        }
+        $('newBtn').replaceChildren(icon('plus'), h('span', { class: 't', text: 'New Rule' }))
+      }
+
+      // ---------- Rules pane ----------
+      function ruleRow(r) {
+        const enabled = optimistic.has(r.id) ? optimistic.get(r.id) : r.enabled !== false
+        const delKey = 'del:' + r.id
+        const delArmed = armed === delKey
+        const running = busy.has('run:' + r.id)
+        const cd = fmtSecs(r.cooldownSec)
+
+        const meta = h('div', { class: 'r-meta' },
+          h('span', { class: 'm', title: 'Last run ' + fmtAgo(r.lastRunAt) }, icon('play'), plural(Number(r.runCount) || 0, 'run', 'runs')),
+          cd ? h('span', { class: 'm', title: 'Cooldown between automatic runs' }, icon('clock'), cd + ' cd') : null,
+          enabled ? null : h('span', { class: 'off-tag', text: 'Off' })
+        )
+
+        return h('div', { class: 'rule' + (enabled ? '' : ' off'), dataset: { id: r.id } },
+          h('button', {
+            class: 'sw', type: 'button', role: 'switch',
+            'aria-checked': enabled ? 'true' : 'false',
+            'aria-label': (enabled ? 'Disable ' : 'Enable ') + r.name,
+            title: enabled ? 'Enabled — click to disable' : 'Disabled — click to enable',
+            disabled: busy.has('toggle:' + r.id),
+            dataset: { fk: 'sw:' + r.id },
+            onclick: () => toggleRule(r)
+          }),
+          h('div', { class: 'r-main' },
+            h('div', { class: 'r-head' }, h('span', { class: 'r-name', text: r.name, title: r.name }), meta),
+            flowNode(r.trigger, r.actions)
+          ),
+          h('div', { class: 'r-act' },
+            h('button', {
+              class: 'btn sm', type: 'button', disabled: running, dataset: { fk: 'run:' + r.id },
+              title: 'Run now with sample values (ignores cooldown and enabled state)',
+              onclick: () => runRule(r)
+            }, icon(running ? 'refresh' : 'play', running ? 'spin' : ''), running ? 'Running' : 'Run'),
+            h('button', { class: 'btn sm', type: 'button', dataset: { fk: 'edit:' + r.id }, onclick: () => openEditor(r) }, icon('pen'), 'Edit'),
+            h('button', {
+              class: 'btn sm ' + (delArmed ? 'armed' : 'ghost danger'), type: 'button', dataset: { fk: 'del:' + r.id },
+              title: delArmed ? 'Click again to delete' : 'Delete rule',
+              'aria-label': delArmed ? 'Confirm delete ' + r.name : 'Delete ' + r.name,
+              onclick: () => deleteRule(r)
+            }, icon('trash'), delArmed ? 'Confirm?' : null)
+          )
+        )
+      }
+
+      function heroEmpty() {
+        const sample = { type: 'twitch_event', eventType: 'raid', minAmount: 2 }
+        const sampleActions = [{ type: 'shoutout' }, { type: 'bus_invoke', targetPluginId: 'obs-controls', action: 'setScene' }, { type: 'toast' }]
+        const f = flowNode(sample, sampleActions)
+        // Friendly label for the sample plugin step.
+        const stps = f.querySelectorAll('.stp')
+        if (stps[1]) stps[1].textContent = 'OBS Scene'
+        return h('div', { class: 'hero' },
+          h('div', { class: 'badge' }, icon('bolt')),
+          h('h2', { text: 'No automations yet' }),
+          h('p', { text: 'Rules connect a trigger to a chain of actions. When a raid lands, a !command is typed, a hotkey is pressed, or another plugin emits an event — do chat messages, clips, markers, OBS scenes, lights and more.' }),
+          f,
+          h('div', { class: 'row-btns' },
+            h('button', { class: 'btn', type: 'button', onclick: () => setTab('recipes') }, icon('list'), 'Browse Starter Recipes'),
+            h('button', { class: 'btn primary', type: 'button', onclick: () => openEditor(null) }, icon('plus'), 'New Rule')
+          )
+        )
+      }
+
+      function renderRules() {
+        const list = $('rulesList')
+        const scroller = $('rulesScroll')
+        const top = scroller.scrollTop
+        const f = captureFocus()
+        const all = rulesArr()
+        const q = query.trim().toLowerCase()
+        const view = q ? all.filter((r) => q.split(/\s+/).every((p) => searchHay(r).includes(p))) : all
+        const active = all.filter((r) => (optimistic.has(r.id) ? optimistic.get(r.id) : r.enabled !== false)).length
+        $('summary').replaceChildren(h('span', { class: 'dot' }), active + ' of ' + all.length + ' active')
+        $('summary').hidden = !S || !all.length
+
+        let flashEl = null
+        const frag = document.createDocumentFragment()
+        if (!S) frag.append(h('div', { class: 'empty', text: 'Loading automations…' }))
+        else if (!all.length) frag.append(heroEmpty())
+        else if (!view.length) frag.append(h('div', { class: 'empty' }, 'No rules match ', h('span', { class: 'tk', text: '“' + query.trim() + '”' })))
+        for (const r of view) {
+          const el = ruleRow(r)
+          if (flashId && r.id === flashId) flashEl = el
+          frag.append(el)
+        }
+        list.replaceChildren(frag)
+        scroller.scrollTop = top
+        restoreFocus(f, list)
+        if (flashEl && tab === 'rules') {
+          flashId = null
+          flashEl.classList.add('flash')
+          flashEl.scrollIntoView({ block: 'nearest' })
+        }
+      }
+
+      // ---------- Recipes pane ----------
+      function renderRecipes() {
+        const grid = $('recipeGrid')
+        const f = captureFocus()
+        const names = new Set(rulesArr().map((r) => String(r.name).toLowerCase()))
+        const recipes = recipeList()
+        if (!recipes.length) {
+          grid.replaceChildren(h('div', { class: 'empty', text: S ? 'No starter recipes available.' : 'Loading recipes…' }))
+        } else {
+          grid.replaceChildren(...recipes.map((rc) => {
+            const has = names.has(String(rc.name).toLowerCase())
+            const adding = busy.has('recipe:' + rc.id)
+            return h('article', { class: 'rc' },
+              h('div', { class: 'rc-h' },
+                h('span', { class: 'ico' }, icon(RECIPE_ICON[rc.id] || 'bolt')),
+                h('span', { class: 'rc-name', text: rc.name, title: rc.name }),
+                has ? h('span', { class: 'rc-added', title: 'A rule with this name already exists' }, icon('check'), 'Added') : null
+              ),
+              h('p', { class: 'rc-desc', text: rc.description || '' }),
+              flowNode(rc.trigger, rc.actions),
+              h('div', { class: 'rc-foot' },
+                h('span', { class: 'hint', text: (Number(rc.cooldownSec) > 0 ? fmtSecs(rc.cooldownSec) + ' cooldown' : 'No cooldown') + ' · ' + plural((rc.actions || []).length, 'step', 'steps') }),
+                h('button', {
+                  class: 'btn sm' + (has ? '' : ' primary'), type: 'button', disabled: adding,
+                  dataset: { fk: 'recipe:' + rc.id },
+                  title: has ? 'Add another copy of this recipe' : 'Add this recipe as a new rule',
+                  onclick: () => addRecipe(rc)
+                }, icon('plus'), adding ? 'Adding…' : has ? 'Add Again' : 'Add Rule')
+              )
+            )
+          }))
+        }
+        $('recipeTip').textContent = 'Recipes are added as normal rules — edit them afterwards to change triggers, messages, or add plugin actions.'
+        restoreFocus(f, grid)
+      }
+
+      // ---------- Log pane ----------
+      function renderLog() {
+        const box = $('logList')
+        const entries = runLog()
+        const fails = entries.filter((e) => e && e.ok === false).length
+        $('logInfo').textContent = entries.length
+          ? plural(entries.length, 'run', 'runs') + (fails ? ' · ' + fails + ' failed' : ' · all passed') + ' · newest first'
+          : 'Every rule execution is recorded here (last 40).'
+        const cl = $('clearLogBtn')
+        const isArmed = armed === 'clearlog'
+        cl.className = 'btn sm ' + (isArmed ? 'armed' : 'ghost')
+        cl.disabled = !entries.length && !isArmed
+        cl.replaceChildren(icon('trash'), isArmed ? 'Confirm clear?' : 'Clear Log')
+
+        if (!entries.length) {
+          box.replaceChildren(h('div', { class: 'empty' }, 'No runs yet. Use ', h('span', { class: 'tk', text: 'Run' }), ' on a rule to test it — every automatic and manual run is logged here.'))
+          return
+        }
+        box.replaceChildren(...entries.map((e) => {
+          const ok = e.ok !== false
+          const steps = Array.isArray(e.stepResults) ? e.stepResults : []
+          return h('div', { class: 'log' },
+            h('span', { class: 'mark ' + (ok ? 'ok' : 'fail'), title: ok ? 'Passed' : 'Failed', 'aria-label': ok ? 'Passed' : 'Failed' }, icon(ok ? 'check' : 'x')),
+            h('div', { class: 'lg-main' },
+              h('div', { class: 'lg-head' },
+                h('span', { class: 'lg-name', text: e.ruleName || 'Rule' }),
+                h('span', { class: 'lg-trig', text: e.triggerSummary || '' })
+              ),
+              steps.length
+                ? h('ol', { class: 'lg-steps' }, steps.map((s, i) => h('li', { class: s && s.ok ? 'ok' : 'fail' },
+                    h('span', { class: 'sm ' + (s && s.ok ? 'ok' : 'fail'), text: s && s.ok ? '✓' : '✕' }),
+                    h('span', { class: 'ty', text: (i + 1) + '. ' + ((ACTIONS[s && s.type] && ACTIONS[s.type].short) || (s && s.type) || 'step') }),
+                    h('span', { class: 'dt', text: (s && s.detail) || '' })
+                  )))
+                : h('div', { class: 'hint', text: e.error || 'No action steps.' })
+            ),
+            h('span', { class: 'lg-time', text: fmtClock(e.timestamp), title: new Date(e.timestamp).toLocaleString() + ' (' + fmtAgo(e.timestamp) + ')' })
+          )
+        }))
+      }
+
+      // ---------- Editor ----------
+      function newKey() { keySeq += 1; return 'k' + keySeq }
+
+      function draftFromRule(rule) {
+        const t = (rule && rule.trigger) || { type: 'twitch_event', eventType: 'raid', minAmount: 2 }
+        const tb = {
+          type: t.type || 'manual',
+          eventType: t.eventType || 'raid',
+          extraTypes: null,
+          rewardTitle: t.rewardTitle || '',
+          rewardCustom: false,
+          minAmount: t.minAmount != null ? String(t.minAmount) : '',
+          commandTrigger: t.commandTrigger || '',
+          minRole: t.minRole || 'everyone',
+          hotkeyId: t.hotkeyId || 'slot-1',
+          status: t.status === 'offline' ? 'offline' : 'live',
+          topic: t.topic || '',
+          fromPluginId: t.fromPluginId || ''
+        }
+        if (t.type === 'twitch_event') {
+          if (isAnySub(t)) tb.eventType = 'any_sub'
+          else if (Array.isArray(t.eventTypes) && t.eventTypes.length > 1) tb.extraTypes = t.eventTypes.slice()
+          if (tb.rewardTitle && !rewardList().some((rw) => rw.title.toLowerCase() === tb.rewardTitle.toLowerCase())) tb.rewardCustom = true
+        }
+        const actions = ((rule && rule.actions) || []).map((a) => {
+          const copy = JSON.parse(JSON.stringify(a))
+          copy._k = newKey()
+          if (copy.type === 'bus_invoke') copy._custom = !!(copy.targetPluginId && !busActions().some((b) => b.pluginId === copy.targetPluginId && b.action === copy.action))
+          return copy
+        })
+        return {
+          id: rule ? rule.id : null,
+          name: rule ? rule.name : '',
+          enabled: rule ? rule.enabled !== false : true,
+          cooldownSec: rule ? String(rule.cooldownSec || 0) : '0',
+          t: tb,
+          actions: actions
+        }
+      }
+
+      function buildTrigger(tb) {
+        switch (tb.type) {
+          case 'twitch_event': {
+            const out = { type: 'twitch_event', eventType: tb.eventType }
+            if (tb.extraTypes && tb.extraTypes.length > 1 && tb.extraTypes.includes(tb.eventType)) out.eventTypes = tb.extraTypes.slice()
+            if (tb.eventType === 'redemption' && tb.rewardTitle.trim()) out.rewardTitle = tb.rewardTitle.trim()
+            const n = Math.floor(Number(tb.minAmount))
+            if (MIN_AMOUNT[tb.eventType] && Number.isFinite(n) && n > 0) out.minAmount = n
+            return out
+          }
+          case 'command': {
+            let c = String(tb.commandTrigger || '').trim().toLowerCase()
+            if (c && !c.startsWith('!')) c = '!' + c
+            return { type: 'command', commandTrigger: c, minRole: tb.minRole }
+          }
+          case 'hotkey': return { type: 'hotkey', hotkeyId: tb.hotkeyId }
+          case 'stream_status': return { type: 'stream_status', status: tb.status }
+          case 'bus_event': {
+            const out = { type: 'bus_event', topic: String(tb.topic || '').trim() }
+            if (String(tb.fromPluginId || '').trim()) out.fromPluginId = String(tb.fromPluginId).trim()
+            return out
+          }
+          default: return { type: 'manual' }
+        }
+      }
+
+      function cleanAction(a) {
+        const out = {}
+        for (const k of Object.keys(a)) if (!k.startsWith('_') && a[k] !== undefined) out[k] = a[k]
+        if (out.type === 'update_chat_settings') {
+          if (out.slowMode !== true) delete out.slowModeWaitTime
+          if (out.followerMode !== true) delete out.followerModeDuration
+          for (const k of ['slowModeWaitTime', 'followerModeDuration']) {
+            if (out[k] === '' || out[k] == null) delete out[k]
+            else out[k] = Math.max(0, Math.floor(Number(out[k]) || 0))
+          }
+        }
+        if (out.type === 'delay') out.delayMs = Math.min(60000, Math.max(100, Math.round(Number(out.delayMs) || 1000)))
+        if (out.type === 'run_commercial') out.length = Number(out.length) || 30
+        return out
+      }
+
+      function buildRule(d) {
+        const rule = {
+          name: String(d.name || '').trim(),
+          enabled: d.enabled,
+          cooldownSec: Math.max(0, Math.min(86400, Math.floor(Number(d.cooldownSec) || 0))),
+          trigger: buildTrigger(d.t),
+          actions: d.actions.map(cleanAction)
+        }
+        if (d.id) rule.id = d.id
+        return rule
+      }
+
+      function draftSig(d) { return JSON.stringify(buildRule(d)) }
+
+      function checkJson(raw) {
+        const s = String(raw || '').trim()
+        if (!s) return null
+        try { JSON.parse(s); return null } catch { /* try token-substituted */ }
+        try { JSON.parse(s.replace(TOKEN_RE, '0')); return null } catch (e) { return errMsg(e) }
+      }
+
+      function validate(d) {
+        if (!String(d.name).trim()) return { msg: 'Give this rule a name.', fk: 'name' }
+        const t = buildTrigger(d.t)
+        if (t.type === 'command') {
+          if (!t.commandTrigger || t.commandTrigger === '!') return { msg: 'Enter a chat command trigger, e.g. !clip.', fk: 't.cmd' }
+          if (!COMMAND_RE.test(t.commandTrigger)) return { msg: t.commandTrigger + ' is not a valid trigger. Use 1–32 letters, numbers, - or _.', fk: 't.cmd' }
+        }
+        if (t.type === 'bus_event' && !t.topic) return { msg: 'Enter the bus event topic to listen for.', fk: 't.topic' }
+        if (!d.actions.length) return { msg: 'Add at least one action step to the DO chain.', fk: 'addstep' }
+        for (let i = 0; i < d.actions.length; i++) {
+          const a = d.actions[i]
+          const p = 'Step ' + (i + 1) + ': '
+          const fk = (f) => 'a:' + a._k + ':' + f
+          if ((a.type === 'send_chat' || a.type === 'send_announcement') && !String(a.message || '').trim()) return { msg: p + 'enter a message.', fk: fk('message') }
+          if (a.type === 'shoutout' && !String(a.targetLogin || '').trim()) return { msg: p + 'enter who to shout out.', fk: fk('targetLogin') }
+          if (a.type === 'bus_invoke') {
+            if (!String(a.targetPluginId || '').trim() || !String(a.action || '').trim()) return { msg: p + 'choose a plugin action.', fk: a._custom ? fk('targetPluginId') : fk('pick') }
+            const je = checkJson(a.payloadJson)
+            if (je) return { msg: p + 'payload is not valid JSON (' + je + ').', fk: fk('payloadJson') }
+          }
+          if (a.type === 'bus_emit') {
+            if (!String(a.topic || '').trim()) return { msg: p + 'enter a bus topic to emit.', fk: fk('topic') }
+            const je = checkJson(a.payloadJson)
+            if (je) return { msg: p + 'payload is not valid JSON (' + je + ').', fk: fk('payloadJson') }
+          }
+          if (a.type === 'update_chat_settings' && !CHAT_MODES.some((m) => typeof a[m.key] === 'boolean')) return { msg: p + 'set at least one chat mode to On or Off.', fk: fk('mode') }
+        }
+        return null
+      }
+
+      function openEditor(rule) {
+        disarm()
+        const draft = draftFromRule(rule)
+        ED = { draft: draft, baseSig: draftSig(draft), error: null, errFk: null, lastField: null, discard: false, isNew: !rule }
+        $('mainView').hidden = true
+        $('editorView').hidden = false
+        $('edTitle').textContent = rule ? 'Edit “' + rule.name + '”' : 'New Rule'
+        $('edBody').scrollTop = 0
+        renderEditor()
+        const nameEl = $('edBody').querySelector('[data-fk="name"]')
+        if (nameEl) { nameEl.focus({ preventScroll: true }); if (!rule) nameEl.select() }
+      }
+
+      function closeEditor(force) {
+        if (!ED) return
+        if (!force && draftSig(ED.draft) !== ED.baseSig && !ED.discard) {
+          ED.discard = true
+          clearTimeout(ED.discardTimer)
+          ED.discardTimer = setTimeout(() => { if (ED) { ED.discard = false; renderEditorFoot() } }, 3000)
+          renderEditorFoot()
+          return
+        }
+        const id = ED.draft.id
+        clearTimeout(ED.discardTimer)
+        ED = null
+        $('editorView').hidden = true
+        $('mainView').hidden = false
+        renderAll()
+        if (id && !force) {
+          const b = document.querySelector('[data-fk="edit:' + CSS.escape(id) + '"]')
+          if (b) b.focus({ preventScroll: true })
+        }
+      }
+
+      async function saveEditor() {
+        if (!ED || ED.saving) return
+        const bad = validate(ED.draft)
+        if (bad) {
+          ED.error = bad.msg
+          ED.errFk = bad.fk
+          renderEditor()
+          const el = $('edBody').querySelector('[data-fk="' + CSS.escape(bad.fk) + '"]')
+          if (el) { el.focus(); el.scrollIntoView({ block: 'nearest' }) }
+          return
+        }
+        ED.saving = true
+        ED.error = null
+        ED.errFk = null
+        renderEditorFoot()
+        const before = new Set(rulesArr().map((r) => r.id))
+        const rule = buildRule(ED.draft)
+        try {
+          const data = await call('saveRule', { rule: rule })
+          const name = rule.name
+          const wasNew = ED.isNew
+          ED.saving = false
+          ED.baseSig = draftSig(ED.draft)
+          tab = 'rules'
+          store.set('aut.tab', 'rules')
+          closeEditor(true)
+          await afterMutation(data)
+          const saved = rule.id ? rulesArr().find((r) => r.id === rule.id) : rulesArr().find((r) => !before.has(r.id))
+          if (saved) flashId = saved.id
+          renderAll()
+          note('“' + name + '” ' + (wasNew ? 'created' : 'saved'), { ok: true, tag: 'Saved' })
+        } catch (e) {
+          if (ED) {
+            ED.saving = false
+            ED.error = errMsg(e)
+            ED.errFk = /command|trigger/i.test(ED.error) ? 't.cmd' : /topic/i.test(ED.error) ? 't.topic' : null
+            renderEditor()
+          } else {
+            note(errMsg(e), { err: true, tag: 'Error' })
+          }
+        }
+      }
+
+      function renderEditorFoot() {
+        if (!ED) return
+        $('edErr').textContent = ED.error || ''
+        const cancel = $('edCancel')
+        cancel.textContent = ED.discard ? 'Discard changes?' : 'Cancel'
+        cancel.className = 'btn' + (ED.discard ? ' armed' : '')
+        const save = $('edSave')
+        save.disabled = !!ED.saving
+        save.textContent = ED.saving ? 'Saving…' : 'Save Rule'
+      }
+
+      // Text field bound to an object key; updates without re-rendering.
+      function bindInput(el, obj, key, opts) {
+        opts = opts || {}
+        el.value = obj[key] == null ? '' : String(obj[key])
+        el.addEventListener('input', () => {
+          obj[key] = opts.number ? el.value : el.value
+          if (ED && ED.error) { ED.error = null; ED.errFk = null; el.classList.remove('bad'); renderEditorFoot() }
+          if (opts.onInput) opts.onInput(el.value)
+          if (opts.rerender) renderEditor()
+        })
+        if (opts.tokens) el.dataset.tok = '1'
+        if (ED && ED.errFk && el.dataset.fk === ED.errFk) el.classList.add('bad')
+        return el
+      }
+      function txt(fk, obj, key, opts) {
+        opts = opts || {}
+        const el = h(opts.area ? 'textarea' : 'input', {
+          class: 'field' + (opts.mono ? ' mono' : ''),
+          type: opts.area ? null : (opts.type || 'text'),
+          placeholder: opts.ph || null, maxlength: opts.max ? String(opts.max) : null,
+          min: opts.min != null ? String(opts.min) : null,
+          rows: opts.rows ? String(opts.rows) : null,
+          spellcheck: opts.mono ? 'false' : null,
+          'aria-label': opts.label || null,
+          dataset: { fk: fk }
+        })
+        return bindInput(el, obj, key, opts)
+      }
+      function sel(fk, options, value, onChange, opts) {
+        opts = opts || {}
+        const el = h('select', { class: 'field', 'aria-label': opts.label || null, dataset: { fk: fk } })
+        for (const o of options) {
+          if (o.group) el.append(h('optgroup', { label: o.group }, o.items.map((it) => opt(it.value, it.label, it.value === value))))
+          else el.append(opt(o.value, o.label, o.value === value))
+        }
+        el.value = value
+        if (ED && ED.errFk === fk) el.classList.add('bad')
+        el.addEventListener('change', () => {
+          if (ED) { ED.error = null; ED.errFk = null }
+          onChange(el.value)
+          renderEditor()
+        })
+        return el
+      }
+      function fl(label, ctl, cls) {
+        return h('label', { class: 'fl' + (cls ? ' ' + cls : '') }, h('span', { class: 'lbl', text: label }), ctl)
+      }
+      function suffix(s, ctl) { return h('span', { class: 'suffix', dataset: { suffix: s } }, ctl) }
+      function hint(text, cls) { return h('div', { class: 'hint' + (cls ? ' ' + cls : '') }, text) }
+      function tokHint(prefix, toks, suffixText) {
+        const el = h('div', { class: 'hint' }, prefix)
+        toks.forEach((t, i) => { if (i) el.append(' '); el.append(h('span', { class: 'tk', text: t })) })
+        if (suffixText) el.append(suffixText)
+        return el
+      }
+      function checkbox(fk, label, checked, onChange) {
+        const input = h('input', { type: 'checkbox', dataset: { fk: fk } })
+        input.checked = !!checked
+        input.addEventListener('change', () => { onChange(input.checked); renderEditor() })
+        return h('label', { class: 'check' }, input, h('span', { class: 'box' }, icon('check')), h('span', { text: label }))
+      }
+
+      function renderWhen(d) {
+        const tb = d.t
+        const body = h('div', { class: 'card-b' })
+        body.append(fl('Trigger type', sel('t.type', TRIGGER_TYPES, tb.type, (v) => { tb.type = v }, { label: 'Trigger type' })))
+
+        if (tb.type === 'twitch_event') {
+          const evOpts = TWITCH_EVENTS.slice()
+          body.append(fl('Event', sel('t.event', evOpts, tb.eventType, (v) => { tb.eventType = v; tb.extraTypes = null; tb.minAmount = '' }, { label: 'Twitch event' })))
+          if (tb.extraTypes && tb.extraTypes.length > 1) {
+            body.append(hint('Also matches: ' + tb.extraTypes.filter((x) => x !== tb.eventType).map((x) => EVENT_SHORT[x] || x).join(', ') + '. Changing the event resets this.'))
+          }
+          if (tb.eventType === 'redemption') {
+            const rewards = rewardList()
+            const match = rewards.find((rw) => rw.title.toLowerCase() === String(tb.rewardTitle).toLowerCase())
+            const value = tb.rewardCustom ? '__custom' : match ? match.title : tb.rewardTitle ? '__custom' : ''
+            const options = [{ value: '', label: 'Any reward' }]
+            if (rewards.length) options.push({ group: 'Channel rewards', items: rewards.map((rw) => ({ value: rw.title, label: rw.title + (rw.cost ? ' (' + rw.cost + ')' : '') + (rw.isEnabled === false ? ' — paused' : '') })) })
+            options.push({ value: '__custom', label: 'Custom title…' })
+            body.append(fl('Reward', sel('t.reward', options, value, (v) => {
+              if (v === '__custom') { tb.rewardCustom = true; if (match) tb.rewardTitle = match.title }
+              else { tb.rewardCustom = false; tb.rewardTitle = v }
+            }, { label: 'Channel point reward' })))
+            if (value === '__custom') body.append(fl('Reward title', txt('t.rewardTitle', tb, 'rewardTitle', { ph: 'Exact reward title', max: 200, label: 'Reward title' })))
+            if (!rewards.length) body.append(hint('No channel point rewards loaded. Connect Twitch (Affiliate/Partner) and press Refresh, or type a custom title.', 'warn'))
+          }
+          if (MIN_AMOUNT[tb.eventType]) {
+            const m = MIN_AMOUNT[tb.eventType]
+            body.append(fl(m.label + ' (optional)', txt('t.min', tb, 'minAmount', { type: 'number', min: 0, ph: m.ph, label: m.label, onInput: () => renderWhenSummary() })))
+          }
+          const ctx = {
+            raid: ['{user}', '{viewers}', '{amount}'], cheer: ['{user}', '{bits}', '{amount}', '{message}'],
+            redemption: ['{user}', '{reward}', '{amount}', '{message}'], gift_sub: ['{user}', '{amount}'],
+            resub: ['{user}', '{amount}', '{message}'], any_sub: ['{user}', '{amount}', '{message}'],
+            sub: ['{user}', '{message}'], follow: ['{user}']
+          }[tb.eventType] || ['{user}']
+          body.append(tokHint('Provides ', ctx, '.'))
+        } else if (tb.type === 'command') {
+          body.append(h('div', { class: 'grid2' },
+            fl('Trigger', txt('t.cmd', tb, 'commandTrigger', { mono: true, ph: '!clip', max: 33, label: 'Command trigger', onInput: () => renderWhenSummary() })),
+            fl('Min role', sel('t.role', ROLES, tb.minRole, (v) => { tb.minRole = v }, { label: 'Minimum role' }))
+          ))
+          body.append(tokHint('Registers the command in Stagehand. Provides ', ['{user}', '{target}', '{args}', '{message}'], '.'))
+        } else if (tb.type === 'hotkey') {
+          const options = SLOTS.map((s) => {
+            const b = hotkeyFor(s)
+            return { value: s, label: 'Slot ' + slotNum(s) + ' — ' + (b && b.accelerator ? fmtAccel(b.accelerator) : 'Unbound') }
+          })
+          body.append(fl('Hotkey slot', sel('t.slot', options, tb.hotkeyId, (v) => { tb.hotkeyId = v }, { label: 'Hotkey slot' })))
+          const b = hotkeyFor(tb.hotkeyId)
+          body.append(h('div', { class: 'bound' },
+            icon('key'),
+            h('span', { class: 'k' + (b && b.accelerator ? '' : ' none'), text: b && b.accelerator ? fmtAccel(b.accelerator) : 'Not bound' }),
+            h('span', { class: 'hint' + (b && b.conflict ? ' warn' : ''), text: b && b.conflict ? 'Conflict: ' + b.conflict : b && b.accelerator ? (b.active === false ? 'Inactive' : 'Active globally') : 'Bind it in Settings → Hotkeys' })
+          ))
+          const others = rulesArr().filter((r) => r.trigger && r.trigger.type === 'hotkey' && r.trigger.hotkeyId === tb.hotkeyId && r.id !== d.id)
+          if (others.length) body.append(hint('Also fires: ' + others.map((r) => r.name).join(', ') + '.'))
+        } else if (tb.type === 'stream_status') {
+          body.append(fl('When the stream', sel('t.status', [{ value: 'live', label: 'Goes Live' }, { value: 'offline', label: 'Goes Offline' }], tb.status, (v) => { tb.status = v }, { label: 'Stream status' })))
+          body.append(tokHint('Provides ', ['{title}', '{game}', '{viewers}'], '.'))
+        } else if (tb.type === 'bus_event') {
+          const ids = Array.from(new Set(busActions().map((a) => a.pluginId))).filter((x) => x !== OWN_ID)
+          const dl = h('datalist', { id: 'pluginIds' }, ids.map((id) => h('option', { value: id, text: pluginName(id) })))
+          const fromEl = txt('t.from', tb, 'fromPluginId', { mono: true, ph: 'Any plugin', max: 120, label: 'From plugin ID' })
+          fromEl.setAttribute('list', 'pluginIds')
+          body.append(fl('Topic', txt('t.topic', tb, 'topic', { mono: true, ph: 'command-used', max: 120, label: 'Bus topic', onInput: () => renderWhenSummary() })))
+          body.append(fl('From plugin ID (optional)', fromEl), dl)
+          body.append(tokHint('Payload fields map to tokens: ', ['{user}', '{target}', '{args}', '{amount}', '{message}'], ' …'))
+        } else {
+          const mh = hint(manualHintText(d))
+          mh.id = 'manualHint'
+          body.append(mh)
+        }
+
+        return h('section', { class: 'card c-when' },
+          h('div', { class: 'card-h' }, h('span', { class: 'kw', text: 'WHEN' }), h('span', { class: 't', text: 'Trigger' }), h('span', { class: 's', id: 'whenSummary' })),
+          body
+        )
+      }
+      function manualHintText(d) {
+        return 'Runs when you press Run in the rule list or pick “Automations: ' + (String(d.name).trim() || 'Rule name') + '” in the Command Palette. Other plugins can also trigger it through the runRule bus action.'
+      }
+      function renderWhenSummary() {
+        const el = $('whenSummary')
+        if (el && ED) el.textContent = whenText(buildTrigger(ED.draft.t))
+      }
+
+      function busPicker(a) {
+        const acts = busActions()
+        const groups = new Map()
+        for (const b of acts) {
+          if (!groups.has(b.pluginId)) groups.set(b.pluginId, { name: b.pluginName || b.pluginId, items: [] })
+          groups.get(b.pluginId).items.push(b)
+        }
+        const sorted = Array.from(groups.entries()).sort((x, y) => x[1].name.localeCompare(y[1].name))
+        const key = a.targetPluginId && a.action ? a.targetPluginId + '\u0000' + a.action : ''
+        const known = acts.some((b) => b.pluginId === a.targetPluginId && b.action === a.action)
+        const value = a._custom || (key && !known) ? '__custom' : key
+        const options = [{ value: '', label: acts.length ? 'Choose a plugin action…' : 'No plugin actions discovered' }]
+        for (const [, g] of sorted) options.push({ group: g.name, items: g.items.map((b) => ({ value: b.pluginId + '\u0000' + b.action, label: b.action + (b.description ? ' — ' + b.description : '') })) })
+        options.push({ value: '__custom', label: 'Custom plugin ID + action…' })
+        const el = sel('a:' + a._k + ':pick', options, value, (v) => {
+          if (v === '__custom') { a._custom = true; return }
+          a._custom = false
+          if (!v) { a.targetPluginId = ''; a.action = ''; return }
+          const parts = v.split('\u0000')
+          a.targetPluginId = parts[0]
+          a.action = parts[1]
+        }, { label: 'Plugin action' })
+        const out = [fl('Plugin action', el)]
+        const info = known ? acts.find((b) => b.pluginId === a.targetPluginId && b.action === a.action) : null
+        if (info) {
+          out.push(h('div', { class: 'hint' }, h('span', { class: 'tk', text: info.pluginId + ':' + info.action }), info.description ? ' — ' + info.description : ''))
+        }
+        if (value === '__custom') {
+          out.push(h('div', { class: 'grid2' },
+            fl('Plugin ID', txt('a:' + a._k + ':targetPluginId', a, 'targetPluginId', { mono: true, ph: 'obs-controls', max: 120, label: 'Target plugin ID', onInput: () => renderStepSummaries() })),
+            fl('Action', txt('a:' + a._k + ':action', a, 'action', { mono: true, ph: 'setScene', max: 120, label: 'Bus action name', onInput: () => renderStepSummaries() }))
+          ))
+        }
+        if (!acts.length) out.push(hint('Enable plugins that expose bus actions (OBS Controls, Govee Lights, …) then press Refresh.', 'warn'))
+        return out
+      }
+
+      function jsonField(a) {
+        const status = h('div', { class: 'hint' })
+        const update = (v) => {
+          const err = checkJson(v)
+          status.className = 'hint' + (err ? ' bad' : String(v || '').trim() ? ' good' : '')
+          status.textContent = err ? 'Invalid JSON: ' + err : String(v || '').trim() ? 'Valid JSON — tokens are filled in before sending.' : 'Optional. Tokens like {user} work inside strings or as bare numbers.'
+        }
+        const area = txt('a:' + a._k + ':payloadJson', a, 'payloadJson', { area: true, mono: true, rows: 3, ph: '{ "scene": "Raid Alert", "user": "{user}" }', max: 4000, label: 'JSON payload', tokens: true, onInput: update })
+        update(a.payloadJson)
+        return [fl('Payload (JSON)', area), status]
+      }
+
+      function stepBody(a) {
+        const k = (f) => 'a:' + a._k + ':' + f
+        const b = h('div', { class: 'step-b' })
+        switch (a.type) {
+          case 'send_chat':
+            b.append(fl('Message', txt(k('message'), a, 'message', { ph: 'Thanks for the raid, {user}!', max: 500, tokens: true, label: 'Chat message' })))
+            break
+          case 'send_announcement':
+            b.append(h('div', { class: 'grid3' },
+              fl('Message', txt(k('message'), a, 'message', { ph: 'Welcome raiders from {user}!', max: 500, tokens: true, label: 'Announcement message' }), 'span2'),
+              fl('Color', sel(k('color'), ANN_COLORS.map((c) => ({ value: c, label: c[0].toUpperCase() + c.slice(1) })), a.color || 'primary', (v) => { a.color = v }, { label: 'Announcement color' }))
+            ))
+            break
+          case 'shoutout':
+            b.append(fl('Channel to shout out', txt(k('targetLogin'), a, 'targetLogin', { mono: true, ph: '{userName}', max: 100, tokens: true, label: 'Shoutout target' })))
+            b.append(tokHint('Use ', ['{userName}'], ' for the raider/viewer, or a fixed login.'))
+            break
+          case 'create_clip':
+            b.append(checkbox(k('postInChat'), 'Post the clip link in chat', a.postInChat, (v) => { a.postInChat = v }))
+            if (a.postInChat) b.append(fl('Chat message', txt(k('chatTemplate'), a, 'chatTemplate', { ph: 'New clip: {clipUrl}', max: 500, tokens: true, label: 'Clip chat message' })))
+            b.append(tokHint('Later steps can use ', ['{clipUrl}'], '.'))
+            break
+          case 'create_marker':
+            b.append(fl('Marker description (optional)', txt(k('description'), a, 'description', { ph: 'Raid from {user}', max: 140, tokens: true, label: 'Marker description' })))
+            break
+          case 'update_chat_settings': {
+            for (const m of CHAT_MODES) {
+              const cur = typeof a[m.key] === 'boolean' ? (a[m.key] ? 'on' : 'off') : 'keep'
+              const seg = h('div', { class: 'seg', role: 'group', 'aria-label': m.label })
+              for (const [v, label] of [['keep', 'Keep'], ['on', 'On'], ['off', 'Off']]) {
+                seg.append(h('button', {
+                  type: 'button', class: v === 'on' ? 'on' : null, text: label,
+                  'aria-pressed': cur === v ? 'true' : 'false',
+                  dataset: { fk: k('mode') + (m.key === 'emoteMode' && v === 'keep' ? '' : ':' + m.key + ':' + v) },
+                  onclick: () => {
+                    if (v === 'keep') delete a[m.key]
+                    else a[m.key] = v === 'on'
+                    if (ED) { ED.error = null; ED.errFk = null }
+                    renderEditor()
+                  }
+                }))
+              }
+              const row = h('div', { class: 'mode-row' }, h('span', { class: 'nm', text: m.label }), seg)
+              if (m.extra && a[m.key] === true) {
+                const ex = txt(k(m.extra.key), a, m.extra.key, { type: 'number', min: 0, ph: m.extra.ph, label: m.extra.title })
+                ex.max = String(m.extra.max)
+                ex.title = m.extra.title
+                row.append(h('span', { class: 'extra' }, suffix(m.extra.suffix, ex)))
+              }
+              b.append(row)
+            }
+            b.append(hint('Keep leaves a mode unchanged; On/Off sets it.'))
+            break
+          }
+          case 'run_commercial':
+            b.append(fl('Length', sel(k('length'), AD_LENGTHS.map((n) => ({ value: String(n), label: n + ' seconds' })), String(a.length || 30), (v) => { a.length = Number(v) }, { label: 'Commercial length' })))
+            break
+          case 'bus_invoke':
+            b.append(...busPicker(a), ...jsonField(a))
+            break
+          case 'bus_emit':
+            b.append(fl('Topic', txt(k('topic'), a, 'topic', { mono: true, ph: 'raid-incoming', max: 120, label: 'Bus topic', onInput: () => renderStepSummaries() })))
+            b.append(...jsonField(a))
+            break
+          case 'toast':
+            b.append(h('div', { class: 'grid3' },
+              fl('Level', sel(k('level'), TOAST_LEVELS.map((l) => ({ value: l, label: l[0].toUpperCase() + l.slice(1) })), a.level || 'info', (v) => { a.level = v }, { label: 'Toast level' })),
+              fl('Title', txt(k('title'), a, 'title', { ph: 'Rule name', max: 120, tokens: true, label: 'Toast title' }), 'span2')
+            ))
+            b.append(fl('Description (optional)', txt(k('description'), a, 'description', { ph: 'Raid from {user} with {viewers} viewers', max: 300, tokens: true, label: 'Toast description' })))
+            break
+          case 'delay': {
+            const el = txt(k('delayMs'), a, 'delayMs', { type: 'number', min: 100, ph: '1000', label: 'Delay in milliseconds', onInput: () => renderStepSummaries() })
+            el.max = '60000'
+            el.step = '100'
+            b.append(h('div', { class: 'grid2' }, fl('Wait', suffix('ms', el))), hint('100 ms – 60 s. Pauses before the next step.'))
+            break
+          }
+        }
+        return b
+      }
+
+      function moveStep(i, dir) {
+        const arr = ED.draft.actions
+        const j = i + dir
+        if (j < 0 || j >= arr.length) return
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp
+        renderEditor()
+        const btn = $('edBody').querySelector('[data-fk="' + CSS.escape('mv:' + tmp._k + ':' + (dir < 0 ? 'up' : 'down')) + '"]')
+        if (btn && !btn.disabled) btn.focus({ preventScroll: true })
+      }
+
+      function renderStepSummaries() {
+        if (!ED) return
+        const el = $('doSummary')
+        if (el) el.textContent = ED.draft.actions.length ? ED.draft.actions.map(stepText).join(' → ') : 'No steps yet'
+      }
+
+      function renderDo(d) {
+        const tokbar = h('div', { class: 'tokbar' },
+          h('span', { class: 'lbl', text: 'Insert' }),
+          h('div', { class: 'chips' }, TOKENS.map((tk) => h('button', {
+            class: 'chip', type: 'button', text: tk.t, title: tk.d,
+            onmousedown: (e) => e.preventDefault(),
+            onclick: () => insertToken(tk.t)
+          })))
+        )
+        const steps = h('div', { class: 'steps' })
+        if (!d.actions.length) steps.append(h('div', { class: 'no-steps', text: 'No steps yet — add the first action below.' }))
+        d.actions.forEach((a, i) => {
+          const def = ACTIONS[a.type] || { label: a.type, icon: 'bolt' }
+          const bad = ED.errFk && ED.errFk.startsWith('a:' + a._k + ':')
+          steps.append(h('div', { class: 'step' + (bad ? ' bad' : ''), dataset: { k: a._k } },
+            h('div', { class: 'step-h' },
+              h('span', { class: 'num', text: String(i + 1) }),
+              h('span', { class: 'ty' }, icon(def.icon), h('span', { text: def.label })),
+              h('div', { class: 'tools' },
+                h('button', { class: 'btn sm ghost icon', type: 'button', title: 'Move up', 'aria-label': 'Move step ' + (i + 1) + ' up', disabled: i === 0, dataset: { fk: 'mv:' + a._k + ':up' }, onclick: () => moveStep(i, -1) }, icon('up')),
+                h('button', { class: 'btn sm ghost icon', type: 'button', title: 'Move down', 'aria-label': 'Move step ' + (i + 1) + ' down', disabled: i === d.actions.length - 1, dataset: { fk: 'mv:' + a._k + ':down' }, onclick: () => moveStep(i, 1) }, icon('down')),
+                h('button', { class: 'btn sm ghost icon danger', type: 'button', title: 'Remove step', 'aria-label': 'Remove step ' + (i + 1), dataset: { fk: 'rm:' + a._k }, onclick: () => { d.actions.splice(i, 1); if (ED) { ED.error = null; ED.errFk = null } renderEditor() } }, icon('x'))
+              )
+            ),
+            stepBody(a)
+          ))
+        })
+
+        const addSel = h('select', { class: 'field', 'aria-label': 'Add action step', dataset: { fk: 'addstep' } },
+          opt('', '+ Add step…', true),
+          ACTION_GROUPS.map((g) => h('optgroup', { label: g.label }, g.types.map((t) => opt(t, ACTIONS[t].label))))
+        )
+        if (ED.errFk === 'addstep') addSel.classList.add('bad')
+        addSel.addEventListener('change', () => {
+          const type = addSel.value
+          if (!ACTIONS[type]) return
+          const a = Object.assign({ type: type, _k: newKey() }, ACTIONS[type].make())
+          d.actions.push(a)
+          if (ED) { ED.error = null; ED.errFk = null }
+          renderEditor()
+          const step = $('edBody').querySelector('.step[data-k="' + a._k + '"]')
+          if (step) {
+            step.scrollIntoView({ block: 'nearest' })
+            const first = step.querySelector('.step-b input:not([type=checkbox]), .step-b textarea, .step-b select')
+            if (first) first.focus({ preventScroll: true })
+          }
+        })
+
+        return h('section', { class: 'card c-do' },
+          h('div', { class: 'card-h' }, h('span', { class: 'kw do', text: 'DO' }), h('span', { class: 't', text: 'Action chain' }), h('span', { class: 's', id: 'doSummary' })),
+          tokbar,
+          h('div', { class: 'card-b' }, steps, h('div', { class: 'add-row' }, addSel, h('span', { class: 'hint', text: plural(d.actions.length, 'step', 'steps') + ' · run in order' })))
+        )
+      }
+
+      function insertToken(token) {
+        const ae = document.activeElement
+        const target = ae && ae.dataset && ae.dataset.tok ? ae : ED && ED.lastField && ED.lastField.isConnected ? ED.lastField : null
+        if (!target) {
+          note('Click into a text field first, then pick a token to insert.', { tag: 'Tokens' })
+          return
+        }
+        const start = target.selectionStart != null ? target.selectionStart : target.value.length
+        const end = target.selectionEnd != null ? target.selectionEnd : target.value.length
+        target.focus()
+        target.setRangeText(token, start, end, 'end')
+        target.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+
+      function renderEditor() {
+        if (!ED) return
+        const d = ED.draft
+        const body = $('edBody')
+        const top = body.scrollTop
+        const f = captureFocus()
+        const lastFk = ED.lastField && ED.lastField.dataset ? ED.lastField.dataset.fk : null
+
+        const nameEl = txt('name', d, 'name', { ph: 'e.g. Raid Welcome', max: 100, label: 'Rule name', onInput: (v) => { $('edTitle').textContent = ED.isNew ? 'New Rule' : 'Edit “' + (v.trim() || 'Untitled') + '”'; const mh = $('manualHint'); if (mh) mh.textContent = manualHintText(d) } })
+        const cdEl = txt('cd', d, 'cooldownSec', { type: 'number', min: 0, ph: '0', label: 'Cooldown in seconds' })
+        cdEl.max = '86400'
+        cdEl.title = 'Minimum seconds between automatic runs (manual Run ignores it)'
+        const enabledSw = h('button', {
+          class: 'sw', type: 'button', role: 'switch', 'aria-checked': d.enabled ? 'true' : 'false', 'aria-label': 'Rule enabled',
+          dataset: { fk: 'enabled' }, onclick: () => { d.enabled = !d.enabled; renderEditor() }
+        })
+
+        body.replaceChildren(
+          h('div', { class: 'ed-head' },
+            fl('Rule name', nameEl),
+            fl('Cooldown', suffix('sec', cdEl)),
+            h('div', { class: 'fl inline' }, enabledSw, h('span', { class: 'hint', text: d.enabled ? 'Enabled' : 'Disabled' }))
+          ),
+          h('div', { class: 'ed-cols' }, renderWhen(d), renderDo(d))
+        )
+        renderWhenSummary()
+        renderStepSummaries()
+        renderEditorFoot()
+        body.scrollTop = top
+        restoreFocus(f, body)
+        if (lastFk) {
+          const lf = body.querySelector('[data-fk="' + CSS.escape(lastFk) + '"]')
+          ED.lastField = lf || null
+        }
+      }
+
+      // ---------- Render all ----------
+      function renderAll() {
+        renderTabs()
+        if (tab === 'rules') renderRules()
+        else if (tab === 'recipes') renderRecipes()
+        else renderLog()
+        if (ED && armed) { /* editor has its own arming */ }
+      }
+
+      let discoverySig = ''
+      function applyState(next) {
+        if (!isState(next)) return
+        S = next
+        renderAll()
+        const sig = JSON.stringify([next.busActions, next.hotkeys, next.rewards])
+        if (ED && sig !== discoverySig) {
+          // Re-resolve picker state against the fresh discovery data.
+          for (const a of ED.draft.actions) {
+            if (a.type === 'bus_invoke' && a._custom && busActions().some((b) => b.pluginId === a.targetPluginId && b.action === a.action)) a._custom = false
+          }
+          renderEditor()
+        }
+        discoverySig = sig
+      }
+
+      // ---------- Wiring ----------
+      $('searchIco').replaceWith(icon('search'))
+      $('edBack').append(icon('back'))
+      renderTopButtons()
+
+      $('refreshBtn').addEventListener('click', refreshDiscovery)
+      $('edRefresh').addEventListener('click', refreshDiscovery)
+      $('newBtn').addEventListener('click', () => openEditor(null))
+      $('clearLogBtn').addEventListener('click', clearLog)
+      $('edBack').addEventListener('click', () => closeEditor(false))
+      $('edCancel').addEventListener('click', () => closeEditor(false))
+      $('editorView').addEventListener('submit', (e) => { e.preventDefault(); saveEditor() })
+      $('editorView').addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S' || e.key === 'Enter')) { e.preventDefault(); saveEditor() }
+        else if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') e.preventDefault()
+      })
+      for (const ev of ['focusin', 'input', 'click', 'keyup', 'select']) {
+        $('edBody').addEventListener(ev, (e) => {
+          const t = e.target
+          if (ED && t && t.dataset && t.dataset.tok) ED.lastField = t
+        })
+      }
+
+      const search = $('search')
+      function syncSearchUi() { $('searchKbd').hidden = !!search.value || document.activeElement === search }
+      search.addEventListener('input', () => { query = search.value; syncSearchUi(); renderRules() })
+      search.addEventListener('focus', syncSearchUi)
+      search.addEventListener('blur', syncSearchUi)
+      search.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation()
+          if (search.value) { search.value = ''; query = ''; renderRules() } else search.blur()
+          syncSearchUi()
+        }
+      })
+
+      document.addEventListener('keydown', (e) => {
+        const t = e.target
+        const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
+        if (e.key === '/' && !typing && !ED && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault()
+          if (tab !== 'rules') setTab('rules')
+          search.focus()
+          search.select()
+        } else if (e.key === 'Escape' && armed) {
+          disarm()
+        }
+      })
+
+      // Refresh relative times occasionally.
+      setInterval(() => { if (!ED && S) renderAll() }, 30000)
+
+      if (api && api.ipc && typeof api.ipc.on === 'function') {
+        api.ipc.on('state', (next) => applyState(next))
+      }
+
+      renderAll()
+      call('getState')
+        .then((data) => applyState(data))
+        .catch((e) => {
+          if (!S) applyState({ rules: [], runLog: [], busActions: [], hotkeys: [], rewards: [], recipes: [] })
+          note(errMsg(e), { err: true, tag: 'Error' })
+        })
+    })()
+  </script>
+</body>
+</html>

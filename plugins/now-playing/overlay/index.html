@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Now Playing · OBS Overlay</title>
+  <!--
+    Stagehand "Now Playing" OBS Browser Source.
+    Styled from the plugin's Setup window (saved config, pushed live over SSE).
+    Recommended Browser Source sizes:
+      Card     460 × 120
+      Compact  420 × 64
+      Minimal  420 × 80
+    Optional query param for running several styles at once:
+      ?theme=card | ?theme=compact | ?theme=minimal
+  -->
+  <style>
+    :root {
+      --a: #e53935;
+      --fg: #faf9f5;
+      --soft: #d9d7d0;
+      --muted: #a3a19a;
+      --font: 'Figtree Variable', 'Figtree', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      overflow: hidden;
+      font-family: var(--font);
+      color: var(--fg);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #stage {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      width: calc(100vw - 16px);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 360ms ease, transform 360ms cubic-bezier(.2, .8, .2, 1);
+      pointer-events: none;
+    }
+    #stage.show { opacity: 1; transform: none; }
+
+    .np { position: relative; display: flex; align-items: center; min-width: 0; overflow: hidden; }
+    .content { display: flex; align-items: center; min-width: 0; flex: 1; transition: opacity 200ms ease, transform 200ms ease; }
+    .content.out { opacity: 0; transform: translateY(4px); }
+    .text { min-width: 0; flex: 1; }
+    .kicker { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .k { font-family: var(--mono); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--a); white-space: nowrap; }
+    .title { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.005em; }
+    .artist { color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .art { position: relative; flex-shrink: 0; overflow: hidden; background: #121211; }
+    .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; color: var(--a); }
+    .art .disc { transform-origin: 50px 50px; }
+    .playing .art .disc { animation: spin 9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; flex-shrink: 0; }
+    .eq i { display: block; width: 3px; height: 30%; background: var(--a); border-radius: 1px; }
+    .playing .eq i { animation: eq 0.9s ease-in-out infinite alternate; }
+    .eq i:nth-child(2) { animation-duration: 0.7s !important; animation-delay: -0.45s !important; }
+    .eq i:nth-child(3) { animation-duration: 1.1s !important; animation-delay: -0.2s !important; }
+    @keyframes eq { 0% { height: 22%; } 50% { height: 100%; } 100% { height: 48%; } }
+
+    .prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255, 255, 255, 0.08); }
+    .prog i { display: block; height: 100%; width: 0; background: var(--a); }
+
+    .no-art .art, .no-eq .eq, .no-prog .prog { display: none !important; }
+
+    /* ---------- Card ---------- */
+    .theme-card .np {
+      height: 104px;
+      padding: 12px;
+      gap: 14px;
+      background: rgba(13, 13, 13, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+    }
+    .theme-card .content { gap: 14px; }
+    .theme-card .art { width: 80px; height: 80px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+    .theme-card .k { font-size: 10px; }
+    .theme-card .kicker { margin-bottom: 6px; }
+    .theme-card .title { font-size: 19px; line-height: 1.2; }
+    .theme-card .artist { font-size: 14px; margin-top: 3px; }
+    .theme-card .album { font-size: 12px; color: rgba(255, 255, 255, 0.38); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ---------- Compact ---------- */
+    .theme-compact { left: 4px; top: 4px; width: calc(100vw - 8px); }
+    .theme-compact .np {
+      height: 56px;
+      padding: 0 14px 0 8px;
+      gap: 10px;
+      background: rgba(13, 13, 13, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 3px solid var(--a);
+      border-radius: 4px;
+    }
+    .theme-compact .content { gap: 10px; }
+    .theme-compact .art { width: 40px; height: 40px; border-radius: 3px; }
+    .theme-compact .kicker .k, .theme-compact .album { display: none; }
+    .theme-compact .kicker { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); margin: 0; }
+    .theme-compact .text { padding-right: 28px; }
+    .theme-compact.no-eq .text { padding-right: 0; }
+    .theme-compact .title { font-size: 15px; line-height: 1.2; }
+    .theme-compact .artist { font-size: 12.5px; margin-top: 1px; }
+    .theme-compact .eq { height: 14px; }
+    .theme-compact.no-art .np { padding-left: 14px; }
+
+    /* ---------- Minimal ---------- */
+    .theme-minimal .np { height: 64px; padding: 0 0 0 14px; background: transparent; overflow: visible; }
+    .theme-minimal .np::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; background: var(--a); border-radius: 1px; }
+    .theme-minimal .art, .theme-minimal .album { display: none !important; }
+    .theme-minimal .kicker { margin-bottom: 3px; }
+    .theme-minimal .k { font-size: 10px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+    .theme-minimal .title { font-size: 22px; line-height: 1.15; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65), 0 0 1px rgba(0, 0, 0, 0.5); }
+    .theme-minimal .artist { font-size: 14px; color: var(--soft); margin-top: 2px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65); }
+    .theme-minimal .prog { left: 14px; bottom: -6px; max-width: 360px; background: rgba(255, 255, 255, 0.14); }
+  </style>
+</head>
+<body>
+  <div id="stage" class="theme-card" aria-live="polite">
+    <div class="np">
+      <div class="content" id="content">
+        <div class="art" id="art"></div>
+        <div class="text">
+          <div class="kicker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="k">Now Playing</span></div>
+          <div class="title" id="title"></div>
+          <div class="artist" id="artist"></div>
+          <div class="album" id="album"></div>
+        </div>
+      </div>
+      <div class="prog" id="prog"><i id="progFill"></i></div>
+    </div>
+  </div>
+
+  <script>
+    ;(function () {
+      'use strict'
+
+      // "/p/<plugin-id>" — keeps event URLs correct with or without a trailing slash.
+      var m = /^\/p\/[^/]+/.exec(location.pathname)
+      var BASE = m ? m[0] : '.'
+      var THEMES = ['card', 'compact', 'minimal']
+      var DEFAULTS = { theme: 'card', accentColor: '#e53935', hideWhenPaused: true, showAlbumArt: true, showProgress: true, showEqualizer: true }
+
+      var params = new URLSearchParams(location.search)
+      var themeOverride = THEMES.indexOf(String(params.get('theme') || '').toLowerCase()) !== -1
+        ? String(params.get('theme')).toLowerCase()
+        : ''
+
+      var stage = document.getElementById('stage')
+      var content = document.getElementById('content')
+      var artEl = document.getElementById('art')
+      var titleEl = document.getElementById('title')
+      var artistEl = document.getElementById('artist')
+      var albumEl = document.getElementById('album')
+      var progEl = document.getElementById('prog')
+      var fillEl = document.getElementById('progFill')
+
+      var track = null
+      var overlay = DEFAULTS
+      var shownKey = ''
+      var shownArt = null
+      var swapTimer = null
+
+      var VINYL =
+        '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+        '<rect width="100" height="100" fill="#121211"/>' +
+        '<rect width="100" height="100" fill="currentColor" opacity="0.12"/>' +
+        '<g class="disc">' +
+        '<circle cx="50" cy="50" r="41" fill="#0a0a0a"/>' +
+        '<circle cx="50" cy="50" r="35" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>' +
+        '<circle cx="50" cy="50" r="29.5" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>' +
+        '<circle cx="50" cy="50" r="24" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>' +
+        '<path d="M50 13a37 37 0 0 1 32 18.5" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="50" cy="50" r="14" fill="currentColor"/>' +
+        '<circle cx="50" cy="50" r="14" fill="none" stroke="#000000" stroke-opacity="0.25" stroke-width="1"/>' +
+        '<circle cx="45" cy="45" r="3" fill="#ffffff" fill-opacity="0.18"/>' +
+        '<circle cx="50" cy="50" r="2.2" fill="#0d0d0d"/>' +
+        '</g></svg>'
+
+      function sanitizeOverlay(raw) {
+        var o = raw && typeof raw === 'object' ? raw : {}
+        return {
+          theme: THEMES.indexOf(o.theme) !== -1 ? o.theme : DEFAULTS.theme,
+          accentColor: /^#[0-9a-f]{6}$/i.test(String(o.accentColor || '')) ? o.accentColor : DEFAULTS.accentColor,
+          hideWhenPaused: o.hideWhenPaused === undefined ? DEFAULTS.hideWhenPaused : Boolean(o.hideWhenPaused),
+          showAlbumArt: o.showAlbumArt === undefined ? DEFAULTS.showAlbumArt : Boolean(o.showAlbumArt),
+          showProgress: o.showProgress === undefined ? DEFAULTS.showProgress : Boolean(o.showProgress),
+          showEqualizer: o.showEqualizer === undefined ? DEFAULTS.showEqualizer : Boolean(o.showEqualizer)
+        }
+      }
+
+      // Only same-origin (Stagehand overlay server) or data: images pass the overlay CSP.
+      function safeArtUrl(t) {
+        var u = t && typeof t.artOverlayUrl === 'string' ? t.artOverlayUrl.trim() : ''
+        if (!u) return ''
+        if (/^data:image\//i.test(u)) return u
+        try {
+          var parsed = new URL(u, location.href)
+          if (parsed.origin === location.origin) return parsed.href
+        } catch (e) {}
+        return ''
+      }
+
+      function showVinyl() {
+        artEl.innerHTML = VINYL
+      }
+
+      function setArt(url) {
+        if (url === shownArt) return
+        shownArt = url
+        while (artEl.firstChild) artEl.removeChild(artEl.firstChild)
+        if (!url) { showVinyl(); return }
+        var img = document.createElement('img')
+        img.alt = ''
+        img.decoding = 'async'
+        img.addEventListener('error', function () {
+          if (shownArt === url) showVinyl()
+        })
+        img.src = url
+        artEl.appendChild(img)
+      }
+
+      function fill(t) {
+        titleEl.textContent = t.title || 'Untitled'
+        artistEl.textContent = t.artist || 'Unknown Artist'
+        albumEl.textContent = t.album || ''
+        albumEl.style.display = t.album ? '' : 'none'
+        setArt(safeArtUrl(t))
+      }
+
+      function trackKey(t) {
+        return t ? [t.title, t.artist, t.album, safeArtUrl(t)].join('\u0001') : ''
+      }
+
+      function progressOf(t) {
+        var dur = Number(t.durationMs) || 0
+        var p = Number(t.progressMs) || 0
+        if (t.isPlaying) {
+          var elapsed = Date.now() - (Number(t.updatedAt) || Date.now())
+          if (elapsed > 0) p += elapsed
+        }
+        if (dur > 0) p = Math.min(p, dur)
+        return Math.max(0, p)
+      }
+
+      function render(state) {
+        var st = state && typeof state === 'object' ? state : null
+        overlay = sanitizeOverlay(st && st.overlay)
+        track = st && st.track && typeof st.track === 'object' && st.track.title ? st.track : null
+
+        var theme = themeOverride || overlay.theme
+        var hasDuration = Boolean(track && Number(track.durationMs) > 0)
+        stage.className = [
+          'theme-' + theme,
+          track && track.isPlaying ? 'playing' : '',
+          overlay.showAlbumArt ? '' : 'no-art',
+          overlay.showEqualizer ? '' : 'no-eq',
+          overlay.showProgress && hasDuration ? '' : 'no-prog',
+          stage.classList.contains('show') ? 'show' : ''
+        ].filter(Boolean).join(' ')
+        stage.style.setProperty('--a', overlay.accentColor)
+
+        var visible = Boolean(track && (track.isPlaying || !overlay.hideWhenPaused))
+        if (visible) {
+          var key = trackKey(track)
+          if (key !== shownKey) {
+            var wasShowing = stage.classList.contains('show') && shownKey
+            shownKey = key
+            if (swapTimer) { clearTimeout(swapTimer); swapTimer = null }
+            if (wasShowing) {
+              var snapshot = track
+              content.classList.add('out')
+              swapTimer = setTimeout(function () {
+                swapTimer = null
+                fill(snapshot)
+                content.classList.remove('out')
+              }, 210)
+            } else {
+              content.classList.remove('out')
+              fill(track)
+            }
+          }
+        }
+        stage.classList.toggle('show', visible)
+        tick()
+      }
+
+      function tick() {
+        if (!track || !(Number(track.durationMs) > 0)) {
+          fillEl.style.width = '0%'
+          return
+        }
+        var pct = (progressOf(track) / Number(track.durationMs)) * 100
+        fillEl.style.width = Math.min(100, Math.max(0, pct)).toFixed(3) + '%'
+      }
+
+      function loop() {
+        if (track && track.isPlaying && stage.classList.contains('show')) tick()
+        requestAnimationFrame(loop)
+      }
+      requestAnimationFrame(loop)
+
+      // ---------- Live state: state.json + SSE with auto-reconnect ----------
+      var es = null
+      var retryMs = 1500
+
+      function fetchState() {
+        return fetch(BASE + '/state.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null })
+          .then(function (s) { if (s) render(s) })
+          .catch(function () {})
+      }
+
+      function connect() {
+        fetchState()
+        try {
+          es = new EventSource(BASE + '/events')
+        } catch (e) {
+          setTimeout(connect, retryMs)
+          return
+        }
+        es.addEventListener('open', function () { retryMs = 1500 })
+        es.addEventListener('state', function (e) {
+          try { render(JSON.parse(e.data)) } catch (err) {}
+        })
+        es.onerror = function () {
+          if (es) es.close()
+          es = null
+          setTimeout(connect, retryMs)
+          retryMs = Math.min(15000, Math.round(retryMs * 1.6))
+        }
+      }
+
+      showVinyl()
+      render(null)
+      connect()
+    })()
+  </script>
+</body>
+</html>
