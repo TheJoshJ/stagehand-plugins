@@ -30,7 +30,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.1.zip",
-      "sha256": "cc0efc793c2229abbe2beceaaac632bf906e0fc8b18ebc829ad80f2187503a32"
+      "sha256": "d515ca37804abfce62c218b64b68b5db9ddc2c75b73d76b54d0b6e139fcb9a1f"
     },
     {
       "id": "chat-commands",
@@ -57,7 +57,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.0.zip",
-      "sha256": "3e86c9fb1f18968a1d6a45bc5c7e327bc02e8d12d4b1b9286dff6528931af536"
+      "sha256": "4db474eb9c3afdf67143d3086f839a11a205077b49c25bc547975212e549817f"
     },
     {
       "id": "chat-overlay",
@@ -84,7 +84,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.1.zip",
-      "sha256": "f444981290aa587dd577fc9282ebee366f54fceaa452533b4c81b43f0739de4d"
+      "sha256": "32a2d2bbb53da01aa8eb3daaa276774030a9751c4aac42dc4d657d2abd287aef"
     },
     {
       "id": "chat-timers",
@@ -111,7 +111,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.1.zip",
-      "sha256": "7a37d4973e8817f679cb4e17a445eba70b63824d953994d53384a681e0ff5481"
+      "sha256": "c631c7e0d2e6c3356799fe2dba0c081fbc979251976b29663083ac7e56dc0809"
     },
     {
       "id": "govee-lights",
@@ -137,12 +137,12 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.0.zip",
-      "sha256": "29c0e340912558fa787868770dc224dfe8f379d125c41e821d6e430759f6173f"
+      "sha256": "e7688aad1b4affd5ef2d2fb2896949aba0f2146f3105af58853504d57997baeb"
     },
     {
       "id": "now-playing",
       "name": "Now Playing",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Display your current track, artist, album art, and progress in a sleek OBS Browser Source and answer !song in Twitch chat via Last.fm, Spotify, or Manual mode.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/now-playing",
@@ -168,8 +168,8 @@
         "secrets",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.1.zip",
-      "sha256": "d1d3565266cb0a66bf5484cbf813c51c533eb5ee999a5ca35a4c13e7ef640724"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.2.zip",
+      "sha256": "17dd98e0079560b4183213c773cbeb7a5e5ba5223cd9b86f43dead3be06936af"
     },
     {
       "id": "obs-controls",
@@ -197,7 +197,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.0.0.zip",
-      "sha256": "28c6e6a1d21460bee558095153f8ad6b63ceeea33c4ba25437e6c90814b468e4"
+      "sha256": "ca3a9724ce907e7ba3e09137653e289fa3f7605dc1297043f0ea6e9fa19272a0"
     },
     {
       "id": "polls-giveaways",
@@ -226,7 +226,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.1.zip",
-      "sha256": "a310dec8bb62fcc1d6f01b0646d266517313de7fa1b667cc8e49fd8353793545"
+      "sha256": "8a0c24d13bf552490d2e90738f82de89838681e56946f6ebbf6c7cdca376c082"
     },
     {
       "id": "rs3-tracker",
@@ -251,7 +251,7 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
-      "sha256": "a70a275fa31693189524f0fbc7a96817956244a5416739f89e055db768724cce"
+      "sha256": "7def99059c2fc681a8b42430deccda5d876f7faa135137aa54c7995626b029bb"
     },
     {
       "id": "soundboard-tts",
@@ -281,7 +281,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.0.zip",
-      "sha256": "e110fa7cc81108b2f7ecbbffe558bc0db71051e6880425fe008801e4a30c962a"
+      "sha256": "df6b2abd4df99bfbfa9a19819bc4fca5ba8ce29cb4f89f2fe7f58f2f11158543"
     },
     {
       "id": "sponsor-slideshow",
@@ -310,7 +310,7 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.1.zip",
-      "sha256": "b2d0d4febf4333884138873f249d9937f888e5b0fec191dfd1d97c2fe4475eea"
+      "sha256": "a76807c09b4997cb023a6ff11c334d6dd413ea40b7a753f7943ae40511da95ba"
     },
     {
       "id": "stream-alerts",
@@ -339,7 +339,7 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.0.0.zip",
-      "sha256": "e975934526005d2157813fcc764882f87e44e0aff58db4b3622721dca9c4af98"
+      "sha256": "c900a435f28e357fb5b392c7e65de7bbf37faed10acf19df21beafe1a76eb2b6"
     }
   ]
 }
