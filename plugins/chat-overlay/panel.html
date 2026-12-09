@@ -6,22 +6,28 @@
   <title>Chat Overlay</title>
   <style>
     :root {
-      --canvas: #0d0d0d;
-      --surface: #141413;
-      --hover: #1c1c1b;
-      --hairline: #1f1f1e;
-      --border: #262624;
-      --fg: #faf9f5;
-      --muted: #8f8d87;
-      --faint: #5e5c57;
-      --accent: #e53935;
-      --accent-tint: #1e1312;
+      color-scheme: dark;
+      --canvas: #0c0c0b;
+      --surface: #151514;
+      --hover: #1e1e1d;
+      --line: #1f1f1e;
+      --ctl: #2a2a28;
+      --ctl-strong: #383835;
+      --fg: #f5f4f0;
+      --muted: #8c8b85;
+      --faint: #5c5b56;
+      --accent: #c83232;
+      --accent-text: #e46a6a;
       --live: #34d399;
-      --amber: #d9a441;
-      --font: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --gold: #d9a441;
+      --font: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
       --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    * { user-select: none; -webkit-user-select: none; }
+    input, .url { user-select: text; -webkit-user-select: text; }
+    [hidden] { display: none !important; }
+
     html, body {
       margin: 0;
       height: 100%;
@@ -34,133 +40,113 @@
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
     }
+    button, input { font: inherit; color: inherit; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--ctl); border-radius: 4px; border: 2px solid var(--canvas); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ctl-strong); }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 
     svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
     button {
-      font: inherit;
-      color: var(--fg);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      padding: 0;
+      border: 1px solid var(--ctl);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--fg);
+      cursor: pointer;
       white-space: nowrap;
-      transition: background 0.1s, border-color 0.1s, color 0.1s;
-      user-select: none;
+      transition: background 100ms ease, border-color 100ms ease, color 100ms ease;
     }
     button:hover:not(:disabled) { background: var(--hover); }
     button:disabled { opacity: 0.4; cursor: default; }
-    button:focus-visible, input:focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
-    .icon-btn {
-      width: 28px; height: 28px; padding: 0;
-      background: transparent; border-color: transparent; color: var(--muted);
+    :is(button, input):focus-visible { outline: 2px solid rgba(200, 50, 50, 0.6); outline-offset: 1px; }
+
+    .btn { height: 26px; padding: 0 9px; color: var(--muted); font-weight: 500; }
+    .btn:hover:not(:disabled) { color: var(--fg); border-color: var(--ctl-strong); }
+    .btn[aria-pressed="true"] { color: var(--fg); }
+    .btn.ok { color: var(--live); }
+    .link {
+      height: 22px; padding: 0 4px;
+      border-color: transparent; background: transparent;
+      color: var(--muted); font-weight: 500; font-size: 11.5px;
     }
-    .icon-btn:hover:not(:disabled) { color: var(--fg); }
-    .icon-btn.on { color: #e6c07a; background: #17150f; border-color: #3a3220; }
-    .icon-btn.on:hover:not(:disabled) { background: #1d1a12; color: #f0cf8f; }
-    .ghost-btn {
-      height: 28px; padding: 0 10px;
-      background: transparent; border-color: var(--border); color: var(--muted); font-weight: 500;
-    }
-    .ghost-btn:hover:not(:disabled) { color: var(--fg); }
-    .ghost-btn.ok { color: var(--live); border-color: #1d3b2f; }
-    .small-btn { height: 24px; padding: 0 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); background: transparent; }
-    .small-btn:hover:not(:disabled) { color: var(--fg); }
+    .link:hover:not(:disabled) { background: transparent; color: var(--fg); }
 
     #app { height: 100%; display: flex; flex-direction: column; }
 
-    /* ---------- Utility bar ---------- */
+    /* ---------- Top bar ---------- */
     .util {
       display: flex;
       align-items: center;
-      gap: 6px;
-      height: 40px;
+      gap: 4px;
+      height: 38px;
       padding: 0 8px 0 14px;
-      border-bottom: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--line);
       flex-shrink: 0;
       min-width: 0;
     }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
-    .dot.live { background: var(--live); }
-    .dot.paused { background: var(--amber); }
-    .status { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; }
-    .status .state { font-weight: 600; white-space: nowrap; }
-    .status .extra { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-    .tools .sep { width: 1px; height: 18px; background: var(--hairline); margin: 0 4px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--live); flex-shrink: 0; margin-right: 4px; }
+    .dot.paused { background: var(--gold); }
+    .status { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status b { color: var(--fg); font-weight: 600; }
 
+    /* ---------- OBS URL ---------- */
     .src {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       height: 30px;
       padding: 0 14px;
-      border-bottom: 1px solid var(--hairline);
-      background: #0f0f0e;
+      border-bottom: 1px solid var(--line);
       flex-shrink: 0;
       min-width: 0;
-      color: var(--muted);
       font-size: 11.5px;
     }
-    .src .lbl { color: var(--faint); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+    .src .lbl { color: var(--muted); font-weight: 500; white-space: nowrap; flex-shrink: 0; }
     .src .url {
       flex: 1; min-width: 0;
       font-family: var(--mono); font-size: 11px; color: #c9c7c0;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      user-select: text;
+      cursor: text;
     }
     .src .url.pending { color: var(--faint); font-family: var(--font); }
-    .src .size {
-      flex-shrink: 0;
-      font-family: var(--mono); font-size: 10.5px; color: var(--muted);
-      border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px;
-      white-space: nowrap;
-    }
+    .src .size { flex-shrink: 0; font-family: var(--mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
 
     .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; }
-    .cols { display: block; }
     .col { min-width: 0; }
-    section { padding: 12px 14px 14px; border-bottom: 1px solid var(--hairline); min-width: 0; }
+    section { padding: 12px 14px 14px; border-bottom: 1px solid var(--line); min-width: 0; }
     .head {
       display: flex;
       align-items: center;
       gap: 6px;
-      min-height: 24px;
-      margin-bottom: 8px;
+      min-height: 22px;
+      margin-bottom: 6px;
       color: var(--muted);
       font-size: 11.5px;
       font-weight: 600;
     }
     .head .title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .head .count { color: var(--faint); font-weight: 500; }
-    .flag {
-      font-size: 10.5px; font-weight: 600; color: var(--faint);
-      border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; white-space: nowrap;
-    }
-    .flag.warn { color: #cdb27a; border-color: #3a3220; background: #17150f; }
 
-    /* ---------- Preview ---------- */
+    /* ---------- Preview (mirrors the OBS overlay at 80%) ---------- */
     .pv {
       --fs: 12px;
       --bga: 0.72;
       --acc: #e53935;
       position: relative;
       height: 216px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
+      border: 1px solid var(--ctl);
+      border-radius: 5px;
       overflow: hidden;
-      background-color: #0b0b0b;
+      background-color: #0a0a09;
       background-image:
-        linear-gradient(45deg, #111110 25%, transparent 25%, transparent 75%, #111110 75%),
-        linear-gradient(45deg, #111110 25%, transparent 25%, transparent 75%, #111110 75%);
+        linear-gradient(45deg, #0f0f0e 25%, transparent 25%, transparent 75%, #0f0f0e 75%),
+        linear-gradient(45deg, #0f0f0e 25%, transparent 25%, transparent 75%, #0f0f0e 75%);
       background-size: 16px 16px;
       background-position: 0 0, 8px 8px;
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -178,28 +164,21 @@
     .pv-empty {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
-      padding: 0 24px; text-align: center;
       color: var(--faint); font-family: var(--font); font-size: 12px;
-    }
-    .pv-tag {
-      position: absolute; top: 6px; right: 6px; z-index: 2;
-      font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em;
-      color: #cdb27a; background: #17150f; border: 1px solid #3a3220; border-radius: 3px; padding: 1px 5px;
     }
 
     .msg { position: relative; min-width: 0; transition: opacity 0.3s; }
     .msg.stale { opacity: 0.32; }
-    .msg.gone { display: none; }
     .del {
       position: absolute; top: 3px; right: 3px;
-      width: 20px; height: 20px; padding: 0;
+      width: 20px; height: 20px;
       border-radius: 3px;
-      background: rgba(13, 13, 13, 0.92); border-color: var(--border); color: var(--muted);
+      background: rgba(12, 12, 11, 0.92); color: var(--muted);
       opacity: 0;
     }
     .del svg.i { width: 11px; height: 11px; stroke-width: 2; }
     .msg:hover .del, .del:focus-visible { opacity: 1; }
-    .del:hover:not(:disabled) { color: #f0a3a3; border-color: #4a2424; background: #1e1312; }
+    .del:hover:not(:disabled) { color: var(--accent-text); background: var(--hover); }
 
     .bdgs { display: inline-flex; gap: 3px; vertical-align: 0.08em; margin-right: 5px; }
     .bdg {
@@ -215,10 +194,9 @@
     .bdg.sub { background: #6d3fd1; }
     .bdg.note { background: transparent; color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
     .nm { font-weight: 700; }
-    .ts { font-family: var(--mono); font-size: 0.72em; color: rgba(250, 249, 245, 0.45); margin-left: 6px; font-weight: 500; }
+    .ts { font-family: var(--mono); font-size: 0.72em; color: rgba(245, 244, 240, 0.45); margin-left: 6px; font-weight: 500; }
     .tx { color: #f4f3ee; overflow-wrap: anywhere; }
 
-    /* stack */
     .card {
       background: rgba(13, 13, 13, var(--bga));
       border: 1px solid rgba(255, 255, 255, calc(var(--bga) * 0.08));
@@ -228,10 +206,8 @@
     .card.first { box-shadow: inset 3px 0 0 var(--acc); padding-left: calc(0.7em + 3px); }
     .card .meta { display: flex; align-items: center; min-width: 0; padding-right: 18px; margin-bottom: 0.12em; }
     .card .meta .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card .meta .bdgs { flex-shrink: 0; }
-    .card .ts { flex-shrink: 0; }
+    .card .meta .bdgs, .card .ts { flex-shrink: 0; }
 
-    /* compact */
     .cblock {
       background: rgba(13, 13, 13, var(--bga));
       border: 1px solid rgba(255, 255, 255, calc(var(--bga) * 0.08));
@@ -246,8 +222,7 @@
     .line .ts { margin: 0 5px 0 0; }
     .line .del { top: 50%; transform: translateY(-50%); }
 
-    /* ticker */
-    .pv.ticker .pv-scroll { overflow-x: auto; overflow-y: hidden; flex-direction: row; align-items: flex-end; padding: 8px; }
+    .pv.ticker .pv-scroll { overflow-x: auto; overflow-y: hidden; flex-direction: row; align-items: flex-end; }
     .tbar {
       margin-left: auto;
       display: flex; align-items: stretch; flex-shrink: 0;
@@ -278,46 +253,42 @@
     .tk .del { top: 50%; transform: translateY(-50%); right: 4px; }
 
     /* ---------- Test strip ---------- */
-    .tests { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+    .tests { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 8px -6px 0 0; }
+    .tests .tl { color: var(--faint); font-size: 11.5px; font-weight: 500; margin-right: 4px; }
     .test {
-      height: 30px;
-      padding: 0 8px;
-      justify-content: flex-start;
-      font-weight: 500;
-      color: #dcdad3;
-      border-color: var(--hairline);
-      min-width: 0;
+      height: 24px; padding: 0 7px;
+      border-color: transparent; background: transparent;
+      color: var(--muted); font-weight: 500;
     }
-    .test .sw { width: 7px; height: 7px; border-radius: 1.5px; background: var(--a); flex-shrink: 0; }
-    .test span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .test:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
 
-    /* ---------- Form ---------- */
-    .rows { display: flex; flex-direction: column; gap: 4px; }
+    /* ---------- Settings rows ---------- */
+    .rows { display: flex; flex-direction: column; gap: 2px; }
     .row {
       display: grid;
-      grid-template-columns: 96px minmax(0, 1fr) 54px;
+      grid-template-columns: 96px minmax(0, 1fr) 46px;
       align-items: center;
       gap: 10px;
       min-height: 32px;
     }
-    .row > label, .row > .lbl { color: #c9c7c0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .row .val { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; white-space: nowrap; }
+    .row > .lbl { color: #c9c7c0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row .val { font-size: 11.5px; color: var(--muted); text-align: right; white-space: nowrap; }
     .row .span2 { grid-column: 2 / 4; min-width: 0; }
+    .tg { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .tg > .lbl { flex: 1; min-width: 0; }
 
     .seg {
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
       padding: 2px; gap: 2px;
-      border: 1px solid var(--border); border-radius: 5px; background: #0f0f0e;
+      border: 1px solid var(--ctl); border-radius: 5px; background: var(--canvas);
     }
     .seg button {
-      height: 24px; padding: 0 6px; min-width: 0;
-      border: 1px solid transparent; border-radius: 3px; background: transparent;
+      height: 22px; padding: 0 6px; min-width: 0;
+      border-color: transparent; border-radius: 3px; background: transparent;
       color: var(--muted); font-weight: 500;
     }
     .seg button:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
-    .seg button[aria-pressed="true"] { background: var(--surface); border-color: var(--border); color: var(--fg); font-weight: 600; }
-    .seg button[aria-pressed="true"] .mk { background: var(--accent); }
-    .seg .mk { width: 6px; height: 6px; border-radius: 1px; background: var(--faint); flex-shrink: 0; }
+    .seg button[aria-pressed="true"] { background: var(--surface); border-color: var(--ctl); color: var(--fg); }
     .seg span { overflow: hidden; text-overflow: ellipsis; }
 
     input[type="range"] {
@@ -327,129 +298,98 @@
       background: transparent; cursor: pointer;
     }
     input[type="range"]::-webkit-slider-runnable-track {
-      height: 4px; border-radius: 2px;
-      background: linear-gradient(to right, var(--accent) 0, var(--accent) var(--p), var(--border) var(--p), var(--border) 100%);
+      height: 3px; border-radius: 2px;
+      background: linear-gradient(to right, var(--accent) 0, var(--accent) var(--p), var(--ctl) var(--p), var(--ctl) 100%);
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none; appearance: none;
-      width: 12px; height: 12px; margin-top: -4px;
-      border-radius: 3px; border: 1px solid #0d0d0d;
+      width: 12px; height: 12px; margin-top: -4.5px;
+      border-radius: 3px; border: 1px solid var(--canvas);
       background: var(--fg);
     }
     input[type="range"]:focus-visible { outline: none; }
-    input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--muted); }
+    input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid rgba(200, 50, 50, 0.6); outline-offset: 1px; }
 
     .color { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
     .color input[type="color"] {
-      width: 28px; height: 24px; padding: 0; flex-shrink: 0;
-      border: 1px solid var(--border); border-radius: 4px; background: transparent; cursor: pointer;
+      width: 26px; height: 24px; padding: 0; flex-shrink: 0;
+      border: 1px solid var(--ctl); border-radius: 4px; background: transparent; cursor: pointer;
     }
     .color input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
     .color input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 2px; }
     .text-in {
-      height: 24px; padding: 0 7px;
-      font: inherit; font-family: var(--mono); font-size: 11.5px;
-      color: var(--fg); background: #0f0f0e;
-      border: 1px solid var(--border); border-radius: 4px;
+      height: 26px; padding: 0 8px; min-width: 0;
+      font-family: var(--mono); font-size: 11.5px;
+      color: var(--fg); background: var(--surface);
+      border: 1px solid var(--ctl); border-radius: 4px;
+      outline: none;
+      transition: border-color 100ms ease;
     }
-    .text-in.hex { width: 78px; }
-    .text-in.bad { border-color: #5a2626; color: #f0a3a3; }
+    .text-in:hover { border-color: var(--ctl-strong); }
+    .text-in:focus { border-color: rgba(200, 50, 50, 0.6); }
+    .text-in::placeholder { color: var(--faint); font-family: var(--font); }
+    .text-in.hex { width: 76px; height: 24px; }
+    .text-in.bad { border-color: rgba(200, 50, 50, 0.6); color: var(--accent-text); }
     .sws { display: flex; gap: 4px; flex-wrap: wrap; }
-    .swb { width: 18px; height: 18px; padding: 0; border-radius: 3px; background: var(--c); border: 1px solid rgba(0, 0, 0, 0.4); }
-    .swb:hover:not(:disabled) { background: var(--c); border-color: var(--fg); }
-    .swb[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--canvas), 0 0 0 2px var(--fg); }
+    .swb { width: 16px; height: 16px; border-radius: 3px; background: var(--c); border-color: rgba(0, 0, 0, 0.35); }
+    .swb:hover:not(:disabled) { background: var(--c); border-color: var(--muted); }
+    .swb[aria-pressed="true"] { border-color: var(--fg); }
 
-    .toggles { display: flex; flex-direction: column; margin: 0 -14px; }
-    .tg {
-      display: flex; align-items: center; gap: 12px;
-      min-height: 44px; padding: 6px 14px;
-      border-top: 1px solid var(--hairline);
-      cursor: pointer;
-    }
-    .tg:first-child { border-top: 0; }
-    .tg:hover { background: #111110; }
-    .tg .txt { flex: 1; min-width: 0; }
-    .tg .t1 { font-weight: 500; color: #e9e7e0; }
-    .tg .t2 { color: var(--faint); font-size: 11.5px; }
     .sw-t {
       position: relative; flex-shrink: 0;
-      width: 30px; height: 18px; padding: 0;
-      border-radius: 4px; border: 1px solid var(--border); background: #0f0f0e;
+      width: 28px; height: 16px;
+      border-radius: 4px; background: var(--canvas);
     }
     .sw-t::after {
-      content: ''; position: absolute; top: 3px; left: 3px;
+      content: ''; position: absolute; top: 2px; left: 2px;
       width: 10px; height: 10px; border-radius: 2px;
       background: var(--faint); transition: transform 0.14s, background 0.14s;
     }
-    .sw-t[aria-checked="true"] { background: var(--accent-tint); border-color: #5a2626; }
+    .sw-t[aria-checked="true"] { border-color: rgba(200, 50, 50, 0.55); }
     .sw-t[aria-checked="true"]::after { transform: translateX(12px); background: var(--accent); }
     .sw-t:hover:not(:disabled) { background: var(--hover); }
-    .sw-t[aria-checked="true"]:hover:not(:disabled) { background: #261818; }
+    .tg:hover .sw-t { border-color: var(--ctl-strong); }
+    .tg:hover .sw-t[aria-checked="true"] { border-color: var(--accent); }
 
-    .chips {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-      min-height: 34px; padding: 4px;
-      border: 1px solid var(--border); border-radius: 5px; background: #0f0f0e;
-      cursor: text;
-    }
-    .chips:focus-within { border-color: #3a3936; }
+    /* ---------- Ignored users ---------- */
+    #chipIn { width: 100%; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .chips:empty { display: none; }
     .chip {
-      display: inline-flex; align-items: center; gap: 2px;
-      height: 22px; padding: 0 2px 0 7px; max-width: 100%;
-      font-family: var(--mono); font-size: 11px; color: #dcdad3;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 3px;
+      display: inline-flex; align-items: center;
+      height: 22px; padding: 0 1px 0 7px; max-width: 100%;
+      font-family: var(--mono); font-size: 11px; color: #c9c7c0;
+      background: var(--surface); border-radius: 3px;
     }
     .chip .cn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chip button { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 2px; background: transparent; color: var(--faint); flex-shrink: 0; }
-    .chip button:hover:not(:disabled) { color: #f0a3a3; background: #1e1312; }
+    .chip button { width: 20px; height: 20px; border: 0; border-radius: 2px; background: transparent; color: var(--faint); flex-shrink: 0; }
+    .chip button:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
     .chip button svg.i { width: 10px; height: 10px; stroke-width: 2.2; }
-    .chips input {
-      flex: 1; min-width: 110px; height: 22px; padding: 0 4px;
-      font: inherit; font-family: var(--mono); font-size: 11.5px;
-      color: var(--fg); background: transparent; border: 0; outline: none;
-    }
-    .chips input::placeholder { color: var(--faint); font-family: var(--font); }
-    .chip-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-    .chip-foot .hint { flex: 1; min-width: 0; color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sub-head { color: var(--muted); font-size: 11.5px; font-weight: 600; margin: 14px 0 8px; display: flex; gap: 6px; align-items: center; }
-    .sub-head .count { color: var(--faint); font-weight: 500; }
 
     /* ---------- Feedback ---------- */
     .note {
       flex-shrink: 0;
       padding: 7px 14px;
-      border-top: 1px solid var(--hairline);
+      border-top: 1px solid var(--line);
       font-size: 11.5px;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .note.err { color: #f0a3a3; }
-    .note[hidden] { display: none; }
+    .note.err { color: var(--accent-text); }
     .loading { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--faint); padding: 0 20px; text-align: center; }
 
     @media (max-width: 400px) {
       .util { padding-left: 12px; }
       .src { padding: 0 12px; }
       section { padding-left: 12px; padding-right: 12px; }
-      .toggles { margin: 0 -12px; }
-      .tg { padding-left: 12px; padding-right: 12px; }
-      .row { grid-template-columns: 84px minmax(0, 1fr) 48px; gap: 8px; }
-      .seg .mk { display: none; }
-      .seg button { padding: 0 4px; }
-      .copy-lbl-long { display: none; }
-    }
-    @media (min-width: 401px) {
-      .copy-lbl-short { display: none; }
-    }
-    @media (max-width: 460px) {
-      .src .lbl { display: none; }
+      .row { grid-template-columns: 86px minmax(0, 1fr) 42px; gap: 8px; }
     }
     @media (min-width: 720px) {
       .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100%; }
-      .col + .col { border-left: 1px solid var(--hairline); }
-      .col:last-child section:last-child { border-bottom: 0; }
+      .col + .col { border-left: 1px solid var(--line); }
+      .col section:last-child { border-bottom: 0; }
       .pv { height: 260px; }
       .pv.ticker { height: 112px; }
     }
@@ -465,21 +405,16 @@
       const api = window.stagehandPlugin
 
       const ICONS = {
-        pause: '<path d="M9 5v14"/><path d="M15 5v14"/>',
-        play: '<path d="M7 5v14l11-7z"/>',
-        clear: '<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',
-        copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
-        check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
         x: '<path d="M18 6 6 18"/><path d="M6 6l12 12"/>'
       }
 
       const TESTS = [
-        { variant: 'normal', label: 'Normal', color: '#38bdf8' },
-        { variant: 'mod', label: 'Mod', color: '#1f9d55' },
-        { variant: 'vip', label: 'VIP', color: '#c2255c' },
-        { variant: 'sub', label: 'Sub', color: '#6d3fd1' },
-        { variant: 'first', label: '1st Msg', color: '#fb923c' },
-        { variant: 'broadcaster', label: 'Streamer', color: '#e53935' }
+        { variant: 'normal', label: 'Normal' },
+        { variant: 'mod', label: 'Mod' },
+        { variant: 'vip', label: 'VIP' },
+        { variant: 'sub', label: 'Sub' },
+        { variant: 'first', label: '1st' },
+        { variant: 'broadcaster', label: 'Broadcaster' }
       ]
       const LAYOUTS = [
         { id: 'stack', label: 'Stack' },
@@ -489,10 +424,10 @@
       const SWATCHES = ['#e53935', '#f59e0b', '#22c55e', '#38bdf8', '#a855f7', '#ec4899', '#faf9f5']
       const DEFAULT_IGNORED = ['nightbot', 'streamelements', 'moobot', 'fossabot', 'wizebot']
       const TOGGLES = [
-        { key: 'showBadges', t1: 'Show badges', t2: 'Streamer, Mod, VIP and Sub tags' },
-        { key: 'showTimestamps', t1: 'Show timestamps', t2: 'HH:MM next to each message' },
-        { key: 'hideCommands', t1: 'Hide !commands', t2: 'Skip messages starting with !' },
-        { key: 'highlightFirstMessage', t1: 'Highlight first-time chatters', t2: 'Accent stripe on a viewer’s first message' }
+        { key: 'showBadges', label: 'Badges' },
+        { key: 'showTimestamps', label: 'Timestamps' },
+        { key: 'hideCommands', label: 'Hide commands' },
+        { key: 'highlightFirstMessage', label: 'Highlight first message' }
       ]
 
       let state = null
@@ -560,7 +495,7 @@
       }
       function fadeLabel(sec) {
         sec = Number(sec) || 0
-        if (sec <= 0) return 'Never'
+        if (sec <= 0) return 'Off'
         if (sec < 60) return sec + 's'
         const m = Math.floor(sec / 60), s = sec % 60
         return s ? m + 'm ' + s + 's' : m + 'm'
@@ -632,64 +567,53 @@
 
       // ---------- Layout ----------
       function ensureLayout() {
-        if ($('rPrev')) return
+        if ($('pv')) return
         replaceKids($('app'), [
           h('div', { class: 'util' }, [
             h('span', { class: 'dot', id: 'uDot' }),
             h('span', { class: 'status' }, [
-              h('span', { class: 'state', id: 'uState', text: 'Live' }),
-              h('span', { class: 'extra', id: 'uExtra' })
+              h('b', { id: 'uState', text: 'Live' }),
+              h('span', { id: 'uCount' })
             ]),
-            h('span', { class: 'tools' }, [
-              h('button', { class: 'icon-btn', id: 'bPause', data: { act: 'pause' } }),
-              h('button', { class: 'icon-btn', id: 'bClear', data: { act: 'clear' }, title: 'Clear all messages from the overlay', 'aria-label': 'Clear overlay' }, [icon('clear')]),
-              h('span', { class: 'sep' }),
-              h('button', { class: 'ghost-btn', id: 'bCopy', data: { act: 'copy' }, title: 'Copy the OBS Browser Source URL' }, [
-                h('span', { id: 'copyIco', style: { display: 'inline-flex' } }, [icon('copy')]),
-                h('span', { class: 'copy-lbl-long', text: 'Copy OBS URL' }),
-                h('span', { class: 'copy-lbl-short', text: 'OBS URL' })
-              ])
-            ])
+            h('button', { class: 'btn', id: 'bPause', data: { act: 'pause' }, 'aria-pressed': 'false' }),
+            h('button', { class: 'btn', id: 'bClear', data: { act: 'clear' }, text: 'Clear' }),
+            h('button', { class: 'btn', id: 'bCopy', data: { act: 'copy' }, text: 'Copy OBS URL' })
           ]),
           h('div', { class: 'src' }, [
-            h('span', { class: 'lbl', text: 'Browser Source' }),
+            h('span', { class: 'lbl', text: 'OBS URL' }),
             h('span', { class: 'url', id: 'srcUrl' }),
-            h('span', { class: 'size', id: 'srcSize', title: 'Recommended OBS Browser Source size' })
+            h('span', { class: 'size', id: 'srcSize' })
           ]),
           h('div', { class: 'scroll' }, [
             h('div', { class: 'cols' }, [
               h('div', { class: 'col' }, [
-                h('section', { id: 'rPrev' }, [
-                  h('div', { class: 'head' }, [
-                    h('span', { class: 'title', text: 'Live Preview' }),
-                    h('span', { class: 'count', id: 'pvCount' })
-                  ]),
-                  h('div', { class: 'pv', id: 'pv' }, [
-                    h('div', { class: 'pv-scroll', id: 'pvScroll' })
-                  ])
-                ]),
-                h('section', { id: 'rTest' }, [
-                  h('div', { class: 'head' }, [h('span', { class: 'title', text: 'Send Test Message' })]),
-                  h('div', { class: 'tests' }, TESTS.map((t) => h('button', {
-                    class: 'test',
-                    data: { test: t.variant },
-                    style: { '--a': t.color },
-                    title: 'Send a test ' + t.label + ' message to the overlay'
-                  }, [h('i', { class: 'sw' }), h('span', { text: t.label })])))
+                h('section', { id: 'rPrev', 'aria-label': 'Preview' }, [
+                  h('div', { class: 'pv', id: 'pv' }, [h('div', { class: 'pv-scroll', id: 'pvScroll' })]),
+                  h('div', { class: 'tests', role: 'group', 'aria-label': 'Send test message' }, [
+                    h('span', { class: 'tl', text: 'Test:' })
+                  ].concat(TESTS.map((t) => h('button', { class: 'test', data: { test: t.variant }, text: t.label }))))
                 ])
               ]),
               h('div', { class: 'col' }, [
                 h('section', { id: 'rLook' }, buildLook()),
-                h('section', { id: 'rFilt' }, buildFilters())
+                h('section', { id: 'rFilt' }, buildFilters()),
+                h('section', { id: 'rIgn' }, buildIgnored())
               ])
             ])
           ])
         ])
       }
 
+      function head(title, countId, extra) {
+        return h('div', { class: 'head' }, [
+          h('span', { class: 'title' }, [title, countId ? ' ' : null, countId ? h('span', { class: 'count', id: countId }) : null]),
+          extra || null
+        ])
+      }
+
       function rangeRow(id, label, min, max, step) {
         return h('div', { class: 'row' }, [
-          h('label', { for: id, text: label }),
+          h('label', { class: 'lbl', for: id, text: label }),
           h('input', { type: 'range', id: id, min: String(min), max: String(max), step: String(step), data: { key: id } }),
           h('span', { class: 'val', id: id + 'Val' })
         ])
@@ -697,22 +621,22 @@
 
       function buildLook() {
         return [
-          h('div', { class: 'head' }, [h('span', { class: 'title', text: 'Appearance' })]),
+          head('Appearance'),
           h('div', { class: 'rows' }, [
             h('div', { class: 'row' }, [
               h('span', { class: 'lbl', text: 'Layout' }),
-              h('div', { class: 'seg span2', role: 'group', 'aria-label': 'Overlay layout' }, LAYOUTS.map((l) =>
-                h('button', { data: { layout: l.id }, 'aria-pressed': 'false', title: l.label + ' layout' }, [h('i', { class: 'mk' }), h('span', { text: l.label })])
+              h('div', { class: 'seg span2', role: 'group', 'aria-label': 'Layout' }, LAYOUTS.map((l) =>
+                h('button', { data: { layout: l.id }, 'aria-pressed': 'false' }, [h('span', { text: l.label })])
               ))
             ]),
             rangeRow('fontSize', 'Font size', 11, 28, 1),
             rangeRow('maxMessages', 'Max messages', 3, 40, 1),
             rangeRow('fadeAfterSec', 'Fade out', 0, 300, 5),
-            rangeRow('backgroundOpacity', 'Card opacity', 0, 100, 1),
+            rangeRow('backgroundOpacity', 'Background', 0, 100, 1),
             h('div', { class: 'row' }, [
-              h('label', { for: 'accentHex', text: 'Accent' }),
+              h('label', { class: 'lbl', for: 'accentHex', text: 'Accent' }),
               h('div', { class: 'color span2' }, [
-                h('input', { type: 'color', id: 'accentPick', 'aria-label': 'Pick accent color' }),
+                h('input', { type: 'color', id: 'accentPick', 'aria-label': 'Accent color' }),
                 h('input', { type: 'text', class: 'text-in hex', id: 'accentHex', maxlength: '7', spellcheck: 'false', autocomplete: 'off' }),
                 h('span', { class: 'sws' }, SWATCHES.map((c) => h('button', { class: 'swb', style: { '--c': c }, data: { swatch: c }, title: c, 'aria-label': 'Accent ' + c })))
               ])
@@ -723,22 +647,19 @@
 
       function buildFilters() {
         return [
-          h('div', { class: 'head' }, [h('span', { class: 'title', text: 'Display & Filters' })]),
-          h('div', { class: 'toggles' }, TOGGLES.map((t) => h('div', { class: 'tg', data: { tg: t.key } }, [
-            h('span', { class: 'txt' }, [h('div', { class: 't1', text: t.t1 }), h('div', { class: 't2', text: t.t2 })]),
-            h('button', { class: 'sw-t', role: 'switch', 'aria-checked': 'false', 'aria-label': t.t1, data: { tgBtn: t.key } })
-          ]))),
-          h('div', { class: 'sub-head' }, [
-            h('span', { text: 'Ignored bots & users' }),
-            h('span', { class: 'count', id: 'ignCount' })
-          ]),
-          h('div', { class: 'chips', id: 'chips' }, [
-            h('input', { type: 'text', id: 'chipIn', placeholder: 'Add username…', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Add ignored username' })
-          ]),
-          h('div', { class: 'chip-foot' }, [
-            h('span', { class: 'hint', text: 'Enter or comma to add · paste a comma-separated list' }),
-            h('button', { class: 'small-btn', data: { act: 'defaults' }, title: 'Add the common bot accounts back to the list' }, [h('span', { text: 'Add common bots' })])
-          ])
+          head('Filters'),
+          h('div', { class: 'rows' }, TOGGLES.map((t) => h('div', { class: 'row tg', data: { tg: t.key } }, [
+            h('span', { class: 'lbl', text: t.label }),
+            h('button', { class: 'sw-t', role: 'switch', 'aria-checked': 'false', 'aria-label': t.label, data: { tgBtn: t.key } })
+          ])))
+        ]
+      }
+
+      function buildIgnored() {
+        return [
+          head('Ignored users', 'ignCount', h('button', { class: 'link', data: { act: 'defaults' } }, 'Common bots')),
+          h('input', { type: 'text', class: 'text-in', id: 'chipIn', placeholder: 'Add username', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Add ignored username' }),
+          h('div', { class: 'chips', id: 'chips' })
         ]
       }
 
@@ -746,25 +667,18 @@
       function renderUtil() {
         const c = cfg()
         const n = visibleMessages().length
-        $('uDot').className = 'dot ' + (c.paused ? 'paused' : 'live')
+        $('uDot').className = 'dot' + (c.paused ? ' paused' : '')
         $('uState').textContent = c.paused ? 'Paused' : 'Live'
-        $('uExtra').textContent = (n === 1 ? '1 message' : n + ' messages') + ' on screen'
+        $('uCount').textContent = ' · ' + n
 
         const bp = $('bPause')
-        const pk = c.paused ? 'p1' : 'p0'
-        if (sig.pause !== pk) {
-          sig.pause = pk
-          replaceKids(bp, [icon(c.paused ? 'play' : 'pause')])
-          bp.title = c.paused ? 'Resume — show new chat messages again' : 'Pause — stop adding new chat messages'
-          bp.setAttribute('aria-label', c.paused ? 'Resume overlay' : 'Pause overlay')
-          bp.setAttribute('aria-pressed', c.paused ? 'true' : 'false')
-          bp.classList.toggle('on', Boolean(c.paused))
-        }
+        bp.textContent = c.paused ? 'Resume' : 'Pause'
+        bp.setAttribute('aria-pressed', c.paused ? 'true' : 'false')
         $('bClear').disabled = n === 0
 
         const url = state.overlayUrl || ''
         const su = $('srcUrl')
-        su.textContent = url || 'Starting overlay server…'
+        su.textContent = url || 'Starting…'
         su.title = url
         su.classList.toggle('pending', !url)
         $('bCopy').disabled = !url
@@ -789,7 +703,7 @@
       }
 
       function delBtn(m) {
-        return h('button', { class: 'del', data: { del: m.id }, title: 'Remove from overlay', 'aria-label': 'Remove message from ' + (m.userDisplayName || 'viewer') }, [icon('x')])
+        return h('button', { class: 'del', data: { del: m.id }, title: 'Remove', 'aria-label': 'Remove message from ' + (m.userDisplayName || 'viewer') }, [icon('x')])
       }
 
       function msgEl(m, c) {
@@ -822,7 +736,6 @@
         pv.style.setProperty('--fs', (Math.round(c.fontSize * 0.8 * 10) / 10) + 'px')
         pv.style.setProperty('--bga', String(c.backgroundOpacity))
         pv.style.setProperty('--acc', safeColor(c.accentColor))
-        $('pvCount').textContent = '80% scale'
 
         const key = JSON.stringify([msgs.map((m) => m.id), c.layout, c.showBadges, c.showTimestamps, c.highlightFirstMessage, c.paused])
         if (sig.pv === key) { tickFade(); return }
@@ -835,12 +748,11 @@
           ? scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft < 24
           : scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop < 24
 
-        for (const old of pv.querySelectorAll('.pv-empty, .pv-tag')) old.remove()
-        if (c.paused) pv.appendChild(h('span', { class: 'pv-tag', text: 'PAUSED' }))
+        for (const old of pv.querySelectorAll('.pv-empty')) old.remove()
 
         if (!msgs.length) {
           replaceKids(scroller, [])
-          pv.appendChild(h('div', { class: 'pv-empty', text: c.paused ? 'Overlay paused — new chat is held back until you resume.' : 'No messages yet — send a test message or wait for chat.' }))
+          pv.appendChild(h('div', { class: 'pv-empty', text: c.paused ? 'Paused' : 'No messages' }))
           return
         }
 
@@ -871,7 +783,7 @@
         for (const el of document.querySelectorAll('#pv .msg[data-ts]')) {
           const stale = limit > 0 && now - Number(el.dataset.ts) > limit
           el.classList.toggle('stale', stale)
-          el.title = stale ? 'Faded out on stream (older than ' + fadeLabel(c.fadeAfterSec) + ')' : (el.classList.contains('tk') ? el.querySelector('.tx').textContent : '')
+          el.title = stale ? 'Faded out' : (el.classList.contains('tk') ? el.querySelector('.tx').textContent : '')
         }
       }
 
@@ -915,15 +827,10 @@
         $('ignCount').textContent = String(list.length)
         if (sig.chips === key) return
         sig.chips = key
-        const box = $('chips')
-        const input = $('chipIn')
-        for (const chip of box.querySelectorAll('.chip')) chip.remove()
-        for (const name of list) {
-          box.insertBefore(h('span', { class: 'chip', title: name }, [
-            h('span', { class: 'cn', text: name }),
-            h('button', { data: { unignore: name }, title: 'Stop ignoring ' + name, 'aria-label': 'Remove ' + name }, [icon('x')])
-          ]), input)
-        }
+        replaceKids($('chips'), list.map((name) => h('span', { class: 'chip', title: name }, [
+          h('span', { class: 'cn', text: name }),
+          h('button', { data: { unignore: name }, 'aria-label': 'Remove ' + name }, [icon('x')])
+        ])))
       }
 
       function render() {
@@ -965,7 +872,7 @@
         for (const n of good) if (cur.indexOf(n) === -1) { cur.push(n); added++ }
         if (added) setOpt('ignoredUsers', cur, true)
         if (bad.length) {
-          note('Not a valid Twitch username: ' + bad[0], true)
+          note('Invalid username: ' + bad[0], true)
           const input = $('chipIn')
           if (input) input.value = bad.join(' ')
           return false
@@ -1019,32 +926,23 @@
           setOpt(key, !cfg()[key], true)
           return
         }
-        if (ev.target.closest('#chips') && !ev.target.closest('button')) { $('chipIn').focus(); return }
         const el = ev.target.closest('button')
         if (!el || el.disabled) return
         const d = el.dataset
-        if (d.act === 'pause') {
-          return run('pause', async () => {
-            const res = await call('togglePause')
-            note(res && res.config && res.config.paused ? 'Overlay paused — new chat is held back' : 'Overlay live again')
-            return res
-          })
-        }
-        if (d.act === 'clear') return run('clear', () => call('clearMessages'), 'Overlay cleared')
+        if (d.act === 'pause') return run('pause', () => call('togglePause'))
+        if (d.act === 'clear') return run('clear', () => call('clearMessages'))
         if (d.act === 'copy') {
           const url = state.overlayUrl
           if (!url) return
           copyText(url).then((ok) => {
             if (ok) {
-              const ico = $('copyIco')
-              replaceKids(ico, [icon('check')])
+              el.textContent = 'Copied'
               el.classList.add('ok')
               clearTimeout(copyTimer)
-              copyTimer = setTimeout(() => { replaceKids(ico, [icon('copy')]); el.classList.remove('ok') }, 1600)
-              note('Copied — add it as an OBS Browser Source at ' + (cfg().layout === 'ticker' ? '1280 × 72' : '420 × 600'))
+              copyTimer = setTimeout(() => { el.textContent = 'Copy OBS URL'; el.classList.remove('ok') }, 1600)
             } else {
               selectUrl()
-              note('Clipboard unavailable — URL selected, press Ctrl+C', true)
+              note('Clipboard unavailable — press Ctrl+C', true)
             }
           })
           return
@@ -1054,7 +952,7 @@
           let added = 0
           for (const n of DEFAULT_IGNORED) if (cur.indexOf(n) === -1) { cur.push(n); added++ }
           if (added) setOpt('ignoredUsers', cur, true)
-          note(added ? 'Added ' + added + ' common bot' + (added === 1 ? '' : 's') : 'Common bots already ignored')
+          note(added ? 'Added ' + added : 'Already ignored')
           return
         }
         if (d.test) return run('test:' + d.test, () => call('sendTestMessage', { variant: d.test }))
@@ -1133,7 +1031,7 @@
       setInterval(tickFade, 1000)
 
       if (!api || !api.ipc) {
-        replaceKids($('app'), [h('div', { class: 'loading', text: 'Stagehand plugin bridge unavailable.' })])
+        replaceKids($('app'), [h('div', { class: 'loading', text: 'Plugin bridge unavailable' })])
         return
       }
       api.ipc.on('state', applyState)
@@ -1141,7 +1039,7 @@
         .then((s) => applyState(s))
         .catch((e) => {
           if (state) return
-          replaceKids($('app'), [h('div', { class: 'loading', text: 'Could not load Chat Overlay: ' + errMsg(e) })])
+          replaceKids($('app'), [h('div', { class: 'loading', text: 'Could not load: ' + errMsg(e) })])
         })
     })()
   </script>

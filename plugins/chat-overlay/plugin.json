@@ -1,13 +1,18 @@
 {
   "id": "chat-overlay",
   "name": "Chat Overlay",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Clean, transparent OBS Browser Source chat box with customizable layout, auto fade-out, bot filtering, and instant deleted-message removal.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-overlay",
   "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/chat-overlay/banner.png",
-  "tags": ["Chat", "OBS", "Overlay", "Twitch"],
-  "changelog": "v1.0.0\n- Transparent OBS chat overlay with Stack, Compact, and Ticker layouts\n- Instant message removal when moderators delete messages (wired to twitch.onChatDelete)\n- Bot ignore list, hide !commands toggle, fade-out timer, and live test messages",
+  "tags": [
+    "Chat",
+    "OBS",
+    "Overlay",
+    "Twitch"
+  ],
+  "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Transparent OBS chat overlay with Stack, Compact, and Ticker layouts\n- Instant message removal when moderators delete messages (wired to twitch.onChatDelete)\n- Bot ignore list, hide !commands toggle, fade-out timer, and live test messages",
   "icon": {
     "type": "heroicon",
     "name": "ChatBubbleLeftRightIcon"

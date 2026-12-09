@@ -6,28 +6,25 @@
   <title>Now Playing Setup</title>
   <style>
     :root {
-      --canvas: #0d0d0d;
-      --surface: #141413;
-      --raised: #181817;
-      --hover: #1c1c1b;
-      --hairline: #1f1f1e;
-      --border: #262624;
-      --border-strong: #34332f;
-      --fg: #faf9f5;
-      --soft: #d9d7d0;
-      --muted: #8f8d87;
-      --faint: #5e5c57;
-      --accent: #e53935;
-      --accent-hover: #cc2f2c;
-      --accent-tint: #1e1312;
-      --accent-line: #4a2220;
+      color-scheme: dark;
+      --canvas: #0c0c0b;
+      --surface: #151514;
+      --hover: #1e1e1d;
+      --line: #1f1f1e;
+      --ctl: #2a2a28;
+      --ctl-strong: #383835;
+      --fg: #f5f4f0;
+      --muted: #8c8b85;
+      --faint: #5c5b56;
+      --accent: #c83232;
+      --accent-text: #e46a6a;
       --live: #34d399;
       --amber: #d9a441;
       --a: #e53935;
-      --font: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
-      --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+      --font: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body {
       margin: 0;
       height: 100%;
@@ -41,17 +38,16 @@
       overflow: hidden;
     }
     ::-webkit-scrollbar { width: 10px; height: 10px; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; border: 3px solid var(--canvas); }
+    ::-webkit-scrollbar-thumb { background: var(--ctl); border-radius: 5px; border: 3px solid var(--canvas); }
     ::-webkit-scrollbar-track { background: transparent; }
-    [hidden] { display: none !important; }
 
-    svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-    button, input, select { font: inherit; color: inherit; }
+    button, input { font: inherit; color: inherit; }
     button {
       color: var(--fg);
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid var(--ctl);
       border-radius: 5px;
       height: 30px;
       padding: 0 12px;
@@ -62,25 +58,22 @@
       justify-content: center;
       gap: 6px;
       white-space: nowrap;
+      flex-shrink: 0;
       user-select: none;
       transition: background 0.1s, border-color 0.1s, color 0.1s;
     }
     button:hover:not(:disabled) { background: var(--hover); }
     button:disabled { opacity: 0.4; cursor: default; }
     button:focus-visible, input:focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-    button.quiet { background: transparent; border-color: transparent; color: var(--muted); }
-    button.quiet:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
-    button.link { height: auto; padding: 0; border: 0; background: transparent; color: #f08a86; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
-    button.link:hover:not(:disabled) { background: transparent; color: #f5b8b8; }
+    button.link { height: auto; padding: 0; border: 0; background: transparent; color: var(--muted); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--faint); }
+    button.link:hover:not(:disabled) { background: transparent; color: var(--fg); }
     button.busy svg.i { animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     input[type=text], input[type=number] {
-      height: 32px;
+      height: 30px;
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid var(--ctl);
       border-radius: 5px;
       padding: 0 10px;
       color: var(--fg);
@@ -88,163 +81,142 @@
       min-width: 0;
       width: 100%;
     }
-    input:focus { border-color: #4a4944; }
+    input:focus { border-color: #45443f; }
     input::placeholder { color: var(--faint); }
-    input[readonly] { color: var(--soft); font-family: var(--mono); font-size: 11.5px; background: #10100f; }
-    input.mono { font-family: var(--mono); font-size: 12px; }
+    input[readonly] { color: var(--muted); }
+    input.narrow { width: 72px; flex-shrink: 0; }
+    input.hex { width: 96px; flex-shrink: 0; }
     input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
     input[type=color] {
       -webkit-appearance: none; appearance: none;
-      width: 32px; height: 32px; padding: 3px;
-      border: 1px solid var(--border); border-radius: 5px; background: var(--surface);
+      width: 30px; height: 30px; padding: 3px;
+      border: 1px solid var(--ctl); border-radius: 5px; background: var(--surface);
       cursor: pointer; flex-shrink: 0;
     }
     input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
     input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
 
-    /* ---------- Shell ---------- */
+    /* Shell */
     .shell { height: 100%; display: flex; flex-direction: column; }
-    .top { display: flex; align-items: center; gap: 10px; padding: 14px 20px 0; flex-shrink: 0; min-width: 0; }
-    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-    .brand .mark {
-      width: 24px; height: 24px; border-radius: 5px;
-      background: var(--accent-tint); border: 1px solid var(--accent-line); color: #f08a86;
-      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    .tabs {
+      display: flex;
+      align-items: stretch;
+      gap: 2px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+      min-width: 0;
+      user-select: none;
     }
-    .brand .name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .save { color: var(--faint); font-size: 11.5px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-    .save .d { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
-    .save.saving .d { background: var(--amber); }
-    .save.saved .d { background: var(--live); }
-    .save.error { color: #f0a3a3; }
-    .save.error .d { background: var(--accent); }
-
-    .tabs { display: flex; gap: 2px; padding: 10px 20px 0; border-bottom: 1px solid var(--hairline); flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab { height: 34px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-weight: 600; box-shadow: inset 0 -2px 0 transparent; }
+    .tab {
+      height: 38px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      box-shadow: inset 0 -2px 0 transparent;
+    }
     .tab:hover:not(:disabled) { background: transparent; color: var(--fg); }
     .tab[aria-selected="true"] { color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
+    .save {
+      margin-left: auto;
+      align-self: center;
+      padding-left: 10px;
+      min-width: 0;
+      color: var(--faint);
+      font-size: 11.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .save.error { color: var(--accent-text); }
 
     main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
-    .pane { max-width: 860px; }
+    .pane { max-width: 760px; }
 
-    .group { padding: 16px 20px; border-bottom: 1px solid var(--hairline); min-width: 0; }
-    .group:last-child { border-bottom: 0; }
-    .gtitle { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 12px; font-weight: 600; color: var(--muted); }
-    .gtitle .hint { font-weight: 400; color: var(--faint); }
-    .gtitle .sp { flex: 1; }
-    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 14px; }
-    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    .field.span { grid-column: 1 / -1; }
-    .field > label, .flabel { color: var(--muted); font-size: 11.5px; font-weight: 500; }
-    .help { color: var(--faint); font-size: 11px; }
-    .p { color: var(--muted); margin: 0; max-width: 60ch; }
-    .p + .p { margin-top: 8px; }
-    .p b { color: var(--fg); font-weight: 600; }
-    .inline { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    .unit { position: relative; }
-    .unit input { padding-right: 38px; }
-    .unit .u { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 11px; pointer-events: none; }
-
-    /* Provider picker */
-    .providers { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-    .prov {
-      height: auto; padding: 12px; justify-content: flex-start; align-items: flex-start; gap: 10px;
-      text-align: left; white-space: normal; border-radius: 6px; background: var(--surface);
+    /* Form rows on the canvas */
+    .frow {
+      display: grid;
+      grid-template-columns: 140px minmax(0, 1fr);
+      align-items: center;
+      gap: 6px 16px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--line);
+      min-height: 50px;
+      min-width: 0;
     }
-    .prov .pi {
-      width: 28px; height: 28px; border-radius: 5px; border: 1px solid var(--border); background: var(--raised);
-      display: inline-flex; align-items: center; justify-content: center; color: var(--muted); flex-shrink: 0;
-    }
-    .prov .pt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .prov .pn { font-weight: 700; font-size: 13px; }
-    .prov .pd { color: var(--faint); font-size: 11px; font-weight: 400; }
-    .prov[aria-checked="true"] { border-color: var(--accent-line); background: var(--accent-tint); box-shadow: inset 0 -2px 0 var(--accent); }
-    .prov[aria-checked="true"] .pi { color: #f08a86; border-color: var(--accent-line); background: #261716; }
+    .frow > .k { color: var(--muted); user-select: none; }
+    .v { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+    .v.col { flex-direction: column; align-items: stretch; gap: 6px; }
+    .sub { color: var(--faint); font-size: 11.5px; min-width: 0; overflow-wrap: anywhere; }
+    .sub.err { color: var(--accent-text); }
+    .cs { font-size: 12px; }
+    .cs.ok { color: var(--live); }
+    .cs.miss { color: var(--amber); }
+    .hint { padding: 10px 20px; color: var(--faint); font-size: 11.5px; overflow-wrap: anywhere; }
+    .unit { color: var(--faint); }
+    code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 11.5px; color: var(--muted); }
 
     /* Status */
-    .statusbox { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); min-width: 0; flex-wrap: wrap; }
-    .statusbox .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
+    .status { flex: 1; min-width: 0; }
+    .s1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .s1 span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
     .dot.ok { background: var(--live); }
     .dot.warn { background: var(--amber); }
     .dot.err { background: var(--accent); }
-    .statusbox .st { flex: 1; min-width: 160px; }
-    .statusbox .s1 { font-weight: 600; }
-    .statusbox .s2 { color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
-
-    .creds { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-    .cred { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface); min-width: 0; }
-    .cred + .cred { border-top: 1px solid var(--hairline); }
-    .cred .ci { width: 20px; height: 20px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .cred .ci svg.i { width: 12px; height: 12px; stroke-width: 2.2; }
-    .cred.ok .ci { background: #10231b; color: var(--live); border: 1px solid #1c4434; }
-    .cred.miss .ci { background: #17150f; color: var(--amber); border: 1px solid #3a3220; }
-    .cred .cn { flex: 1; min-width: 0; }
-    .cred .c1 { font-weight: 500; }
-    .cred .c2 { color: var(--faint); font-size: 11px; }
-    .cred .cs { font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
-    .cred.ok .cs { color: var(--live); }
-    .cred.miss .cs { color: var(--amber); }
-
-    .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 6px; }
-    .steps li { counter-increment: s; display: flex; gap: 8px; color: var(--muted); min-width: 0; }
-    .steps li > span { min-width: 0; overflow-wrap: anywhere; }
-    .steps li::before {
-      content: counter(s); flex-shrink: 0; width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--border);
-      display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-family: var(--mono); color: var(--soft);
-    }
-    .steps b { color: var(--fg); font-weight: 600; }
-    .steps code, .p code { font-family: var(--mono); font-size: 11px; color: var(--soft); background: var(--raised); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; }
-    .test-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-    .test-result { color: var(--muted); font-size: 11.5px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
-    .test-result.ok { color: #8fe0bd; }
-    .test-result.err { color: #f0a3a3; }
+    .s2 { color: var(--muted); font-size: 11.5px; margin-top: 2px; overflow-wrap: anywhere; }
+    .s2.ok { color: var(--live); }
+    .s2.err { color: var(--accent-text); }
 
     /* Segmented */
-    .seg { display: flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; min-width: 0; }
-    .seg button { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 0; border-radius: 0; background: var(--surface); color: var(--muted); font-size: 12px; }
-    .seg button + button { border-left: 1px solid var(--border); }
-    .seg button[aria-pressed="true"] { background: var(--accent-tint); color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
+    .seg { display: inline-flex; border: 1px solid var(--ctl); border-radius: 5px; overflow: hidden; min-width: 0; max-width: 100%; }
+    .seg button { min-width: 0; height: 28px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--muted); flex-shrink: 1; }
+    .seg button + button { border-left: 1px solid var(--ctl); }
+    .seg button:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
+    .seg button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--hover); color: var(--fg); }
 
     .swatches { display: flex; gap: 4px; flex-wrap: wrap; }
-    .swatch { width: 22px; height: 22px; padding: 0; border-radius: 4px; border: 1px solid var(--border); }
+    .swatch { width: 20px; height: 20px; padding: 0; border-radius: 4px; border: 1px solid var(--ctl); }
     .swatch[aria-pressed="true"] { outline: 1px solid var(--fg); outline-offset: 1px; }
 
-    /* Switch (square-cornered) */
-    .switch { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 2px; border: 0; background: transparent; color: var(--soft); font-weight: 500; flex-shrink: 0; }
-    .switch:hover:not(:disabled) { background: transparent; color: var(--fg); }
-    .switch .track { position: relative; width: 30px; height: 16px; border-radius: 4px; background: var(--border); border: 1px solid var(--border-strong); flex-shrink: 0; transition: background 0.12s, border-color 0.12s; }
-    .switch .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 2px; background: var(--muted); transition: transform 0.12s, background 0.12s; }
-    .switch[aria-checked="true"] .track { background: var(--accent); border-color: var(--accent); }
-    .switch[aria-checked="true"] .track::after { transform: translateX(14px); background: #fff; }
-    .toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 18px; }
-    .switch-row { display: flex; align-items: center; gap: 10px; min-height: 40px; min-width: 0; }
-    .switch-row .txt { flex: 1; min-width: 0; }
-    .switch-row .t1 { font-weight: 500; }
-    .switch-row .t2 { color: var(--faint); font-size: 11px; }
+    /* Switch */
+    .switch { width: 32px; height: 18px; padding: 0; border: 1px solid var(--ctl); border-radius: 4px; background: var(--surface); position: relative; }
+    .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 10px; height: 10px; border-radius: 2px; background: var(--muted); transition: transform 0.12s, background 0.12s; }
+    .switch:hover:not(:disabled) { background: var(--hover); }
+    .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+    .switch[aria-checked="true"]::after { transform: translateX(14px); background: #fff; }
 
-    .tokens { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-    .tok { height: 22px; padding: 0 6px; border-radius: 3px; font-family: var(--mono); font-size: 11px; font-weight: 500; background: var(--raised); border: 1px solid var(--border); color: var(--soft); }
-    .tok:hover:not(:disabled) { border-color: var(--border-strong); color: var(--fg); }
-    .chat-preview { display: flex; gap: 8px; align-items: baseline; margin-top: 12px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 5px; background: #10100f; min-width: 0; font-size: 12px; }
-    .chat-preview .who { color: #f08a86; font-weight: 700; white-space: nowrap; }
-    .chat-preview .msg { color: var(--soft); min-width: 0; overflow-wrap: anywhere; }
-    .disabled-block { opacity: 0.45; pointer-events: none; }
+    .tokens { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tok { height: 22px; padding: 0 6px; border-radius: 4px; font-size: 11.5px; color: var(--muted); background: transparent; }
+    .tok:hover:not(:disabled) { color: var(--fg); }
+    .chat-line { min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+    .chat-line b { color: var(--fg); font-weight: 600; margin-right: 6px; }
+    .off { opacity: 0.45; pointer-events: none; }
 
-    /* ---------- Overlay preview (mirrors overlay/index.html) ---------- */
+    .dimlist { display: flex; flex-direction: column; gap: 4px; }
+    .dimrow { display: flex; gap: 12px; color: var(--faint); }
+    .dimrow .dn { width: 64px; }
+    .dimrow[aria-current="true"] { color: var(--fg); }
+    .dimrow[aria-current="true"] .dn { color: var(--muted); }
+
+    /* Overlay preview (mirrors overlay/index.html) */
     .preview {
-      padding: 18px 20px; border-bottom: 1px solid var(--hairline);
-      background: repeating-conic-gradient(#111110 0% 25%, #0d0d0d 0% 50%) 0 0 / 16px 16px;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+      background: repeating-conic-gradient(#10100f 0% 25%, #0c0c0b 0% 50%) 0 0 / 16px 16px;
       display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0;
     }
-    .preview .pv-cap { display: flex; gap: 8px; align-items: center; color: var(--faint); font-size: 11px; font-family: var(--mono); }
+    .pv-cap { color: var(--faint); font-size: 11.5px; }
     .pv { width: 100%; max-width: 444px; position: relative; color: #faf9f5; transition: opacity 0.2s; }
     .pv.hiddenish { opacity: 0.3; }
     .pv .np { position: relative; display: flex; align-items: center; min-width: 0; overflow: hidden; }
     .pv .content { display: flex; align-items: center; min-width: 0; flex: 1; }
     .pv .text { min-width: 0; flex: 1; }
     .pv .kicker { display: flex; align-items: center; gap: 7px; }
-    .pv .k { font-family: var(--mono); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--a); white-space: nowrap; font-size: 10px; }
+    .pv .k { font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--a); white-space: nowrap; font-size: 10px; }
     .pv .ttl { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pv .art-name { color: #a3a19a; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pv .alb { font-size: 12px; color: rgba(255, 255, 255, 0.38); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -286,126 +258,96 @@
     .pv.minimal .art-name { font-size: 14px; color: #d9d7d0; margin-top: 2px; }
     .pv.minimal .prog { left: 14px; bottom: -6px; max-width: 360px; background: rgba(255, 255, 255, 0.14); }
 
-    /* OBS */
-    .src { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); overflow: hidden; }
-    .src-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--hairline); flex-wrap: wrap; }
-    .src-head .t1 { font-weight: 700; font-size: 13px; flex: 1; min-width: 120px; }
-    .src-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 14px; }
-    .url-row { display: flex; gap: 6px; min-width: 0; }
-    .url-row input { flex: 1; }
-    .dims { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-    .dim-card { border: 1px solid var(--border); border-radius: 5px; padding: 10px; background: #10100f; min-width: 0; }
-    .dim-card[aria-current="true"] { border-color: var(--accent-line); background: var(--accent-tint); }
-    .dim-card .dn { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-    .dim-card .dn .cur { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #f08a86; margin-left: auto; }
-    .dim-card .dv { font-family: var(--mono); font-size: 15px; font-weight: 600; margin-top: 4px; }
-    .dim-card .dd { color: var(--faint); font-size: 11px; margin-top: 2px; }
-    .callout { display: flex; gap: 8px; padding: 9px 11px; border: 1px solid #3a3220; background: #17150f; border-radius: 5px; color: #d8be86; font-size: 11.5px; }
-    .callout svg.i { margin-top: 1px; }
-    .callout.err { border-color: var(--accent-line); background: var(--accent-tint); color: #f0a3a3; }
-
     .loading { padding: 40px 20px; color: var(--faint); text-align: center; }
 
-    @media (max-width: 420px) {
-      .top, .tabs { padding-left: 14px; padding-right: 14px; }
-      .group, .preview { padding-left: 14px; padding-right: 14px; }
-      .save .lbl { display: none; }
-      .tab { padding: 0 9px; }
+    @media (max-width: 540px) {
+      .tabs { padding: 0 6px; }
+      .frow { grid-template-columns: minmax(0, 1fr); padding: 10px 14px; gap: 6px; }
+      .hint, .preview { padding-left: 14px; padding-right: 14px; }
       .pv.card .ttl { font-size: 17px; }
       .pv.card .art { width: 68px; height: 68px; }
       .pv.card .np { height: 92px; }
+    }
+    @media (max-width: 380px) {
+      .tab { padding: 0 8px; }
+      .seg button { padding: 0 9px; }
     }
   </style>
 </head>
 <body>
   <div class="shell">
-    <header class="top">
-      <div class="brand">
-        <span class="mark" id="brandMark"></span>
-        <span class="name">Now Playing</span>
-      </div>
-      <span class="save" id="save"><i class="d"></i><span class="lbl" id="saveLbl">Loading…</span></span>
-    </header>
     <nav class="tabs" role="tablist" aria-label="Setup sections">
-      <button class="tab" role="tab" id="tab-source" aria-controls="pane-source" aria-selected="true" data-tab="source">Music Source</button>
-      <button class="tab" role="tab" id="tab-overlay" aria-controls="pane-overlay" aria-selected="false" data-tab="overlay">Overlay &amp; !song</button>
-      <button class="tab" role="tab" id="tab-obs" aria-controls="pane-obs" aria-selected="false" data-tab="obs">OBS Source</button>
+      <button class="tab" role="tab" id="tab-source" aria-controls="pane-source" aria-selected="true" data-tab="source">Source</button>
+      <button class="tab" role="tab" id="tab-overlay" aria-controls="pane-overlay" aria-selected="false" data-tab="overlay">Overlay</button>
+      <button class="tab" role="tab" id="tab-obs" aria-controls="pane-obs" aria-selected="false" data-tab="obs">OBS</button>
+      <span class="save" id="save" role="status" aria-live="polite"></span>
     </nav>
     <main id="main">
-      <div class="loading" id="loading">Loading settings…</div>
+      <div class="loading" id="loading">Loading…</div>
 
-      <!-- ================= Music Source ================= -->
+      <!-- Source -->
       <section class="pane" id="pane-source" role="tabpanel" aria-labelledby="tab-source" hidden>
-        <div class="group">
-          <h3 class="gtitle">Music source <span class="hint">Where the current track comes from</span></h3>
-          <div class="providers" role="radiogroup" aria-label="Music source" id="providers"></div>
+        <div class="frow">
+          <span class="k" id="provLbl">Source</span>
+          <div class="v"><div class="seg" role="radiogroup" aria-labelledby="provLbl" id="providers"></div></div>
         </div>
-
-        <div class="group">
-          <div class="statusbox" id="statusBox">
-            <i class="dot" id="stDot"></i>
-            <div class="st"><div class="s1" id="stLine1"></div><div class="s2" id="stLine2"></div></div>
+        <div class="frow">
+          <span class="k">Status</span>
+          <div class="v">
+            <div class="status">
+              <div class="s1"><i class="dot" id="stDot"></i><span id="stLine1"></span></div>
+              <div class="s2" id="stLine2"></div>
+            </div>
             <button type="button" id="testBtn"></button>
           </div>
         </div>
 
-        <!-- Manual -->
-        <div class="group" id="cfg-manual" hidden>
-          <h3 class="gtitle">Manual mode</h3>
-          <p class="p">You control the track right from the <b>live Now Playing deck</b> — type a title and artist, hit <b>Set Playing</b>, and the OBS overlay and <code>!song</code> update instantly. Upload cover art there too.</p>
-          <p class="p">Great for DJ sets, vinyl, live performance, or any player that doesn't scrobble.</p>
-          <div class="test-row"><button type="button" id="demoBtn"></button><span class="test-result" id="demoResult"></span></div>
+        <div id="cfg-manual" hidden>
+          <div class="frow">
+            <span class="k">Demo</span>
+            <div class="v"><button type="button" id="demoBtn">Load demo track</button><span class="sub" id="demoResult"></span></div>
+          </div>
+          <div class="hint">Set tracks and cover art from the Now Playing panel.</div>
         </div>
 
-        <!-- Last.fm -->
-        <div class="group" id="cfg-lastfm" hidden>
-          <h3 class="gtitle">Last.fm <span class="hint">Works with Spotify, Apple Music, YouTube Music, foobar2000 &amp; more via scrobbling</span></h3>
-          <div class="fields">
-            <div class="field">
-              <label for="lfmUser">Last.fm username</label>
-              <input type="text" id="lfmUser" maxlength="120" placeholder="your-username" autocomplete="off" spellcheck="false" />
-            </div>
-            <div class="field">
-              <label for="pollLfm">Poll interval</label>
-              <div class="unit"><input type="number" id="pollLfm" min="3" max="30" step="1" /><span class="u">sec</span></div>
-            </div>
+        <div id="cfg-lastfm" hidden>
+          <div class="frow">
+            <label class="k" for="lfmUser">Username</label>
+            <div class="v"><input type="text" id="lfmUser" maxlength="120" autocomplete="off" spellcheck="false" /></div>
           </div>
-          <div class="gtitle" style="margin-top:16px">Credentials</div>
-          <div class="creds" id="lfmCreds"></div>
-          <div class="gtitle" style="margin-top:16px">How to connect</div>
-          <ol class="steps">
-            <li><span>Create a free API account at <button type="button" class="link" data-href="https://www.last.fm/api/account/create">last.fm/api/account/create</button>.</span></li>
-            <li><span>Paste the <b>API Key</b> into <b>Plugin Settings → Last.fm API Key</b> (stored encrypted).</span></li>
-            <li><span>Enter your Last.fm username above, make sure your player scrobbles, then hit <b>Test Poll</b>.</span></li>
-          </ol>
+          <div class="frow">
+            <label class="k" for="pollLfm">Poll every</label>
+            <div class="v"><input type="number" class="narrow" id="pollLfm" min="3" max="30" step="1" /><span class="unit">sec</span></div>
+          </div>
+          <div class="frow">
+            <span class="k">API key</span>
+            <div class="v"><span class="cs" id="lfmKey"></span></div>
+          </div>
+          <div class="hint">Get a key at <button type="button" class="link" data-href="https://www.last.fm/api/account/create">last.fm/api</button></div>
         </div>
 
-        <!-- Spotify -->
-        <div class="group" id="cfg-spotify" hidden>
-          <h3 class="gtitle">Spotify <span class="hint">Spotify Web API · includes live progress</span></h3>
-          <div class="fields">
-            <div class="field">
-              <label for="spClient">Spotify Client ID</label>
-              <input type="text" id="spClient" class="mono" maxlength="120" placeholder="32-character client id" autocomplete="off" spellcheck="false" />
-            </div>
-            <div class="field">
-              <label for="pollSp">Poll interval</label>
-              <div class="unit"><input type="number" id="pollSp" min="3" max="30" step="1" /><span class="u">sec</span></div>
-            </div>
+        <div id="cfg-spotify" hidden>
+          <div class="frow">
+            <label class="k" for="spClient">Client ID</label>
+            <div class="v"><input type="text" id="spClient" maxlength="120" autocomplete="off" spellcheck="false" /></div>
           </div>
-          <div class="gtitle" style="margin-top:16px">Credentials</div>
-          <div class="creds" id="spCreds"></div>
-          <div class="gtitle" style="margin-top:16px">How to connect</div>
-          <ol class="steps">
-            <li><span>Create an app at <button type="button" class="link" data-href="https://developer.spotify.com/dashboard">developer.spotify.com/dashboard</button> and copy its <b>Client ID</b> above.</span></li>
-            <li><span>Put the <b>Client Secret</b> in <b>Plugin Settings → Spotify Client Secret</b>.</span></li>
-            <li><span>Generate a refresh token with the <code>user-read-currently-playing</code> scope and save it as <b>Plugin Settings → Spotify Refresh Token</b>.</span></li>
-            <li><span>Play something on Spotify, then hit <b>Test Poll</b>.</span></li>
-          </ol>
+          <div class="frow">
+            <label class="k" for="pollSp">Poll every</label>
+            <div class="v"><input type="number" class="narrow" id="pollSp" min="3" max="30" step="1" /><span class="unit">sec</span></div>
+          </div>
+          <div class="frow">
+            <span class="k">Client secret</span>
+            <div class="v"><span class="cs" id="spSecret"></span></div>
+          </div>
+          <div class="frow">
+            <span class="k">Refresh token</span>
+            <div class="v"><span class="cs" id="spRefresh"></span></div>
+          </div>
+          <div class="hint">Token scope <code>user-read-currently-playing</code> · <button type="button" class="link" data-href="https://developer.spotify.com/dashboard">Spotify dashboard</button></div>
         </div>
       </section>
 
-      <!-- ================= Overlay & !song ================= -->
+      <!-- Overlay -->
       <section class="pane" id="pane-overlay" role="tabpanel" aria-labelledby="tab-overlay" hidden>
         <div class="preview">
           <div class="pv card" id="pv">
@@ -425,78 +367,69 @@
           <div class="pv-cap" id="pvCap"></div>
         </div>
 
-        <div class="group">
-          <h3 class="gtitle">Style</h3>
-          <div class="fields">
-            <div class="field">
-              <span class="flabel" id="themeLbl">Theme</span>
-              <div class="seg" role="group" aria-labelledby="themeLbl" id="themeSeg">
-                <button type="button" data-theme="card" aria-pressed="false">Card</button>
-                <button type="button" data-theme="compact" aria-pressed="false">Compact</button>
-                <button type="button" data-theme="minimal" aria-pressed="false">Minimal</button>
-              </div>
-            </div>
-            <div class="field">
-              <label for="accentHex">Accent color</label>
-              <div class="inline">
-                <input type="color" id="accentPick" aria-label="Pick accent color" />
-                <input type="text" id="accentHex" class="mono" maxlength="7" spellcheck="false" />
-              </div>
-              <div class="swatches" id="swatches"></div>
+        <div class="frow">
+          <span class="k" id="themeLbl">Theme</span>
+          <div class="v">
+            <div class="seg" role="group" aria-labelledby="themeLbl" id="themeSeg">
+              <button type="button" data-theme="card" aria-pressed="false">Card</button>
+              <button type="button" data-theme="compact" aria-pressed="false">Compact</button>
+              <button type="button" data-theme="minimal" aria-pressed="false">Minimal</button>
             </div>
           </div>
         </div>
-
-        <div class="group">
-          <h3 class="gtitle">Display</h3>
-          <div class="toggles" id="toggles"></div>
-        </div>
-
-        <div class="group">
-          <h3 class="gtitle"><span>!song chat command</span><span class="sp"></span></h3>
-          <div class="switch-row">
-            <div class="txt"><div class="t1">Answer <span id="trigEcho">!song</span> in Twitch chat</div><div class="t2">Also responds to <code>!music</code> and <code>!np</code> · 10s cooldown · everyone</div></div>
-            <button type="button" class="switch" role="switch" id="cmdSwitch" aria-checked="false" aria-label="Enable song command"><span class="track"></span></button>
+        <div class="frow">
+          <label class="k" for="accentHex">Accent</label>
+          <div class="v">
+            <input type="color" id="accentPick" aria-label="Pick accent color" />
+            <input type="text" id="accentHex" class="hex" maxlength="7" spellcheck="false" />
+            <div class="swatches" id="swatches"></div>
           </div>
-          <div id="cmdBlock" style="margin-top:10px">
-            <div class="fields">
-              <div class="field">
-                <label for="cmdTrigger">Trigger</label>
-                <input type="text" id="cmdTrigger" class="mono" maxlength="33" spellcheck="false" autocomplete="off" />
-                <span class="help" id="trigHelp">Letters, numbers, - and _ · up to 32 characters</span>
-              </div>
-              <div class="field span">
-                <label for="cmdTemplate">Response</label>
-                <input type="text" id="cmdTemplate" maxlength="300" spellcheck="false" autocomplete="off" />
-                <div class="tokens" id="tokens"></div>
-              </div>
+        </div>
+        <div id="toggles"></div>
+
+        <div class="frow">
+          <span class="k">Chat command</span>
+          <div class="v">
+            <button type="button" class="switch" role="switch" id="cmdSwitch" aria-checked="false" aria-label="Enable song command"></button>
+            <span class="sub">Answers <span id="trigEcho">!song</span>, !music, !np</span>
+          </div>
+        </div>
+        <div id="cmdBlock">
+          <div class="frow">
+            <label class="k" for="cmdTrigger">Trigger</label>
+            <div class="v">
+              <input type="text" id="cmdTrigger" class="hex" maxlength="33" spellcheck="false" autocomplete="off" />
+              <span class="sub" id="trigHelp"></span>
             </div>
-            <div class="chat-preview"><span class="who">Stagehand:</span><span class="msg" id="chatPreview"></span></div>
+          </div>
+          <div class="frow">
+            <label class="k" for="cmdTemplate">Response</label>
+            <div class="v col">
+              <input type="text" id="cmdTemplate" maxlength="300" spellcheck="false" autocomplete="off" />
+              <div class="tokens" id="tokens"></div>
+            </div>
+          </div>
+          <div class="frow">
+            <span class="k">Preview</span>
+            <div class="v"><div class="chat-line"><b>Stagehand</b><span id="chatPreview"></span></div></div>
           </div>
         </div>
       </section>
 
-      <!-- ================= OBS Source ================= -->
+      <!-- OBS -->
       <section class="pane" id="pane-obs" role="tabpanel" aria-labelledby="tab-obs" hidden>
-        <div class="group">
-          <div class="src">
-            <div class="src-head"><span class="t1">Now Playing Browser Source</span><span class="help">Transparent · updates instantly over SSE</span></div>
-            <div class="src-body">
-              <div class="callout" id="obsPending" hidden></div>
-              <div class="url-row">
-                <input type="text" id="obsUrl" readonly aria-label="Overlay URL" placeholder="Overlay server starting…" />
-                <button type="button" class="primary" id="copyBtn"></button>
-              </div>
-              <div class="dims" id="dims"></div>
-              <ol class="steps">
-                <li><span>In OBS, add a <b>Browser</b> source and paste the URL above.</span></li>
-                <li><span>Set <b>Width</b> and <b>Height</b> to the size for your theme (see above).</span></li>
-                <li><span>Leave <b>Custom CSS</b> empty — the background is already transparent.</span></li>
-                <li><span>Optional: append <code>?theme=compact</code> (or <code>card</code> / <code>minimal</code>) to run several styles from one config.</span></li>
-              </ol>
-            </div>
+        <div class="frow">
+          <label class="k" for="obsUrl">Browser source</label>
+          <div class="v">
+            <input type="text" id="obsUrl" readonly placeholder="Overlay server starting…" style="flex:1" />
+            <button type="button" id="copyBtn"></button>
           </div>
         </div>
+        <div class="frow">
+          <span class="k">Size</span>
+          <div class="v"><div class="dimlist" id="dims"></div></div>
+        </div>
+        <div class="hint">Add <code>?theme=compact</code> to the URL to override the theme per source.</div>
       </section>
     </main>
   </div>
@@ -508,16 +441,9 @@
       var api = window.stagehandPlugin
 
       var ICONS = {
-        note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-        hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
-        radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/>',
-        disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M16.5 7.5a6 6 0 0 1 1.5 3"/>',
-        refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
-        sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+        refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
         copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-        check: '<path d="M20 6 9 17l-5-5"/>',
-        x: '<path d="M18 6 6 18M6 6l12 12"/>',
-        alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>'
+        check: '<path d="M20 6 9 17l-5-5"/>'
       }
       var SVGNS = 'http://www.w3.org/2000/svg'
       function icon(name) {
@@ -544,22 +470,22 @@
       function errMsg(e) { return e && e.message ? e.message : String(e || 'Something went wrong') }
 
       var PROVIDERS = [
-        { id: 'manual', name: 'Manual', desc: 'Type tracks in the live deck', icon: 'hand' },
-        { id: 'lastfm', name: 'Last.fm', desc: 'Any player that scrobbles', icon: 'radio' },
-        { id: 'spotify', name: 'Spotify', desc: 'Spotify Web API with progress', icon: 'disc' }
+        { id: 'manual', name: 'Manual' },
+        { id: 'lastfm', name: 'Last.fm' },
+        { id: 'spotify', name: 'Spotify' }
       ]
       var PROVIDER_NAMES = { manual: 'Manual', lastfm: 'Last.fm', spotify: 'Spotify' }
       var DIMS = [
-        { id: 'card', name: 'Card', w: 460, h: 120, d: 'Cover art, title, artist, album & progress' },
-        { id: 'compact', name: 'Compact', w: 420, h: 64, d: 'Single-row lower-third strip' },
-        { id: 'minimal', name: 'Minimal', w: 420, h: 80, d: 'Typography only, no box' }
+        { id: 'card', name: 'Card', w: 460, h: 120 },
+        { id: 'compact', name: 'Compact', w: 420, h: 64 },
+        { id: 'minimal', name: 'Minimal', w: 420, h: 80 }
       ]
       var SWATCHES = ['#e53935', '#f59e0b', '#34d399', '#38bdf8', '#a78bfa', '#f472b6', '#faf9f5']
       var TOGGLES = [
-        { key: 'hideWhenPaused', t1: 'Hide when paused', t2: 'Fade the overlay out when nothing is playing' },
-        { key: 'showAlbumArt', t1: 'Show album art', t2: 'Uploaded cover, or an accent-tinted vinyl' },
-        { key: 'showProgress', t1: 'Show progress bar', t2: 'When the source reports track length' },
-        { key: 'showEqualizer', t1: 'Show equalizer', t2: 'Animated 3-bar meter while playing' }
+        { key: 'hideWhenPaused', label: 'Hide when paused' },
+        { key: 'showAlbumArt', label: 'Album art' },
+        { key: 'showProgress', label: 'Progress bar' },
+        { key: 'showEqualizer', label: 'Equalizer' }
       ]
       var SAMPLE = { title: 'Midnight City (Synthwave Session)', artist: 'Neon Drift', album: 'After Hours Live', isPlaying: true, durationMs: 243000, progressMs: 74000 }
       var TRIGGER_RE = /^![a-z0-9_-]{1,32}$/
@@ -574,24 +500,25 @@
       function setSave(kind, text) {
         var el = $('save')
         el.className = 'save' + (kind ? ' ' + kind : '')
-        $('saveLbl').textContent = text
+        el.textContent = text
+        el.title = text
       }
       function rpc(channel, payload) {
         if (!api || !api.ipc || typeof api.ipc.invoke !== 'function') {
-          return Promise.reject(new Error('Stagehand plugin bridge is unavailable.'))
+          return Promise.reject(new Error('Plugin bridge unavailable'))
         }
         return Promise.resolve(api.ipc.invoke(channel, payload)).then(function (res) {
-          if (!res || res.ok === false) throw new Error((res && res.error) || 'Request failed: ' + channel)
+          if (!res || res.ok === false) throw new Error((res && res.error) || 'Request failed')
           if (res.data && typeof res.data === 'object' && res.data.config) applyState(res.data)
           return res.data
         })
       }
       function save(patch) {
         pending++
-        setSave('saving', 'Saving…')
+        setSave('', 'Saving…')
         return rpc('updateConfig', patch).then(function (st) {
           pending--
-          if (!pending) setSave('saved', 'Saved')
+          if (!pending) setSave('', 'Saved')
           return st
         }, function (e) {
           pending--
@@ -616,7 +543,6 @@
         if (debouncers[key]) { clearTimeout(debouncers[key]); debouncers[key] = null }
         fn()
       }
-
       function setIfIdle(input, value) {
         if (document.activeElement === input) return
         var v = value == null ? '' : String(value)
@@ -625,9 +551,6 @@
 
       // ---------- Build ----------
       function build() {
-        $('brandMark').appendChild(icon('note'))
-
-        // Tabs
         var tabs = document.querySelectorAll('.tab')
         for (var i = 0; i < tabs.length; i++) {
           tabs[i].addEventListener('click', function (e) { selectTab(e.currentTarget.getAttribute('data-tab')) })
@@ -640,20 +563,13 @@
           })
         }
 
-        // Provider picker
+        // Source picker
         var prov = $('providers')
         PROVIDERS.forEach(function (p) {
-          var b = h('button', 'prov')
+          var b = h('button', '', p.name)
           b.type = 'button'
           b.setAttribute('role', 'radio')
           b.setAttribute('data-provider', p.id)
-          var pi = h('span', 'pi')
-          pi.appendChild(icon(p.icon))
-          var pt = h('span', 'pt')
-          pt.appendChild(h('span', 'pn', p.name))
-          pt.appendChild(h('span', 'pd', p.desc))
-          b.appendChild(pi)
-          b.appendChild(pt)
           b.addEventListener('click', function () {
             if (!state || state.config.provider === p.id) return
             testMsg = { text: '', kind: '' }
@@ -661,24 +577,32 @@
             renderSourcePane()
             save({ provider: p.id }).catch(function () {})
           })
+          b.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+            e.preventDefault()
+            var btns = prov.querySelectorAll('button')
+            var idx = Array.prototype.indexOf.call(btns, e.currentTarget) + (e.key === 'ArrowRight' ? 1 : -1)
+            var next = btns[(idx + btns.length) % btns.length]
+            next.focus()
+            next.click()
+          })
           prov.appendChild(b)
         })
 
-        setBtn($('testBtn'), 'refresh', 'Test Poll')
+        setBtn($('testBtn'), 'refresh', 'Test poll')
         $('testBtn').addEventListener('click', function () {
           var btn = $('testBtn')
           if (btn.disabled) return
-          // Make sure pending text edits land before we poll.
           flushSourceInputs()
           btn.disabled = true
           btn.classList.add('busy')
-          testMsg = { text: 'Polling ' + PROVIDER_NAMES[state.config.provider] + '…', kind: '' }
+          testMsg = { text: 'Polling…', kind: '' }
           renderStatus()
           Promise.resolve(lastSave).then(function () { return rpc('pollNow') }).then(function (st) {
             if (st && st.status === 'connected') {
               testMsg = st.track
-                ? { text: 'Connected — ' + st.track.title + (st.track.artist ? ' — ' + st.track.artist : '') + (st.track.isPlaying ? '' : ' (paused)'), kind: 'ok' }
-                : { text: 'Connected — nothing playing right now.', kind: 'ok' }
+                ? { text: st.track.title + (st.track.artist ? ' — ' + st.track.artist : '') + (st.track.isPlaying ? '' : ' (paused)'), kind: 'ok' }
+                : { text: 'Connected · nothing playing', kind: 'ok' }
             } else if (st && st.lastError) {
               testMsg = { text: st.lastError, kind: 'err' }
             } else {
@@ -693,16 +617,15 @@
           })
         })
 
-        setBtn($('demoBtn'), 'sparkle', 'Load Demo Track')
         $('demoBtn').addEventListener('click', function () {
           var btn = $('demoBtn')
           btn.disabled = true
           rpc('loadDemoTrack').then(function () {
-            $('demoResult').textContent = 'Demo track is live on the deck and overlay.'
-            $('demoResult').className = 'test-result ok'
+            $('demoResult').textContent = 'Demo track loaded'
+            $('demoResult').className = 'sub'
           }, function (e) {
             $('demoResult').textContent = errMsg(e)
-            $('demoResult').className = 'test-result err'
+            $('demoResult').className = 'sub err'
           }).then(function () { btn.disabled = false })
         })
 
@@ -716,7 +639,6 @@
           })
         }
 
-        // Last.fm / Spotify inputs
         $('lfmUser').addEventListener('input', function () { debounce('lfmUser', saveLfmUser, 600) })
         $('lfmUser').addEventListener('change', function () { flush('lfmUser', saveLfmUser) })
         $('spClient').addEventListener('input', function () { debounce('spClient', saveSpClient, 600) })
@@ -761,29 +683,27 @@
         })
         $('accentHex').addEventListener('blur', function () { if (state) $('accentHex').value = state.config.overlay.accentColor })
 
-        // Toggles
+        // Display toggles
         TOGGLES.forEach(function (t) {
-          var row = h('div', 'switch-row')
-          var txt = h('div', 'txt')
-          txt.appendChild(h('div', 't1', t.t1))
-          txt.appendChild(h('div', 't2', t.t2))
+          var row = h('div', 'frow')
+          row.appendChild(h('span', 'k', t.label))
+          var v = h('div', 'v')
           var sw = h('button', 'switch')
           sw.type = 'button'
           sw.setAttribute('role', 'switch')
-          sw.setAttribute('aria-label', t.t1)
+          sw.setAttribute('aria-label', t.label)
           sw.setAttribute('data-key', t.key)
-          sw.appendChild(h('span', 'track'))
           sw.addEventListener('click', function () {
             var patch = {}
             patch[t.key] = !state.config.overlay[t.key]
             saveOverlay(patch)
           })
-          row.appendChild(txt)
-          row.appendChild(sw)
+          v.appendChild(sw)
+          row.appendChild(v)
           $('toggles').appendChild(row)
         })
 
-        // !song
+        // Chat command
         $('cmdSwitch').addEventListener('click', function () {
           var next = !state.config.enableSongCommand
           state.config.enableSongCommand = next
@@ -821,27 +741,22 @@
         })
 
         // OBS
-        setBtn($('copyBtn'), 'copy', 'Copy URL')
+        setBtn($('copyBtn'), 'copy', 'Copy')
         $('copyBtn').addEventListener('click', function () {
           var url = $('obsUrl').value
           if (!url) return
           copyText(url).then(function (ok) {
             setBtn($('copyBtn'), ok ? 'check' : 'copy', ok ? 'Copied' : 'Copy failed')
-            setTimeout(function () { setBtn($('copyBtn'), 'copy', 'Copy URL') }, 1600)
+            setTimeout(function () { setBtn($('copyBtn'), 'copy', 'Copy') }, 1600)
           })
         })
         $('obsUrl').addEventListener('focus', function () { $('obsUrl').select() })
         DIMS.forEach(function (d) {
-          var c = h('div', 'dim-card')
-          c.setAttribute('data-theme', d.id)
-          var dn = h('div', 'dn')
-          dn.appendChild(h('span', '', d.name))
-          var cur = h('span', 'cur', 'Current')
-          dn.appendChild(cur)
-          c.appendChild(dn)
-          c.appendChild(h('div', 'dv', d.w + ' × ' + d.h))
-          c.appendChild(h('div', 'dd', d.d))
-          $('dims').appendChild(c)
+          var r = h('div', 'dimrow')
+          r.setAttribute('data-theme', d.id)
+          r.appendChild(h('span', 'dn', d.name))
+          r.appendChild(h('span', '', d.w + ' × ' + d.h))
+          $('dims').appendChild(r)
         })
 
         setInterval(function () {
@@ -881,12 +796,12 @@
         return t.charAt(0) === '!' ? t : '!' + t
       }
       function validateTrigger() {
-        var t = normTrigger($('cmdTrigger').value)
+        var raw = $('cmdTrigger').value.trim()
+        var t = normTrigger(raw)
         var ok = TRIGGER_RE.test(t)
-        $('trigHelp').textContent = ok || !$('cmdTrigger').value.trim()
-          ? 'Letters, numbers, - and _ · up to 32 characters'
-          : 'Invalid trigger — use letters, numbers, - and _ only'
-        $('trigHelp').style.color = ok || !$('cmdTrigger').value.trim() ? '' : '#f0a3a3'
+        var help = $('trigHelp')
+        help.textContent = ok || !raw ? '' : 'Letters, numbers, - and _ only'
+        help.className = 'sub' + (ok || !raw ? '' : ' err')
         $('trigEcho').textContent = ok ? t : (state ? state.config.songCommandTrigger : '!song')
         return ok ? t : ''
       }
@@ -940,7 +855,7 @@
         if (!built) build()
         if ($('loading').hidden === false) {
           $('loading').hidden = true
-          setSave('', 'All changes saved')
+          setSave('', 'Saved')
           selectTab(activeTab)
         }
         renderSourcePane()
@@ -948,9 +863,14 @@
         renderObsPane()
       }
 
+      function credText(el, ok, okText) {
+        el.textContent = ok ? okText : 'Set in Plugin Settings'
+        el.className = 'cs ' + (ok ? 'ok' : 'miss')
+      }
+
       function renderSourcePane() {
         var cfg = state.config
-        var btns = $('providers').querySelectorAll('.prov')
+        var btns = $('providers').querySelectorAll('button')
         for (var i = 0; i < btns.length; i++) {
           var on = btns[i].getAttribute('data-provider') === cfg.provider
           btns[i].setAttribute('aria-checked', on ? 'true' : 'false')
@@ -965,32 +885,10 @@
         setIfIdle($('pollLfm'), cfg.pollIntervalSec)
         setIfIdle($('pollSp'), cfg.pollIntervalSec)
 
-        renderCreds($('lfmCreds'), [
-          { ok: Boolean(cfg.lastfmUsername), name: 'Last.fm username', okText: 'Set', missText: 'Missing', sub: cfg.lastfmUsername ? 'Polling recent tracks for ' + cfg.lastfmUsername : 'Enter it above' },
-          { ok: state.hasLastfmKey, name: 'Last.fm API Key', okText: 'Saved', missText: 'Not set', sub: state.hasLastfmKey ? 'Stored securely in Plugin Settings' : 'Set your Last.fm API Key in Plugin Settings' }
-        ])
-        renderCreds($('spCreds'), [
-          { ok: Boolean(cfg.spotifyClientId), name: 'Client ID', okText: 'Set', missText: 'Missing', sub: cfg.spotifyClientId ? 'Saved with this plugin' : 'Enter it above' },
-          { ok: state.hasSpotifySecret, name: 'Client Secret', okText: 'Saved', missText: 'Not set', sub: state.hasSpotifySecret ? 'Stored securely in Plugin Settings' : 'Set in Plugin Settings' },
-          { ok: state.hasSpotifyRefresh, name: 'Refresh Token', okText: 'Saved', missText: 'Not set', sub: state.hasSpotifyRefresh ? 'Stored securely in Plugin Settings' : 'Set in Plugin Settings' }
-        ])
+        credText($('lfmKey'), state.hasLastfmKey, 'Key saved')
+        credText($('spSecret'), state.hasSpotifySecret, 'Saved')
+        credText($('spRefresh'), state.hasSpotifyRefresh, 'Saved')
         renderStatus()
-      }
-
-      function renderCreds(el, rows) {
-        clearKids(el)
-        rows.forEach(function (r) {
-          var row = h('div', 'cred ' + (r.ok ? 'ok' : 'miss'))
-          var ci = h('span', 'ci')
-          ci.appendChild(icon(r.ok ? 'check' : 'alert'))
-          var cn = h('div', 'cn')
-          cn.appendChild(h('div', 'c1', r.name))
-          cn.appendChild(h('div', 'c2', r.sub))
-          row.appendChild(ci)
-          row.appendChild(cn)
-          row.appendChild(h('span', 'cs', r.ok ? r.okText : r.missText))
-          el.appendChild(row)
-        })
       }
 
       function renderStatus() {
@@ -1000,39 +898,45 @@
         var l1 = ''
         var l2 = ''
         var tr = state.track
-        if (cfg.provider === 'manual') {
+        var manual = cfg.provider === 'manual'
+        if (manual) {
           dot += ' ok'
-          l1 = 'Manual mode'
-          l2 = tr ? 'Showing: ' + tr.title + (tr.artist ? ' — ' + tr.artist : '') + (tr.isPlaying ? '' : ' (paused)') : 'No track set — use the live deck to set one.'
+          l1 = tr ? (tr.isPlaying ? 'Playing' : 'Paused') : 'No track'
+          l2 = tr ? tr.title + (tr.artist ? ' — ' + tr.artist : '') : ''
         } else if (state.status === 'connected') {
           dot += ' ok'
-          l1 = 'Connected to ' + name
-          l2 = tr ? (tr.isPlaying ? 'Now playing: ' : 'Last played: ') + tr.title + (tr.artist ? ' — ' + tr.artist : '') : 'Nothing playing right now'
+          l1 = 'Connected'
+          l2 = tr ? tr.title + (tr.artist ? ' — ' + tr.artist : '') + (tr.isPlaying ? '' : ' (paused)') : 'Nothing playing'
         } else if (state.status === 'connecting') {
           dot += ' warn'
-          l1 = 'Connecting to ' + name + '…'
+          l1 = 'Connecting…'
         } else if (state.status === 'needs_setup') {
           dot += ' warn'
-          l1 = name + ' needs setup'
-          l2 = state.lastError || 'Fill in the details below, then Test Poll.'
+          l1 = 'Needs setup'
+          l2 = state.lastError || ''
         } else if (state.status === 'error') {
           dot += ' err'
-          l1 = name + ' error'
-          l2 = state.lastError || 'The last poll failed.'
+          l1 = 'Error'
+          l2 = state.lastError || 'Last poll failed'
         } else {
-          l1 = name
-          l2 = 'Ready'
+          l1 = 'Ready'
         }
-        if (cfg.provider !== 'manual') l1 += ' · every ' + cfg.pollIntervalSec + 's'
-        if (testMsg.text && cfg.provider !== 'manual') {
+        if (!manual) l1 += ' · ' + name + ' every ' + cfg.pollIntervalSec + 's'
+        var kind = ''
+        if (testMsg.text && !manual) {
           l2 = testMsg.text
+          kind = testMsg.kind
+        } else if (!manual && state.status === 'error') {
+          kind = 'err'
         }
         $('stDot').className = dot
         $('stLine1').textContent = l1
+        $('stLine1').title = l1
         var s2 = $('stLine2')
         s2.textContent = l2
-        s2.style.color = testMsg.kind === 'ok' && cfg.provider !== 'manual' ? '#8fe0bd' : testMsg.kind === 'err' && cfg.provider !== 'manual' ? '#f0a3a3' : ''
-        $('testBtn').hidden = cfg.provider === 'manual'
+        s2.hidden = !l2
+        s2.className = 's2' + (kind ? ' ' + kind : '')
+        $('testBtn').hidden = manual
       }
 
       // Vinyl used by the preview whenever no local (CSP-safe) cover is available.
@@ -1048,13 +952,13 @@
         '<circle cx="45" cy="45" r="3" fill="#ffffff" fill-opacity="0.18"/>' +
         '<circle cx="50" cy="50" r="2.2" fill="#0d0d0d"/>'
       var pvArtUrl = null
+      var sampleStart = Date.now()
 
       function previewTrack() {
         var tr = state.track
         if (tr && tr.title) return { t: tr, sample: false }
         return { t: SAMPLE, sample: true, at: sampleStart }
       }
-      var sampleStart = Date.now()
 
       function renderOverlayPane() {
         var cfg = state.config
@@ -1071,7 +975,7 @@
         for (var t = 0; t < tg.length; t++) tg[t].setAttribute('aria-checked', ov[tg[t].getAttribute('data-key')] ? 'true' : 'false')
 
         $('cmdSwitch').setAttribute('aria-checked', cfg.enableSongCommand ? 'true' : 'false')
-        $('cmdBlock').className = cfg.enableSongCommand ? '' : 'disabled-block'
+        $('cmdBlock').className = cfg.enableSongCommand ? '' : 'off'
         setIfIdle($('cmdTrigger'), cfg.songCommandTrigger)
         setIfIdle($('cmdTemplate'), cfg.songCommandTemplate)
         validateTrigger()
@@ -1087,6 +991,7 @@
         $('pvTitle').textContent = tr.title || 'Untitled'
         $('pvArtist').textContent = tr.artist || 'Unknown Artist'
         $('pvAlbum').textContent = tr.album || ''
+        // CSP-safe: only the local panel media URL is ever loaded.
         var art = p.sample ? '' : (tr.artPanelUrl || '')
         if (art !== pvArtUrl) {
           pvArtUrl = art
@@ -1103,7 +1008,7 @@
           }
         }
         var dim = DIMS.filter(function (d) { return d.id === ov.theme })[0] || DIMS[0]
-        var cap = (p.sample ? 'Sample track' : 'Live track') + ' · ' + dim.name + ' ' + dim.w + '×' + dim.h
+        var cap = (p.sample ? 'Sample' : 'Live') + ' · ' + dim.w + ' × ' + dim.h
         if (!tr.isPlaying && ov.hideWhenPaused) cap += ' · hidden while paused'
         $('pvCap').textContent = cap
         tickPreview()
@@ -1146,33 +1051,23 @@
       function renderObsPane() {
         var url = state.overlayUrl || ''
         if ($('obsUrl').value !== url) $('obsUrl').value = url
+        $('obsUrl').title = url
         $('copyBtn').disabled = !url
-        var pend = $('obsPending')
-        clearKids(pend)
-        if (!url) {
-          pend.appendChild(icon('alert'))
-          pend.appendChild(h('span', '', 'The overlay server is still starting. The URL will appear here in a moment.'))
-          pend.hidden = false
-        } else {
-          pend.hidden = true
-        }
         var theme = state.config.overlay.theme
-        var cards = $('dims').querySelectorAll('.dim-card')
-        for (var i = 0; i < cards.length; i++) {
-          var cur = cards[i].getAttribute('data-theme') === theme
-          cards[i].setAttribute('aria-current', cur ? 'true' : 'false')
-          cards[i].querySelector('.cur').hidden = !cur
+        var rows = $('dims').querySelectorAll('.dimrow')
+        for (var i = 0; i < rows.length; i++) {
+          rows[i].setAttribute('aria-current', rows[i].getAttribute('data-theme') === theme ? 'true' : 'false')
         }
       }
 
       // ---------- Boot ----------
       if (!api || !api.ipc) {
-        $('loading').textContent = 'Stagehand plugin bridge unavailable.'
+        $('loading').textContent = 'Plugin bridge unavailable'
         return
       }
       if (typeof api.ipc.on === 'function') api.ipc.on('state', function (next) { applyState(next) })
       rpc('getState').catch(function (e) {
-        $('loading').textContent = 'Could not load settings: ' + errMsg(e)
+        $('loading').textContent = errMsg(e)
         setSave('error', 'Load failed')
       })
     })()

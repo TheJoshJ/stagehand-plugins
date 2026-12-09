@@ -1,13 +1,18 @@
 {
   "id": "automations",
   "name": "Automations",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Connect Twitch events, chat commands, global hotkeys, and every Stagehand plugin together with visual When → Do automation rules.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/automations",
   "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/automations/banner.png",
-  "tags": ["Automation", "Twitch", "Hotkeys", "Bus"],
-  "changelog": "v1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
+  "tags": [
+    "Automation",
+    "Twitch",
+    "Hotkeys",
+    "Bus"
+  ],
+  "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
   "icon": {
     "type": "heroicon",
     "name": "BoltIcon"

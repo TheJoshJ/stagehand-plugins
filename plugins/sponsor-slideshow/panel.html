@@ -7,30 +7,26 @@
   <style>
     :root {
       color-scheme: dark;
-      --canvas: #0d0d0d;
-      --surface: #141413;
-      --input: #0a0a0a;
-      --raised: #1c1c1b;
-      --hover: #1a1a19;
-      --hairline: #1f1f1e;
-      --border: #262624;
-      --border-hi: #3a3a37;
-      --fg: #faf9f5;
-      --muted: #8f8d87;
-      --faint: #5f5e58;
-      --accent: #e53935;
-      --accent-hi: #ef4b47;
-      --accent-tint: rgba(229, 57, 53, 0.12);
-      --accent-line: rgba(229, 57, 53, 0.55);
-      --amber: #e8a33d;
-      --amber-tint: rgba(232, 163, 61, 0.12);
-      --amber-line: rgba(232, 163, 61, 0.5);
-      --err-fg: #f0a3a3;
-      --font: 'Figtree Variable', 'Figtree', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      --mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
+      --canvas: #0c0c0b;
+      --surface: #151514;
+      --hover: #1e1e1d;
+      --line: #1f1f1e;
+      --ctl: #2a2a28;
+      --ctl-strong: #383835;
+      --fg: #f5f4f0;
+      --muted: #8c8b85;
+      --faint: #5c5b56;
+      --accent: #c83232;
+      --accent-hover: #b02b2b;
+      --accent-text: #e46a6a;
+      --font: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    * { user-select: none; -webkit-user-select: none; }
+    input { user-select: text; -webkit-user-select: text; }
     [hidden] { display: none !important; }
+
     html, body {
       margin: 0;
       min-height: 100%;
@@ -43,515 +39,364 @@
       -webkit-font-smoothing: antialiased;
     }
     body { overflow-x: hidden; overflow-y: auto; }
-    button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
+    button, input, select { font: inherit; color: inherit; margin: 0; }
     button { cursor: pointer; }
-    :focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
+    :is(button, input, select, [tabindex]):focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
     ::-webkit-scrollbar-track { background: transparent; }
-    .mono { font-family: var(--mono); }
+    ::-webkit-scrollbar-thumb { background: var(--ctl); border-radius: 4px; border: 2px solid var(--canvas); }
 
     svg.i {
-      width: 14px; height: 14px; flex-shrink: 0;
-      fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+      width: 14px; height: 14px; flex: none; display: block;
+      fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
     }
-    svg.i.dots { stroke-width: 2.8; }
+    svg.i.dots { stroke-width: 2.6; }
 
-    /* ---------- Buttons & fields ---------- */
+    /* ---------- Controls ---------- */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      height: 30px; padding: 0 12px; min-width: 0;
-      border-radius: 5px; border: 1px solid var(--border);
+      height: 28px; padding: 0 10px; min-width: 0;
+      border: 1px solid var(--ctl); border-radius: 5px;
       background: var(--surface); color: var(--fg);
       font-size: 12px; font-weight: 500; white-space: nowrap;
-      transition: background 90ms, border-color 90ms, color 90ms;
+      transition: background 100ms, border-color 100ms, color 100ms;
     }
-    .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--border-hi); }
-    .btn:active:not(:disabled) { background: #222220; }
+    .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--ctl-strong); }
     .btn:disabled { opacity: 0.4; cursor: default; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-    .btn.primary:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
     .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
     .btn.ghost:hover:not(:disabled) { background: var(--hover); border-color: transparent; color: var(--fg); }
-    .btn.sm { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 4px; gap: 5px; }
+    .btn.sm { height: 26px; padding: 0 8px; border-radius: 4px; font-size: 11.5px; gap: 5px; }
     .btn.icon { width: 26px; padding: 0; }
-    .btn.amber { background: var(--amber-tint); border-color: var(--amber-line); color: var(--amber); }
-    .btn.amber:hover:not(:disabled) { background: rgba(232, 163, 61, 0.18); border-color: var(--amber); }
-    .btn.armed { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.armed:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
-    .btn.ok { color: #9fd8a8; border-color: #2c4a31; }
-    .btn .lbl { overflow: hidden; text-overflow: ellipsis; }
+    .btn.armed, .btn.armed:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn[aria-pressed='true'] { background: var(--hover); border-color: var(--ctl-strong); }
 
     .field {
-      height: 28px; min-width: 0; width: 100%;
+      height: 26px; width: 100%; min-width: 0;
       padding: 0 8px;
-      border-radius: 4px; border: 1px solid var(--border);
-      background: var(--input); color: var(--fg);
+      border: 1px solid var(--ctl); border-radius: 4px;
+      background: var(--surface); color: var(--fg);
       font-size: 12px;
-      transition: border-color 90ms;
+      transition: border-color 100ms;
     }
-    .field:hover { border-color: var(--border-hi); }
+    .field:hover { border-color: var(--ctl-strong); }
     .field:focus { outline: none; border-color: var(--muted); }
     .field::placeholder { color: var(--faint); }
     input[type='number'].field::-webkit-inner-spin-button,
     input[type='number'].field::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    select.field { padding: 0 6px; cursor: pointer; }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-radius: 6px;
-      min-width: 0;
-    }
-
-    /* ---------- Layout ---------- */
-    .app {
-      max-width: 1000px;
-      margin: 0 auto;
-      padding: 12px;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-
-    .alert {
-      display: flex; align-items: flex-start; gap: 8px;
-      padding: 8px 10px;
-      border: 1px solid rgba(229, 57, 53, 0.4);
-      background: rgba(229, 57, 53, 0.08);
-      color: var(--err-fg);
-      border-radius: 5px;
-      font-size: 12px;
-    }
-    .alert .msg { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .alert .btn { height: 20px; width: 20px; padding: 0; color: var(--err-fg); }
-
-    /* ---------- Deck / Stage monitor ---------- */
-    .deck { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-    .monitor { display: flex; gap: 12px; align-items: stretch; min-width: 0; }
-    .screen {
-      position: relative; flex: 0 0 auto;
-      width: 176px; aspect-ratio: 16 / 9;
-      background: #070707;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-    .screen.live { border-color: var(--accent); }
-    .screen.paused { border-color: var(--amber-line); }
-    .screen img, .screen video {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      object-fit: contain; display: block;
-    }
-    .screen .ph {
-      position: absolute; inset: 0;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-      color: var(--faint); font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase;
-      background:
-        linear-gradient(var(--hairline), var(--hairline)) 50% 50% / 100% 1px no-repeat,
-        linear-gradient(var(--hairline), var(--hairline)) 50% 50% / 1px 100% no-repeat;
-    }
-    .screen .ph span { background: #070707; padding: 1px 6px; }
-    .screen .ph svg.i { width: 16px; height: 16px; background: #070707; box-shadow: 0 0 0 4px #070707; }
-    .tag {
-      position: absolute; top: 5px; left: 5px; z-index: 2;
-      height: 16px; padding: 0 5px;
-      display: inline-flex; align-items: center;
-      border-radius: 3px;
-      font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em;
-      background: var(--accent); color: #fff;
-    }
-    .tag.amber { background: var(--amber); color: #1a1205; }
-
-    .mon-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-    .eyebrow {
-      display: flex; align-items: center; gap: 6px; min-width: 0;
-      font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--muted);
-    }
-    .eyebrow #eyebrowText { white-space: nowrap; flex-shrink: 0; }
-    .eyebrow .sq { width: 7px; height: 7px; border-radius: 2px; background: var(--faint); flex-shrink: 0; }
-    .eyebrow.live { color: var(--accent-hi); }
-    .eyebrow.live .sq { background: var(--accent); animation: blink 1.6s steps(2, jump-none) infinite; }
-    .eyebrow.paused { color: var(--amber); }
-    .eyebrow.paused .sq { background: var(--amber); }
-    .eyebrow .mode { color: var(--faint); font-weight: 500; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    @keyframes blink { 0% { opacity: 1 } 100% { opacity: 0.35 } }
-    @media (prefers-reduced-motion: reduce) { .eyebrow.live .sq { animation: none; } }
-
-    .mon-title {
-      display: flex; align-items: baseline; gap: 6px; min-width: 0;
-      font-size: 15px; font-weight: 600; line-height: 1.3;
-      white-space: nowrap;
-    }
-    .mon-title .lead { color: var(--muted); font-weight: 500; flex-shrink: 0; }
-    .mon-title .name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .mon-title .sep { color: var(--faint); flex-shrink: 0; }
-    .mon-title .time { color: var(--fg); flex-shrink: 0; font-variant-numeric: tabular-nums; }
-    .mon-sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .meter { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 4px; }
-    .meter i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left center; transform: scaleX(0); transition: transform 260ms linear; }
-    .meter.wait i { background: var(--muted); }
-    .meter.paused i { background: var(--amber); }
-
-    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .transport { display: flex; gap: 6px; flex: 1 1 320px; min-width: 0; }
-    .transport .btn { flex: 1 1 0; padding: 0 8px; }
-    .controls .add { flex: 0 0 auto; }
-
-    /* ---------- OBS bar ---------- */
-    .obsbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 6px 6px 10px; }
-    .obsbar .key {
-      font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
-      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-    }
-    .obsbar .url { flex: 1 1 180px; font-family: var(--mono); font-size: 11.5px; height: 26px; color: #e9e7df; user-select: all; }
-    .obsbar .hint { color: var(--faint); font-size: 11.5px; flex: 0 1 auto; }
-    .obsbar .hint b { color: var(--muted); font-weight: 500; }
-
-    /* ---------- Schedule ---------- */
-    .sched-head {
-      width: 100%; display: flex; align-items: center; gap: 8px;
-      padding: 9px 10px; background: transparent; border: 0; text-align: left;
-      border-radius: 6px;
-    }
-    .sched-head:hover { background: var(--hover); }
-    .sched-head .chev { color: var(--muted); transition: transform 120ms; }
-    .sched-head[aria-expanded='false'] .chev { transform: rotate(-90deg); }
-    .sched-head .ttl { font-weight: 600; font-size: 12.5px; flex-shrink: 0; }
-    .sched-head .sum {
-      flex: 1; min-width: 0; text-align: right;
-      color: var(--muted); font-size: 11.5px; font-family: var(--mono);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .sched-body { border-top: 1px solid var(--hairline); padding: 10px; display: grid; gap: 10px; }
-    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px 18px; }
-    .frow { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
-    .frow > .lb { width: 70px; flex-shrink: 0; color: var(--muted); font-size: 11.5px; }
-    .frow.wide { grid-column: 1 / -1; }
-    .frow .note { color: var(--faint); font-size: 11.5px; flex: 1 1 200px; min-width: 0; }
-    .divider { height: 1px; background: var(--hairline); }
+    select.field { padding: 0 4px; cursor: pointer; }
 
     .seg {
-      display: inline-flex; min-width: 0; max-width: 100%;
-      padding: 2px; gap: 2px;
-      border: 1px solid var(--border); border-radius: 5px;
-      background: var(--input);
+      display: inline-flex; flex-wrap: wrap; min-width: 0; max-width: 100%;
+      border: 1px solid var(--ctl); border-radius: 5px;
+      background: var(--surface);
+      overflow: hidden;
     }
     .seg button {
-      height: 22px; padding: 0 10px; min-width: 0;
-      border: 0; border-radius: 3px;
+      height: 24px; padding: 0 9px; min-width: 0;
+      border: 0; border-radius: 0;
       background: transparent; color: var(--muted);
       font-size: 11.5px; font-weight: 500; white-space: nowrap;
+      transition: background 100ms, color 100ms;
     }
+    .seg button + button { border-left: 1px solid var(--ctl); }
     .seg button:hover { color: var(--fg); background: var(--hover); }
-    .seg button[aria-pressed='true'] { background: #262624; color: var(--fg); box-shadow: inset 0 0 0 1px #34342f; }
-    .seg.accent button[aria-pressed='true'] { background: var(--accent-tint); color: #ffb3ae; box-shadow: inset 0 0 0 1px var(--accent-line); }
+    .seg button[aria-pressed='true'] { background: var(--hover); color: var(--fg); font-weight: 600; }
+    .seg button:focus-visible { outline-offset: -2px; }
 
-    .every { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-    .every .custom { display: inline-flex; align-items: center; gap: 4px; }
-    .every .custom input { width: 58px; text-align: right; height: 28px; }
-    .every .custom select { width: 64px; height: 28px; }
-
-    .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-    .check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; color: #dddbd3; font-size: 12px; user-select: none; }
+    .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--fg); font-size: 12px; }
     .check input {
       -webkit-appearance: none; appearance: none; margin: 0;
       width: 14px; height: 14px; border-radius: 3px;
-      border: 1px solid var(--border-hi); background: var(--input);
-      display: inline-grid; place-items: center; cursor: pointer; flex-shrink: 0;
+      border: 1px solid var(--ctl-strong); background: var(--surface);
+      display: inline-grid; place-items: center; cursor: pointer; flex: none;
     }
     .check input::after {
       content: ''; width: 7px; height: 4px; margin-top: -2px;
-      border-left: 1.7px solid #fff; border-bottom: 1.7px solid #fff;
+      border-left: 1.6px solid #fff; border-bottom: 1.6px solid #fff;
       transform: rotate(-45deg); opacity: 0;
     }
     .check input:checked { background: var(--accent); border-color: var(--accent); }
     .check input:checked::after { opacity: 1; }
 
-    /* ---------- Slide list ---------- */
-    .list-head {
-      display: flex; align-items: center; gap: 8px;
-      padding: 9px 10px; border-bottom: 1px solid var(--hairline);
-    }
-    .list-head h2 { margin: 0; font-size: 12.5px; font-weight: 600; }
-    .list-head .count { color: var(--muted); font-size: 11.5px; }
-    .list-head .sp { flex: 1; }
-    .list-head .hint { color: var(--faint); font-size: 11px; display: inline-flex; align-items: center; gap: 4px; }
-
-    .empty {
-      margin: 12px; padding: 26px 16px;
-      border: 1px dashed #34342f; border-radius: 6px;
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
-      background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(255, 255, 255, 0.012) 10px 20px);
-    }
-    .empty .art {
-      width: 44px; height: 44px; border-radius: 6px;
-      border: 1px solid var(--border); background: var(--input);
-      display: grid; place-items: center; color: var(--muted);
-    }
-    .empty .art svg.i { width: 20px; height: 20px; }
-    .empty .et { font-size: 14px; font-weight: 600; }
-    .empty .ec { color: var(--muted); max-width: 360px; }
-    .empty .btn { margin-top: 4px; }
-    .empty .ef { color: var(--faint); font-size: 11px; font-family: var(--mono); }
-
-    .slides { list-style: none; margin: 0; padding: 0; }
-    .slide { border-bottom: 1px solid var(--hairline); position: relative; }
-    .slide:last-child { border-bottom: 0; }
-    .slide.live::before {
-      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent);
-    }
-    .slide.off .thumb, .slide.off .meta { opacity: 0.45; }
-    .slide.dragging { opacity: 0.4; }
-    .slide.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
-    .slide.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
-    .row {
-      display: grid;
-      grid-template-columns: 16px 112px minmax(0, 1fr) auto;
-      align-items: center; gap: 10px;
-      padding: 8px 10px 8px 6px;
-    }
-    .slide.live .row { background: linear-gradient(90deg, rgba(229, 57, 53, 0.07), transparent 55%); }
-    .grip { color: var(--faint); cursor: grab; display: grid; place-items: center; height: 100%; }
-    .grip:hover { color: var(--muted); }
-    .thumb {
-      position: relative; width: 112px; aspect-ratio: 16 / 9;
-      background: #070707; border: 1px solid var(--border); border-radius: 4px; overflow: hidden;
-    }
-    .slide.live .thumb { border-color: var(--accent); }
-    .thumb img, .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
-    .thumb .kind {
-      position: absolute; right: 4px; bottom: 4px;
-      height: 15px; padding: 0 4px; border-radius: 3px;
-      background: rgba(0, 0, 0, 0.72); color: #d8d6ce;
-      font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em;
-      display: inline-flex; align-items: center;
-    }
-    .thumb .tag { top: 4px; left: 4px; }
-    .missing {
-      position: absolute; inset: 0;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      color: var(--err-fg); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
-      background: repeating-linear-gradient(135deg, #0c0909 0 6px, #120c0c 6px 12px);
-    }
-    .meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .title-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-    .title-line .idx { color: var(--faint); font-family: var(--mono); font-size: 11px; flex-shrink: 0; }
-    .title-line .name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .meta .sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .meta .sub.empty-sub { color: var(--faint); font-style: italic; }
-    .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-    .badge {
-      height: 18px; padding: 0 6px;
-      display: inline-flex; align-items: center; gap: 4px;
-      border-radius: 3px; border: 1px solid var(--border);
-      background: var(--input); color: #c9c7bf;
-      font-size: 10.5px; font-family: var(--mono); white-space: nowrap;
-    }
-    .badge svg.i { width: 11px; height: 11px; }
-    .badge.live { border-color: var(--accent-line); color: #ffb3ae; background: var(--accent-tint); }
-    .badge.err { border-color: rgba(229, 57, 53, 0.4); color: var(--err-fg); }
-    .badge.dim { color: var(--faint); }
-
-    .actions { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
-    .actions .group { display: inline-flex; gap: 2px; }
-    .actions .vsep { width: 1px; height: 18px; background: var(--border); margin: 0 3px; }
-
     .switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; height: 26px; padding: 0 4px; }
     .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
     .switch .track {
-      width: 28px; height: 16px; border-radius: 3px;
-      background: var(--raised); border: 1px solid var(--border-hi);
-      position: relative; transition: background 120ms, border-color 120ms;
+      position: relative; width: 26px; height: 14px; border-radius: 3px;
+      background: var(--surface); border: 1px solid var(--ctl-strong);
+      transition: background 100ms, border-color 100ms;
     }
     .switch .track::after {
       content: ''; position: absolute; top: 2px; left: 2px;
-      width: 10px; height: 10px; border-radius: 2px; background: var(--muted);
-      transition: transform 120ms, background 120ms;
+      width: 8px; height: 8px; border-radius: 2px; background: var(--muted);
+      transition: transform 100ms, background 100ms;
     }
     .switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
     .switch input:checked + .track::after { transform: translateX(12px); background: #fff; }
     .switch input:focus-visible + .track { outline: 1px solid var(--muted); outline-offset: 2px; }
 
-    .drawer {
-      margin: 0 10px 10px 32px;
-      padding: 10px;
-      border: 1px solid var(--border); border-radius: 5px;
-      background: var(--canvas);
-      display: grid; gap: 8px;
+    /* ---------- Layout: rows on the canvas, separated by hairlines ---------- */
+    .app { max-width: 1000px; margin: 0 auto; }
+    .row { padding: 12px; min-width: 0; }
+    .row + .row { border-top: 1px solid var(--line); }
+    .head {
+      display: flex; align-items: baseline; gap: 6px;
+      margin-bottom: 8px;
+      color: var(--muted); font-size: 11.5px; font-weight: 600;
     }
-    .drawer .grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) 96px; gap: 8px; }
-    .drawer label.f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .drawer label.f > span { color: var(--muted); font-size: 11px; display: flex; gap: 6px; align-items: baseline; }
-    .drawer label.f > span em { color: var(--faint); font-style: normal; margin-left: auto; font-family: var(--mono); font-size: 10.5px; }
-    .drawer .dur { position: relative; }
-    .drawer .dur input { padding-right: 26px; text-align: right; }
-    .drawer .dur::after { content: 's'; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 11.5px; pointer-events: none; }
-    .drawer .foot { display: flex; align-items: center; gap: 6px; }
-    .drawer .foot .note { flex: 1; min-width: 0; color: var(--faint); font-size: 11px; }
+    .head .count { color: var(--faint); font-weight: 500; }
 
-    @media (max-width: 640px) {
-      .row { grid-template-columns: 16px 96px minmax(0, 1fr); row-gap: 8px; }
-      .thumb { width: 96px; }
-      .actions { grid-column: 1 / -1; justify-content: flex-start; padding-left: 22px; flex-wrap: wrap; }
-      .actions .show-btn { margin-left: auto; }
-      .drawer { margin-left: 10px; }
-      .drawer .grid { grid-template-columns: minmax(0, 1fr) 88px; }
-      .drawer .grid .f-sub { grid-column: 1 / -1; grid-row: 2; }
-      .list-head .hint { display: none; }
-      .fields { grid-template-columns: minmax(0, 1fr); }
+    .alert {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px 6px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--accent-text); font-size: 12px;
     }
-    @media (max-width: 480px) {
-      .app { padding: 8px; gap: 8px; }
-      .screen { width: 128px; }
-      .mon-title { font-size: 13.5px; }
-      .transport { flex-basis: 100%; }
-      .transport .btn { gap: 4px; padding: 0 4px; }
-      .controls .add { flex: 1 1 100%; }
-      .obsbar .hint { flex-basis: 100%; }
-      .sched-head .sum { display: none; }
-      .frow > .lb { width: 100%; }
-      .actions .edit-btn .bl, .actions .del-btn:not(.armed) .bl { display: none; }
-      .actions .edit-btn, .actions .del-btn:not(.armed) { width: 28px; padding: 0; }
+    .alert .msg { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .alert .btn { color: var(--accent-text); }
+
+    /* ---------- Live band ---------- */
+    .band { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+    .now { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 10px; }
+    .screen {
+      position: relative; flex: none;
+      width: 96px; aspect-ratio: 16 / 9;
+      background: #080808;
+      border: 1px solid var(--ctl); border-radius: 4px;
+      overflow: hidden;
+    }
+    .screen img, .screen video, .thumb img, .thumb video {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; display: block;
+    }
+    .screen .ph, .thumb .ph {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
+      color: var(--faint); font-size: 10.5px;
+    }
+    .status { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .status .line1 { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; white-space: nowrap; }
+    .status .dot { width: 6px; height: 6px; border-radius: 1px; background: var(--faint); flex: none; }
+    .status.live .dot { background: var(--accent); }
+    .status.paused .dot { background: var(--muted); }
+    .status .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .status .time { flex: none; color: var(--muted); font-weight: 500; }
+    .status .line2 { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meter { height: 2px; background: var(--line); border-radius: 1px; overflow: hidden; margin-top: 3px; }
+    .meter i { display: block; height: 100%; background: var(--faint); transform-origin: left center; transform: scaleX(0); transition: transform 260ms linear; }
+    .status.live .meter i { background: var(--accent); }
+
+    .ctrls { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; }
+    .ctrls .add { margin-left: 6px; }
+
+    /* ---------- Slides ---------- */
+    .row.slides-row { padding-left: 0; padding-right: 0; padding-bottom: 4px; }
+    .slides-row .head { padding: 0 12px; }
+    .empty { display: flex; align-items: center; gap: 10px; padding: 2px 12px 8px; color: var(--faint); }
+    .slides { list-style: none; margin: 0; padding: 0; }
+    .slide { position: relative; }
+    .slide + .slide { border-top: 1px solid var(--line); }
+    .slide.live::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+    .slide.editing { background: var(--surface); }
+    .slide.dragging { opacity: 0.4; }
+    .slide.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+    .slide.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+    .item {
+      display: grid;
+      grid-template-columns: 14px 80px minmax(0, 1fr) auto;
+      align-items: center; gap: 10px;
+      padding: 7px 12px 7px 4px;
+    }
+    .grip { color: var(--faint); cursor: grab; display: grid; place-items: center; }
+    .grip:hover { color: var(--muted); }
+    .grip svg.i { width: 12px; height: 12px; }
+    .thumb {
+      position: relative; width: 80px; aspect-ratio: 16 / 9;
+      background: #080808; border: 1px solid var(--ctl); border-radius: 4px; overflow: hidden;
+    }
+    .slide.off .thumb, .slide.off .meta { opacity: 0.45; }
+    .meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .title-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .title-line .idx { color: var(--faint); font-size: 11.5px; flex: none; min-width: 12px; }
+    .title-line .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .meta .sub { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 18px; }
+    .meta .sub .err { color: var(--accent-text); }
+
+    .actions { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
+    .actions .quiet { display: inline-flex; gap: 2px; opacity: 0; transition: opacity 100ms; }
+    .slide:hover .quiet, .slide:focus-within .quiet, .slide.editing .quiet, .quiet:has(.armed) { opacity: 1; }
+    @media (hover: none) { .actions .quiet { opacity: 1; } }
+
+    .editor {
+      display: grid; gap: 8px;
+      padding: 2px 12px 12px 118px;
+    }
+    .editor .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px; gap: 8px; }
+    .editor label.f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .editor label.f > span { color: var(--muted); font-size: 11px; display: flex; gap: 6px; }
+    .editor label.f > span em { margin-left: auto; color: var(--faint); font-style: normal; }
+    .editor .field { background: var(--canvas); }
+    .editor .dur { position: relative; }
+    .editor .dur input { padding-right: 20px; text-align: right; }
+    .editor .dur::after { content: 's'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 11.5px; pointer-events: none; }
+    .editor .foot { display: flex; justify-content: flex-end; gap: 4px; }
+
+    /* ---------- Settings ---------- */
+    .sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 24px; }
+    .set { display: flex; align-items: flex-start; gap: 10px; min-width: 0; min-height: 26px; }
+    .set.wide { grid-column: 1 / -1; }
+    .set > .lb { width: 64px; flex: none; color: var(--muted); font-size: 11.5px; line-height: 26px; }
+    .set > .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; min-height: 26px; }
+    .every { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+    .every .custom { display: inline-flex; gap: 4px; }
+    .every .custom input { width: 52px; text-align: right; }
+    .every .custom select { width: 58px; }
+
+    /* ---------- OBS URL ---------- */
+    .obs { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .obs .lb { flex: none; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+    .obs .url {
+      flex: 1; min-width: 0; height: 26px; padding: 0;
+      border: 0; background: transparent; color: var(--fg);
+      font-family: var(--mono); font-size: 11.5px;
+      text-overflow: ellipsis;
+    }
+    .obs .url:focus { outline: none; }
+    .obs .url::placeholder { color: var(--faint); }
+
+    @media (max-width: 600px) {
+      .ctrls { flex: 1 1 100%; }
+      .ctrls .tp { flex: 1 1 0; }
+      .item { grid-template-columns: 14px 72px minmax(0, 1fr); row-gap: 4px; }
+      .thumb { width: 72px; }
+      .actions { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap; }
+      .actions .quiet { opacity: 1; margin-left: auto; }
+      .editor { padding-left: 12px; }
+      .editor .grid { grid-template-columns: minmax(0, 1fr) 72px; }
+      .editor .grid .f-sub { grid-column: 1 / -1; grid-row: 2; }
+      .sets { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 420px) {
+      .ctrls .tp { padding: 0 4px; }
+      .ctrls .tp svg.i { display: none; }
+      .ctrls .add { margin-left: 2px; padding: 0 8px; }
     }
   </style>
 </head>
 <body>
   <main class="app">
     <div class="alert" id="alert" role="alert" hidden>
-      <svg class="i" data-icon="alert"></svg>
       <div class="msg" id="alertMsg"></div>
-      <button class="btn ghost" id="alertClose" type="button" aria-label="Dismiss"><svg class="i" data-icon="x"></svg></button>
+      <button class="btn ghost sm icon" id="alertClose" type="button" aria-label="Dismiss"><svg class="i" data-icon="x"></svg></button>
     </div>
 
-    <!-- Stage monitor + transport -->
-    <section class="card deck" aria-label="Live deck">
-      <div class="monitor">
+    <section class="row band" aria-label="Now showing">
+      <div class="now">
         <div class="screen" id="screen" aria-hidden="true"></div>
-        <div class="mon-info">
-          <div class="eyebrow" id="eyebrow"><span class="sq"></span><span id="eyebrowText">Loading</span><span class="mode" id="eyebrowMode"></span></div>
-          <div class="mon-title" id="monTitle" aria-live="polite"></div>
-          <div class="mon-sub" id="monSub"></div>
+        <div class="status" id="status" aria-live="polite">
+          <div class="line1"><span class="dot"></span><span class="what" id="statusWhat">Connecting…</span><span class="time" id="statusTime"></span></div>
+          <div class="line2" id="statusSub"></div>
           <div class="meter" id="meter"><i id="meterFill"></i></div>
         </div>
       </div>
-      <div class="controls">
-        <div class="transport">
-          <button class="btn" id="btnPrev" type="button" title="Show the previous slide now"><svg class="i" data-icon="prev"></svg><span class="lbl">Prev</span></button>
-          <button class="btn" id="btnNext" type="button" title="Show the next slide now"><svg class="i" data-icon="next"></svg><span class="lbl" id="btnNextLbl">Show now</span></button>
-          <button class="btn" id="btnHide" type="button" title="Hide the overlay and restart the wait"><svg class="i" data-icon="hide"></svg><span class="lbl">Hide</span></button>
-          <button class="btn" id="btnPause" type="button" title="Pause or resume automatic rotation"><svg class="i" id="pauseIcon" data-icon="pause"></svg><span class="lbl" id="btnPauseLbl">Pause</span></button>
-        </div>
-        <button class="btn primary add" id="btnAdd" type="button"><svg class="i" data-icon="plus"></svg><span class="lbl">Add Media</span></button>
+      <div class="ctrls">
+        <button class="btn tp" id="btnPrev" type="button" title="Previous slide"><svg class="i" data-icon="prev"></svg><span>Prev</span></button>
+        <button class="btn tp" id="btnNext" type="button" title="Next slide"><svg class="i" data-icon="next"></svg><span id="btnNextLbl">Show</span></button>
+        <button class="btn tp" id="btnHide" type="button" title="Hide overlay"><svg class="i" data-icon="hide"></svg><span>Hide</span></button>
+        <button class="btn tp" id="btnPause" type="button" title="Pause rotation"><svg class="i" id="pauseIcon" data-icon="pause"></svg><span id="btnPauseLbl">Pause</span></button>
+        <button class="btn primary add" id="btnAdd" type="button"><svg class="i" data-icon="plus"></svg><span>Add media</span></button>
       </div>
     </section>
 
-    <!-- OBS Browser Source URL -->
-    <section class="card obsbar" aria-label="OBS Browser Source">
-      <span class="key"><svg class="i" data-icon="monitor"></svg>OBS</span>
-      <input class="field url" id="obsUrl" readonly spellcheck="false" aria-label="OBS Browser Source URL" placeholder="Starting overlay server…" />
-      <button class="btn sm" id="btnCopy" type="button"><svg class="i" id="copyIcon" data-icon="copy"></svg><span id="copyLbl">Copy OBS URL</span></button>
-      <span class="hint">Browser Source size <b>e.g. 480×270 or 600×200</b></span>
-    </section>
-
-    <!-- Schedule & appearance -->
-    <section class="card" aria-label="Schedule and appearance">
-      <button class="sched-head" id="schedHead" type="button" aria-expanded="true" aria-controls="schedBody">
-        <svg class="i chev" data-icon="chevron"></svg>
-        <span class="ttl">Schedule &amp; appearance</span>
-        <span class="sum" id="schedSum"></span>
-      </button>
-      <div class="sched-body" id="schedBody">
-        <div class="fields">
-          <div class="frow">
-            <span class="lb">Cadence</span>
-            <div class="seg accent" data-key="mode" role="group" aria-label="Cadence">
-              <button type="button" data-value="periodic">Periodic</button>
-              <button type="button" data-value="continuous">Continuous</button>
-            </div>
-          </div>
-          <div class="frow" data-show-for="periodic">
-            <span class="lb">Show</span>
-            <div class="seg" data-key="periodicScope" role="group" aria-label="Slides per break">
-              <button type="button" data-value="one">One slide</button>
-              <button type="button" data-value="all">Full deck</button>
-            </div>
-          </div>
-          <div class="frow wide" data-show-for="periodic">
-            <span class="lb">Every</span>
-            <div class="every">
-              <div class="seg" id="presets" role="group" aria-label="Interval presets">
-                <button type="button" data-sec="60">1m</button>
-                <button type="button" data-sec="300">5m</button>
-                <button type="button" data-sec="600">10m</button>
-                <button type="button" data-sec="900">15m</button>
-                <button type="button" data-sec="1800">30m</button>
-              </div>
-              <div class="custom">
-                <input class="field" id="intervalNum" type="number" min="1" step="1" inputmode="numeric" aria-label="Custom interval" />
-                <select class="field" id="intervalUnit" aria-label="Interval unit">
-                  <option value="60">min</option>
-                  <option value="1">sec</option>
-                </select>
-              </div>
-            </div>
-          </div>
-          <div class="frow wide" data-show-for="continuous">
-            <span class="lb">Rotation</span>
-            <span class="note">Slides play back-to-back, each for its own duration. A single enabled slide stays on screen.</span>
-          </div>
-        </div>
-        <div class="divider"></div>
-        <div class="fields">
-          <div class="frow">
-            <span class="lb">Transition</span>
-            <div class="seg" data-key="transition" role="group" aria-label="Transition">
-              <button type="button" data-value="fade">Fade</button>
-              <button type="button" data-value="slide">Slide</button>
-              <button type="button" data-value="cut">Cut</button>
-            </div>
-          </div>
-          <div class="frow">
-            <span class="lb">Frame</span>
-            <div class="seg" data-key="frameStyle" role="group" aria-label="Frame">
-              <button type="button" data-value="clean">Clean card</button>
-              <button type="button" data-value="transparent">Transparent</button>
-            </div>
-          </div>
-          <div class="frow">
-            <span class="lb">Fit</span>
-            <div class="seg" data-key="fit" role="group" aria-label="Media fit">
-              <button type="button" data-value="contain">Contain</button>
-              <button type="button" data-value="cover">Cover</button>
-            </div>
-          </div>
-          <div class="frow wide">
-            <span class="lb">Overlay</span>
-            <div class="checks">
-              <label class="check"><input type="checkbox" data-flag="showLabel" />Show label</label>
-              <label class="check"><input type="checkbox" data-flag="showProgress" />Show progress</label>
-              <label class="check"><input type="checkbox" data-flag="muted" />Mute video</label>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Slide list -->
-    <section class="card" aria-label="Slides">
-      <header class="list-head">
-        <h2>Slides</h2>
-        <span class="count" id="slideCount"></span>
-        <span class="sp"></span>
-        <span class="hint" id="dragHint" hidden><svg class="i dots" data-icon="grip"></svg>Drag to reorder</span>
-      </header>
+    <section class="row slides-row" aria-label="Slides">
+      <div class="head">Slides <span class="count" id="slideCount"></span></div>
       <div class="empty" id="empty" hidden>
-        <div class="art"><svg class="i" data-icon="upload"></svg></div>
-        <div class="et">No sponsor slides yet</div>
-        <div class="ec">Upload PNG, JPG, WebP, GIF, WebM, or MP4 sponsor banners and logos</div>
-        <button class="btn primary" id="btnEmptyAdd" type="button"><svg class="i" data-icon="plus"></svg>Upload Sponsor Media</button>
-        <div class="ef">Plays on your OBS Browser Source · files stay on this PC</div>
+        <span>No slides</span>
+        <button class="btn sm" id="btnEmptyAdd" type="button"><svg class="i" data-icon="plus"></svg>Add media</button>
       </div>
       <ol class="slides" id="slides"></ol>
+    </section>
+
+    <section class="row" aria-label="Schedule">
+      <div class="head">Schedule</div>
+      <div class="sets">
+        <div class="set">
+          <span class="lb">Mode</span>
+          <div class="seg" data-key="mode" role="group" aria-label="Mode">
+            <button type="button" data-value="periodic">Periodic</button>
+            <button type="button" data-value="continuous">Continuous</button>
+          </div>
+        </div>
+        <div class="set" data-show-for="periodic">
+          <span class="lb">Per break</span>
+          <div class="seg" data-key="periodicScope" role="group" aria-label="Slides per break">
+            <button type="button" data-value="one">One</button>
+            <button type="button" data-value="all">All</button>
+          </div>
+        </div>
+        <div class="set wide" data-show-for="periodic">
+          <span class="lb">Every</span>
+          <div class="every">
+            <div class="seg" id="presets" role="group" aria-label="Interval presets">
+              <button type="button" data-sec="60">1m</button>
+              <button type="button" data-sec="300">5m</button>
+              <button type="button" data-sec="600">10m</button>
+              <button type="button" data-sec="900">15m</button>
+              <button type="button" data-sec="1800">30m</button>
+            </div>
+            <div class="custom">
+              <input class="field" id="intervalNum" type="number" min="1" step="1" inputmode="numeric" aria-label="Custom interval" />
+              <select class="field" id="intervalUnit" aria-label="Interval unit">
+                <option value="60">min</option>
+                <option value="1">sec</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="row" aria-label="Display">
+      <div class="head">Display</div>
+      <div class="sets">
+        <div class="set">
+          <span class="lb">Transition</span>
+          <div class="seg" data-key="transition" role="group" aria-label="Transition">
+            <button type="button" data-value="fade">Fade</button>
+            <button type="button" data-value="slide">Slide</button>
+            <button type="button" data-value="cut">Cut</button>
+          </div>
+        </div>
+        <div class="set">
+          <span class="lb">Fit</span>
+          <div class="seg" data-key="fit" role="group" aria-label="Fit">
+            <button type="button" data-value="contain">Contain</button>
+            <button type="button" data-value="cover">Cover</button>
+          </div>
+        </div>
+        <div class="set">
+          <span class="lb">Style</span>
+          <div class="seg" data-key="frameStyle" role="group" aria-label="Style">
+            <button type="button" data-value="clean">Card</button>
+            <button type="button" data-value="transparent">Transparent</button>
+          </div>
+        </div>
+        <div class="set">
+          <span class="lb">Show</span>
+          <div class="ctl">
+            <label class="check"><input type="checkbox" data-flag="showLabel" />Label</label>
+            <label class="check"><input type="checkbox" data-flag="showProgress" />Progress</label>
+            <label class="check"><input type="checkbox" data-flag="muted" />Mute video</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="row obs" aria-label="OBS Browser Source">
+      <span class="lb">OBS URL</span>
+      <input class="url" id="obsUrl" readonly spellcheck="false" aria-label="OBS Browser Source URL" placeholder="Starting…" />
+      <button class="btn sm" id="btnCopy" type="button"><span id="copyLbl">Copy</span></button>
     </section>
   </main>
 
@@ -570,21 +415,11 @@
         play: 'M7 5l12 7-12 7V5z',
         pause: 'M9 5v14M15 5v14',
         hide: 'M3 3l18 18M10.6 5.1A9.6 9.6 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.3-2.4 3.5M6.6 6.6C4.4 8 2.8 10.1 2 12c1 2.5 5 7 10 7 1.9 0 3.6-.6 5.1-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2',
-        copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
-        check: 'M5 12.5l4.5 4.5L19 7',
         up: 'M6 15l6-6 6 6',
         down: 'M6 9l6 6 6-6',
-        chevron: 'M6 9l6 6 6-6',
         grip: 'M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01',
         edit: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
         trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
-        chat: 'M4 5h16v11H9l-5 4V5z',
-        monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',
-        cast: 'M3 8V5h18v14h-6M3 12a7 7 0 0 1 7 7M3 16a3 3 0 0 1 3 3M3 19h.01',
-        alert: 'M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
-        upload: 'M12 15V4M7 9l5-5 5 5M4 15v5h16v-5',
-        clock: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
-        image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01',
         x: 'M6 6l12 12M18 6 6 18'
       }
 
@@ -599,9 +434,9 @@
         svg.setAttribute('aria-hidden', 'true')
       }
 
-      function icon(name, extra) {
+      function icon(name) {
         var svg = document.createElementNS(SVG_NS, 'svg')
-        svg.setAttribute('class', 'i' + (name === 'grip' ? ' dots' : '') + (extra ? ' ' + extra : ''))
+        svg.setAttribute('class', 'i' + (name === 'grip' ? ' dots' : ''))
         setIcon(svg, name)
         return svg
       }
@@ -656,12 +491,9 @@
       function kindLabel(slide) {
         var mime = String(slide.mime || '').toLowerCase()
         if (mime.indexOf('gif') !== -1) return 'GIF'
-        if (mime.indexOf('webm') !== -1) return 'WEBM'
+        if (mime.indexOf('webm') !== -1) return 'WebM'
         if (mime.indexOf('mp4') !== -1) return 'MP4'
-        if (mime.indexOf('webp') !== -1) return 'WEBP'
-        if (mime.indexOf('jpeg') !== -1 || mime.indexOf('jpg') !== -1) return 'JPG'
-        if (mime.indexOf('png') !== -1) return 'PNG'
-        return slide.kind === 'video' ? 'VIDEO' : 'IMAGE'
+        return slide.kind === 'video' ? 'Video' : ''
       }
       function errMsg(err) {
         if (err && err.message) return String(err.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
@@ -687,7 +519,7 @@
 
       function call(channel, payload) {
         if (!ipc || typeof ipc.invoke !== 'function') {
-          return Promise.reject(new Error('Stagehand plugin bridge is unavailable.'))
+          return Promise.reject(new Error('Plugin bridge unavailable'))
         }
         return Promise.resolve(ipc.invoke(channel, payload)).then(function (res) {
           if (res && typeof res === 'object' && 'ok' in res && !isState(res)) {
@@ -736,7 +568,7 @@
         return !!(state && state.runtime.visible && slide && state.runtime.activeSlideId === slide.id)
       }
 
-      // ---------- Media helpers ----------
+      // ---------- Media ----------
       function mediaEl(slide, opts) {
         var url = slide.panelUrl || ''
         if (!url) return null
@@ -761,147 +593,104 @@
         return img
       }
 
-      // ---------- Stage monitor ----------
+      // ---------- Live band ----------
       var screenKey = ''
-      function renderScreen(slide, mode) {
+      function renderScreen(slide, empty) {
         var screen = $('screen')
-        screen.classList.toggle('live', mode === 'live')
-        screen.classList.toggle('paused', mode === 'paused')
-        var key = slide ? slide.id + '|' + (slide.panelUrl || '') + '|' + mode : 'none|' + mode
+        var key = slide ? slide.id + '|' + (slide.panelUrl || '') : empty ? 'empty' : 'off'
         if (key === screenKey) return
         screenKey = key
         screen.textContent = ''
-        if (slide && slide.panelUrl) {
-          var m = mediaEl(slide, { autoplay: true })
-          if (m) {
-            m.addEventListener('error', function () {
-              screen.textContent = ''
-              screen.appendChild(h('div', { class: 'ph' }, [icon('alert'), h('span', { text: 'Preview unavailable' })]))
-            })
-            screen.appendChild(m)
-          }
-          if (mode === 'live') screen.appendChild(h('span', { class: 'tag', text: 'LIVE' }))
-          if (mode === 'paused') screen.appendChild(h('span', { class: 'tag amber', text: 'HELD' }))
+        var m = slide ? mediaEl(slide, { autoplay: true }) : null
+        if (m) {
+          m.addEventListener('error', function () {
+            screen.textContent = ''
+            screen.appendChild(h('div', { class: 'ph', text: 'No preview' }))
+          })
+          screen.appendChild(m)
         } else {
-          var label = mode === 'empty' ? 'No slides' : 'Off air'
-          screen.appendChild(h('div', { class: 'ph' }, [icon(mode === 'empty' ? 'image' : 'cast'), h('span', { text: label })]))
+          screen.appendChild(h('div', { class: 'ph', text: empty ? 'Empty' : 'Off air' }))
         }
       }
 
-      function setTitle(lead, name, time) {
-        var t = $('monTitle')
-        t.textContent = ''
-        if (lead) t.appendChild(h('span', { class: name ? 'lead' : 'name', text: lead }))
-        // Whitespace text nodes keep screen-reader text readable; flex layout ignores them.
-        if (name) t.appendChild(document.createTextNode(' '))
-        if (name) t.appendChild(h('span', { class: 'name', text: name, title: name }))
-        if (time) {
-          t.appendChild(document.createTextNode(' '))
-          t.appendChild(h('span', { class: 'sep', text: '—' }))
-          t.appendChild(document.createTextNode(' '))
-          t.appendChild(h('span', { class: 'time', text: time }))
-        }
-      }
-
-      function setEyebrow(kind, text) {
-        var e = $('eyebrow')
-        e.classList.toggle('live', kind === 'live')
-        e.classList.toggle('paused', kind === 'paused')
-        $('eyebrowText').textContent = text
-      }
-
-      function setMeter(kind, frac) {
-        var m = $('meter')
-        m.classList.toggle('wait', kind === 'wait')
-        m.classList.toggle('paused', kind === 'paused')
-        $('meterFill').style.transform = 'scaleX(' + Math.max(0, Math.min(1, frac)).toFixed(4) + ')'
+      function setStatus(kind, what, time, sub, frac) {
+        var st = $('status')
+        st.classList.toggle('live', kind === 'live')
+        st.classList.toggle('paused', kind === 'paused')
+        $('statusWhat').textContent = what
+        $('statusWhat').title = what
+        $('statusTime').textContent = time || ''
+        $('statusSub').textContent = sub || ''
+        $('meterFill').style.transform = 'scaleX(' + Math.max(0, Math.min(1, frac || 0)).toFixed(4) + ')'
       }
 
       function cadenceText(c) {
         if (c.mode === 'continuous') return 'Continuous'
-        return 'Every ' + fmtInterval(c.intervalSec) + ' · ' + (c.periodicScope === 'all' ? 'full deck' : 'one slide')
+        return 'Every ' + fmtInterval(c.intervalSec) + (c.periodicScope === 'all' ? ' · all' : '')
       }
 
       function renderMonitor() {
         if (!state) return
         var c = state.config
         var r = state.runtime
-        var all = slides()
         var play = playable()
         var active = activeSlide()
         var now = Date.now()
         var elapsed = Math.max(0, now - (r.phaseStartedAt || now))
         var dur = Math.max(0, r.phaseDurationMs || 0)
         var remaining = dur - elapsed
+        var cadence = cadenceText(c)
+        $('meter').hidden = play.length === 0
 
-        $('eyebrowMode').textContent = all.length ? '· ' + cadenceText(c) : ''
-
-        if (all.length === 0) {
-          setEyebrow('idle', 'Idle')
-          setTitle('No slides yet')
-          $('monSub').textContent = 'Add sponsor media to start the deck.'
-          setMeter('wait', 0)
-          renderScreen(null, 'empty')
+        if (slides().length === 0) {
+          setStatus('idle', 'No slides', '', '', 0)
+          renderScreen(null, true)
           return
         }
         if (play.length === 0) {
-          setEyebrow('idle', 'Idle')
-          setTitle('No enabled slides')
-          $('monSub').textContent = 'Turn a slide on to put it back in rotation.'
-          setMeter('wait', 0)
-          renderScreen(null, 'empty')
+          setStatus('idle', 'No enabled slides', '', cadence, 0)
+          renderScreen(null, true)
           return
         }
         if (c.paused) {
-          setEyebrow('paused', 'Paused')
-          if (r.visible && active) {
-            setTitle('Paused:', active.name)
-            $('monSub').textContent = 'Holding on screen · Resume to continue the rotation'
-            renderScreen(active, 'paused')
-          } else {
-            setTitle('Paused')
-            $('monSub').textContent = 'Overlay hidden · Resume to restart the rotation'
-            renderScreen(null, 'off')
-          }
-          setMeter('paused', 1)
+          var held = r.visible && active
+          setStatus('paused', held ? 'Paused · ' + (active.name || 'Sponsor') : 'Paused', '', held ? 'Holding on screen' : 'Hidden', 1)
+          renderScreen(held ? active : null, false)
           return
         }
         if (r.visible && active) {
-          setEyebrow('live', 'On air')
           var holding = c.mode === 'continuous' && play.length === 1
-          setTitle('Showing:', active.name, holding ? 'holding' : remaining > 0 ? fmtClock(remaining) + ' left' : 'ending')
-          var pos = r.activeIndex >= 0 ? 'Slide ' + (r.activeIndex + 1) + ' of ' + play.length : 'Manual show'
-          $('monSub').textContent = active.subtitle ? pos + ' · ' + active.subtitle : pos
-          setMeter('live', holding ? 1 : dur > 0 ? elapsed / dur : 1)
-          renderScreen(active, 'live')
+          var pos = r.activeIndex >= 0 ? (r.activeIndex + 1) + ' of ' + play.length : 'Manual'
+          setStatus('live', 'Showing ' + (active.name || 'Sponsor'),
+            holding ? 'Hold' : remaining > 0 ? fmtClock(remaining) : '',
+            pos + ' · ' + cadence,
+            holding ? 1 : dur > 0 ? elapsed / dur : 1)
+          renderScreen(active, false)
           return
         }
-        setEyebrow('idle', 'Hidden')
+        var sub = play.length + ' in rotation · ' + cadence
         if (r.phase === 'waiting' && dur > 0) {
-          setTitle('Hidden', null, 'Next in ' + fmtClock(remaining))
-          $('monSub').textContent = play.length + ' slide' + (play.length === 1 ? '' : 's') + ' in rotation · Show now to jump the queue'
-          setMeter('wait', elapsed / dur)
+          setStatus('idle', 'Next in ' + fmtClock(remaining), '', sub, elapsed / dur)
         } else {
-          setTitle('Hidden')
-          $('monSub').textContent = 'Waiting for the next cue'
-          setMeter('wait', 0)
+          setStatus('idle', 'Hidden', '', sub, 0)
         }
-        renderScreen(null, 'off')
+        renderScreen(null, false)
       }
 
       function renderTransport() {
         var c = state ? state.config : null
         var r = state ? state.runtime : null
         var hasPlayable = playable().length > 0
-        var hasAny = slides().length > 0
+        var visible = !!(r && r.visible)
         $('btnPrev').disabled = !hasPlayable
         $('btnNext').disabled = !hasPlayable
-        $('btnNextLbl').textContent = r && r.visible ? 'Next' : 'Show now'
-        $('btnHide').disabled = !(r && r.visible)
+        $('btnNextLbl').textContent = visible ? 'Next' : 'Show'
+        $('btnNext').title = visible ? 'Next slide' : 'Show now'
+        $('btnHide').disabled = !visible
         var paused = !!(c && c.paused)
-        $('btnPause').disabled = !hasAny
-        $('btnPause').classList.toggle('amber', paused)
+        $('btnPause').disabled = slides().length === 0
         $('btnPauseLbl').textContent = paused ? 'Resume' : 'Pause'
+        $('btnPause').title = paused ? 'Resume rotation' : 'Pause rotation'
         setIcon($('pauseIcon'), paused ? 'play' : 'pause')
         $('btnPause').setAttribute('aria-pressed', paused ? 'true' : 'false')
       }
@@ -911,20 +700,15 @@
         var url = state && typeof state.overlayUrl === 'string' ? state.overlayUrl : ''
         var input = $('obsUrl')
         if (input.value !== url) input.value = url
+        input.title = url
         $('btnCopy').disabled = !url
       }
 
       var copyTimer = null
       function flashCopied(ok) {
-        $('copyLbl').textContent = ok ? 'Copied' : 'Select & copy'
-        setIcon($('copyIcon'), ok ? 'check' : 'copy')
-        $('btnCopy').classList.toggle('ok', ok)
+        $('copyLbl').textContent = ok ? 'Copied' : 'Press Ctrl+C'
         clearTimeout(copyTimer)
-        copyTimer = setTimeout(function () {
-          $('copyLbl').textContent = 'Copy OBS URL'
-          setIcon($('copyIcon'), 'copy')
-          $('btnCopy').classList.remove('ok')
-        }, 1600)
+        copyTimer = setTimeout(function () { $('copyLbl').textContent = 'Copy' }, 1600)
       }
       function legacyCopy() {
         var input = $('obsUrl')
@@ -947,22 +731,8 @@
       })
       $('obsUrl').addEventListener('focus', function () { this.select() })
 
-      // ---------- Schedule & appearance ----------
-      var SCHED_KEY = 'sponsor-slideshow:schedOpen'
+      // ---------- Schedule & display ----------
       var unitPref = null
-      function readPref(key) { try { return window.localStorage.getItem(key) } catch (e) { return null } }
-      function writePref(key, v) { try { window.localStorage.setItem(key, v) } catch (e) {} }
-
-      function setSchedOpen(open) {
-        $('schedHead').setAttribute('aria-expanded', open ? 'true' : 'false')
-        $('schedBody').hidden = !open
-      }
-      setSchedOpen(readPref(SCHED_KEY) !== '0')
-      $('schedHead').addEventListener('click', function () {
-        var open = $('schedHead').getAttribute('aria-expanded') !== 'true'
-        setSchedOpen(open)
-        writePref(SCHED_KEY, open ? '1' : '0')
-      })
 
       function patchConfig(patch) {
         if (!state) return
@@ -1044,25 +814,22 @@
           var k = cb.getAttribute('data-flag')
           cb.checked = k === 'muted' ? c.muted !== false : !!c[k]
         })
-        var frame = c.frameStyle === 'transparent' ? 'transparent' : 'clean card'
-        var trans = c.transition ? c.transition.charAt(0).toUpperCase() + c.transition.slice(1) : 'Fade'
-        $('schedSum').textContent = cadenceText(c) + ' · ' + trans + ' · ' + frame
       }
 
       // ---------- Slide list ----------
       var listEl = $('slides')
       var rows = new Map() // slideId -> row controller
 
-      function openPicker(btn) {
-        if (btn.disabled) return
+      function openPicker() {
         var addBtns = [$('btnAdd'), $('btnEmptyAdd')]
+        if (addBtns[0].disabled) return
         addBtns.forEach(function (b) { b.disabled = true })
         run('pickSlides').then(function () {
           addBtns.forEach(function (b) { b.disabled = false })
         })
       }
-      $('btnAdd').addEventListener('click', function () { openPicker(this) })
-      $('btnEmptyAdd').addEventListener('click', function () { openPicker(this) })
+      $('btnAdd').addEventListener('click', openPicker)
+      $('btnEmptyAdd').addEventListener('click', openPicker)
 
       function createRow(slide) {
         var ctl = { id: slide.id, thumbKey: '', armTimer: null, editing: false }
@@ -1072,52 +839,46 @@
         var idx = h('span', { class: 'idx' })
         var name = h('span', { class: 'name' })
         var sub = h('div', { class: 'sub' })
-        var badges = h('div', { class: 'badges' })
-        var meta = h('div', { class: 'meta' }, [h('div', { class: 'title-line' }, [idx, name]), sub, badges])
+        var meta = h('div', { class: 'meta' }, [h('div', { class: 'title-line' }, [idx, name]), sub])
 
+        var enableInput = h('input', { type: 'checkbox', 'aria-label': 'In rotation' })
+        var sw = h('label', { class: 'switch', title: 'In rotation' }, [enableInput, h('span', { class: 'track' })])
+        var showBtn = h('button', { class: 'btn ghost sm', type: 'button', title: 'Show now' }, 'Show')
         var upBtn = h('button', { class: 'btn ghost sm icon', type: 'button', title: 'Move up', 'aria-label': 'Move up' }, icon('up'))
         var downBtn = h('button', { class: 'btn ghost sm icon', type: 'button', title: 'Move down', 'aria-label': 'Move down' }, icon('down'))
-        var enableInput = h('input', { type: 'checkbox', 'aria-label': 'Enabled in rotation' })
-        var sw = h('label', { class: 'switch', title: 'Include in rotation' }, [enableInput, h('span', { class: 'track' })])
-        var showBtn = h('button', { class: 'btn sm show-btn', type: 'button', title: 'Show this slide on OBS now' }, [icon('cast'), h('span', { text: 'Show' })])
-        var editBtn = h('button', { class: 'btn ghost sm edit-btn', type: 'button', title: 'Edit slide', 'aria-label': 'Edit slide' }, [icon('edit'), h('span', { class: 'bl', text: 'Edit' })])
-        var delLbl = h('span', { class: 'bl', text: 'Delete' })
-        var delBtn = h('button', { class: 'btn ghost sm del-btn', type: 'button', title: 'Delete slide', 'aria-label': 'Delete slide' }, [icon('trash'), delLbl])
+        var editBtn = h('button', { class: 'btn ghost sm icon', type: 'button', title: 'Edit', 'aria-label': 'Edit slide', 'aria-expanded': 'false' }, icon('edit'))
+        var delLbl = h('span', { text: 'Delete?', hidden: true })
+        var delBtn = h('button', { class: 'btn ghost sm icon', type: 'button', title: 'Delete', 'aria-label': 'Delete slide' }, [icon('trash'), delLbl])
 
         var actions = h('div', { class: 'actions' }, [
-          h('div', { class: 'group' }, [upBtn, downBtn]),
-          sw,
-          h('span', { class: 'vsep' }),
-          showBtn, editBtn, delBtn
+          sw, showBtn,
+          h('span', { class: 'quiet' }, [upBtn, downBtn, editBtn, delBtn])
         ])
 
-        var row = h('div', { class: 'row' }, [grip, thumb, meta, actions])
-        var li = h('li', { class: 'slide' }, row)
+        var item = h('div', { class: 'item' }, [grip, thumb, meta, actions])
+        var li = h('li', { class: 'slide' }, item)
         li.dataset.id = slide.id
 
-        // Edit drawer
-        var fName = h('input', { class: 'field', maxLength: 120, placeholder: 'Sponsor name' })
-        var fSub = h('input', { class: 'field', maxLength: 160, placeholder: 'e.g. Code JOSH for 20% off' })
+        // Inline editor
+        var fName = h('input', { class: 'field', maxLength: 120, placeholder: 'Sponsor' })
+        var fSub = h('input', { class: 'field', maxLength: 160, placeholder: 'Optional' })
         var fDur = h('input', { class: 'field', type: 'number', min: '2', max: '300', step: '1', inputMode: 'numeric' })
-        var fChat = h('input', { class: 'field', maxLength: 480, placeholder: 'Optional — e.g. Check out NordVPN: nordvpn.com/josh' })
+        var fChat = h('input', { class: 'field', maxLength: 480, placeholder: 'Posted when shown' })
         var chatCount = h('em')
         var saveBtn = h('button', { class: 'btn primary sm', type: 'submit' }, 'Save')
         var cancelBtn = h('button', { class: 'btn ghost sm', type: 'button' }, 'Cancel')
-        var drawer = h('form', { class: 'drawer', hidden: true, novalidate: true }, [
+        var editor = h('form', { class: 'editor', hidden: true, novalidate: true }, [
           h('div', { class: 'grid' }, [
             h('label', { class: 'f' }, [h('span', { text: 'Name' }), fName]),
             h('label', { class: 'f f-sub' }, [h('span', { text: 'Subtitle' }), fSub]),
             h('label', { class: 'f' }, [h('span', { text: 'Duration' }), h('div', { class: 'dur' }, fDur)])
           ]),
           h('label', { class: 'f' }, [h('span', null, [document.createTextNode('Chat message'), chatCount]), fChat]),
-          h('div', { class: 'foot' }, [
-            h('span', { class: 'note', text: 'Posted to Twitch chat when this slide goes live (30s cooldown per slide).' }),
-            cancelBtn, saveBtn
-          ])
+          h('div', { class: 'foot' }, [cancelBtn, saveBtn])
         ])
-        li.appendChild(drawer)
+        li.appendChild(editor)
 
-        function updateChatCount() { chatCount.textContent = fChat.value.length + '/480' }
+        function updateChatCount() { chatCount.textContent = fChat.value.length ? fChat.value.length + '/480' : '' }
         fChat.addEventListener('input', updateChatCount)
 
         function openEditor() {
@@ -1129,24 +890,26 @@
           fChat.value = s.chatMessage || ''
           updateChatCount()
           ctl.editing = true
-          drawer.hidden = false
+          editor.hidden = false
+          li.classList.add('editing')
           editBtn.setAttribute('aria-expanded', 'true')
           fName.focus()
           fName.select()
         }
         function closeEditor() {
           ctl.editing = false
-          drawer.hidden = true
+          editor.hidden = true
+          li.classList.remove('editing')
           editBtn.setAttribute('aria-expanded', 'false')
         }
         ctl.closeEditor = closeEditor
 
         editBtn.addEventListener('click', function () { ctl.editing ? closeEditor() : openEditor() })
         cancelBtn.addEventListener('click', closeEditor)
-        drawer.addEventListener('keydown', function (e) {
+        editor.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') { e.preventDefault(); closeEditor(); editBtn.focus() }
         })
-        drawer.addEventListener('submit', function (e) {
+        editor.addEventListener('submit', function (e) {
           e.preventDefault()
           var s = findSlide(ctl.id)
           if (!s) return
@@ -1186,15 +949,15 @@
           clearTimeout(ctl.armTimer)
           ctl.armTimer = null
           delBtn.classList.remove('armed')
-          delBtn.classList.add('ghost')
-          delLbl.textContent = 'Delete'
+          delBtn.classList.add('ghost', 'icon')
+          delLbl.hidden = true
           delBtn.setAttribute('aria-label', 'Delete slide')
         }
         delBtn.addEventListener('click', function () {
           if (!ctl.armTimer) {
             delBtn.classList.add('armed')
-            delBtn.classList.remove('ghost')
-            delLbl.textContent = 'Confirm?'
+            delBtn.classList.remove('ghost', 'icon')
+            delLbl.hidden = false
             delBtn.setAttribute('aria-label', 'Confirm delete')
             ctl.armTimer = setTimeout(disarm, 3000)
             return
@@ -1217,7 +980,7 @@
           if (v) { v.pause(); try { v.currentTime = 0 } catch (e) {} }
         })
 
-        // Drag-to-reorder (armed only from the grip so inputs stay selectable)
+        // Drag-to-reorder (armed only from the grip so inputs stay usable)
         grip.addEventListener('mousedown', function () { li.draggable = true })
         li.addEventListener('mouseup', function () { li.draggable = false })
         li.addEventListener('dragstart', function (e) {
@@ -1236,51 +999,43 @@
         ctl.update = function (s, i, total) {
           li.classList.toggle('live', isLive(s))
           li.classList.toggle('off', s.enabled === false)
-          idx.textContent = String(i + 1).padStart(2, '0')
+          idx.textContent = String(i + 1)
           name.textContent = s.name || 'Sponsor'
           name.title = s.name || ''
-          if (s.subtitle) {
-            sub.textContent = s.subtitle
-            sub.title = s.subtitle
-            sub.classList.remove('empty-sub')
-          } else {
-            sub.textContent = 'No subtitle'
-            sub.removeAttribute('title')
-            sub.classList.add('empty-sub')
+
+          var parts = [(s.durationSec || 12) + 's']
+          var kind = kindLabel(s)
+          if (kind) parts.push(kind)
+          if (s.subtitle) parts.push(s.subtitle)
+          if (s.chatMessage) parts.push('Chat')
+          if (s.enabled === false && !s.missing) parts.push('Off')
+          sub.textContent = parts.join(' · ')
+          if (s.missing) {
+            sub.appendChild(document.createTextNode(' · '))
+            sub.appendChild(h('span', { class: 'err', text: 'Missing file' }))
           }
+          sub.title = s.chatMessage ? 'Chat: ' + s.chatMessage : (s.subtitle || '')
 
-          badges.textContent = ''
-          badges.appendChild(h('span', { class: 'badge', title: 'On-screen duration' }, [icon('clock'), (s.durationSec || 12) + 's']))
-          if (s.chatMessage) badges.appendChild(h('span', { class: 'badge', title: 'Chat: ' + s.chatMessage }, [icon('chat'), 'Chat']))
-          if (s.missing) badges.appendChild(h('span', { class: 'badge err', text: 'File missing' }))
-          else if (s.enabled === false) badges.appendChild(h('span', { class: 'badge dim', text: 'Off' }))
-
-          var key = (s.missing ? 'missing' : s.kind + '|' + (s.panelUrl || '')) + '|' + kindLabel(s)
+          var key = s.missing ? 'missing' : s.kind + '|' + (s.panelUrl || '')
           if (key !== ctl.thumbKey) {
             ctl.thumbKey = key
             thumb.textContent = ''
-            if (s.missing || !s.panelUrl) {
-              thumb.appendChild(h('div', { class: 'missing' }, [icon('alert'), h('span', { text: s.missing ? 'Missing file' : 'No preview' })]))
+            var m = s.missing ? null : mediaEl(s, { autoplay: false })
+            if (m) {
+              m.addEventListener('error', function () {
+                if (m.parentNode) m.parentNode.removeChild(m)
+                thumb.appendChild(h('div', { class: 'ph', text: 'No preview' }))
+              })
+              thumb.appendChild(m)
             } else {
-              var m = mediaEl(s, { autoplay: false })
-              if (m) {
-                m.addEventListener('error', function () {
-                  if (m.parentNode) m.parentNode.removeChild(m)
-                })
-                thumb.appendChild(m)
-              }
-              thumb.appendChild(h('span', { class: 'kind', text: kindLabel(s) }))
+              thumb.appendChild(h('div', { class: 'ph', text: s.missing ? 'Missing' : 'No preview' }))
             }
           }
-          var liveTag = thumb.querySelector('.tag')
-          if (isLive(s) && !liveTag) thumb.appendChild(h('span', { class: 'tag', text: 'LIVE' }))
-          else if (!isLive(s) && liveTag) thumb.removeChild(liveTag)
 
           upBtn.disabled = i === 0
           downBtn.disabled = i === total - 1
           enableInput.checked = s.enabled !== false
           showBtn.disabled = !!s.missing || !s.overlayUrl && !s.panelUrl
-          showBtn.title = s.missing ? 'Media file is missing' : 'Show this slide on OBS now'
           delBtn.disabled = false
           editBtn.setAttribute('aria-expanded', ctl.editing ? 'true' : 'false')
         }
@@ -1365,11 +1120,10 @@
             rows.delete(id)
           }
         })
-        var enabled = list.filter(function (s) { return s.enabled !== false && !s.missing }).length
-        $('slideCount').textContent = list.length ? list.length + ' · ' + enabled + ' in rotation' : ''
+        var on = playable().length
+        $('slideCount').textContent = list.length ? (on === list.length ? String(list.length) : on + ' of ' + list.length + ' on') : ''
         $('empty').hidden = list.length > 0 || !state
         listEl.hidden = list.length === 0
-        $('dragHint').hidden = list.length < 2
       }
 
       function renderAll() {
@@ -1395,9 +1149,9 @@
 
       // ---------- Boot ----------
       renderTransport()
-      setTitle('Connecting…')
       if (!ipc) {
-        showError('Stagehand plugin bridge is unavailable — open this panel inside Stagehand.')
+        setStatus('idle', 'Unavailable', '', '', 0)
+        showError('Open this panel inside Stagehand.')
         return
       }
       if (typeof ipc.on === 'function') {

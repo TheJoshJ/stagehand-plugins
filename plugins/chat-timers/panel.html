@@ -7,26 +7,23 @@
   <style>
     :root {
       color-scheme: dark;
-      --canvas: #0d0d0d;
-      --bar: #141413;
-      --input: #0a0a0a;
-      --hover: #1a1a19;
-      --row-hover: #111110;
-      --hairline: #1f1f1e;
-      --border: #262624;
-      --border-hi: #3a3a37;
-      --fg: #faf9f5;
-      --fg-2: #d9d7cf;
-      --muted: #8f8d87;
-      --faint: #5f5e58;
-      --accent: #e53935;
-      --accent-hi: #ef4a46;
-      --accent-tint: #1f1312;
-      --amber: #f59e0b;
-      --amber-tint: rgba(245, 158, 11, 0.1);
-      --amber-line: rgba(245, 158, 11, 0.38);
+      --canvas: #0c0c0b;
+      --surface: #151514;
+      --hover: #1e1e1d;
+      --row: #111110;
+      --line: #1f1f1e;
+      --ctl: #2a2a28;
+      --ctl-hi: #383835;
+      --fg: #f5f4f0;
+      --fg-2: #d6d5d0;
+      --muted: #8c8b85;
+      --faint: #5c5b56;
+      --accent: #c83232;
+      --accent-hi: #b02b2b;
+      --accent-tint: #1d1414;
+      --amber: #e0a33a;
       --ok: #34d399;
-      --var: #ff9a91;
+      --var: #e8908a;
       --err-fg: #f0a3a3;
       --font: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
       --mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
@@ -46,12 +43,12 @@
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
     }
-    body { user-select: none; }
-    button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
+    body { user-select: none; -webkit-user-select: none; }
+    button, input, textarea { font: inherit; color: inherit; margin: 0; }
     button { cursor: pointer; }
     :focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
+    ::-webkit-scrollbar-thumb { background: var(--ctl); border-radius: 4px; border: 2px solid var(--canvas); }
     ::-webkit-scrollbar-track { background: transparent; }
 
     svg.i {
@@ -63,52 +60,50 @@
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       height: 28px; padding: 0 12px;
-      border-radius: 5px; border: 1px solid var(--border);
-      background: var(--bar); color: var(--fg);
+      border-radius: 5px; border: 1px solid var(--ctl);
+      background: var(--surface); color: var(--fg);
       font-size: 12px; font-weight: 500; white-space: nowrap;
       transition: background 90ms, border-color 90ms, color 90ms;
     }
-    .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--border-hi); }
-    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--ctl-hi); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .btn.primary:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
     .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
     .btn.ghost:hover:not(:disabled) { background: var(--hover); border-color: transparent; color: var(--fg); }
     .btn.sm { height: 24px; padding: 0 8px; font-size: 11.5px; border-radius: 4px; }
-    .btn.danger { color: var(--err-fg); }
-    .btn.armed { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.armed:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
-    .btn.amber { background: var(--amber-tint); border-color: var(--amber-line); color: var(--amber); }
-    .btn.amber:hover:not(:disabled) { background: rgba(245, 158, 11, 0.16); border-color: var(--amber); }
+    .btn.amber { color: var(--amber); border-color: rgba(224, 163, 58, 0.4); }
+    .btn.amber:hover:not(:disabled) { border-color: var(--amber); }
+    .btn svg.i { width: 12px; height: 12px; }
 
     .field {
       height: 28px; min-width: 0; width: 100%;
       padding: 0 8px;
-      border-radius: 5px; border: 1px solid var(--border);
-      background: var(--input); color: var(--fg);
+      border-radius: 5px; border: 1px solid var(--ctl);
+      background: var(--canvas); color: var(--fg);
       font-size: 12.5px;
-      user-select: text;
+      user-select: text; -webkit-user-select: text;
       transition: border-color 90ms;
     }
     .field::placeholder { color: var(--faint); }
-    .field:hover { border-color: var(--border-hi); }
+    .field:hover { border-color: var(--ctl-hi); }
     .field:focus { outline: none; border-color: #4a4a46; }
     .field.bad { border-color: var(--accent); }
     textarea.field { height: auto; min-height: 52px; padding: 6px 8px; line-height: 1.45; resize: vertical; display: block; }
     input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .unit { position: relative; min-width: 0; display: block; }
-    .unit .field { text-align: right; padding-right: calc(var(--u, 26px) + 4px); }
+    .unit .field { text-align: right; padding-right: calc(var(--u, 14px) + 10px); }
     .unit::after {
       content: attr(data-unit);
       position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-      color: var(--faint); font-size: 11px; pointer-events: none;
+      color: var(--faint); font-size: 11.5px; pointer-events: none;
     }
 
     .check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; color: var(--fg-2); font-size: 12px; white-space: nowrap; }
     .check input {
       appearance: none; -webkit-appearance: none;
       width: 14px; height: 14px; flex-shrink: 0; margin: 0;
-      border: 1px solid var(--border-hi); border-radius: 3px; background: var(--input);
+      border: 1px solid var(--ctl-hi); border-radius: 3px; background: var(--canvas);
       display: inline-grid; place-content: center; cursor: pointer;
       transition: background 90ms, border-color 90ms;
     }
@@ -119,41 +114,41 @@
     }
     .check input:checked { background: var(--accent); border-color: var(--accent); }
     .check input:checked::after { opacity: 1; }
-    .check .hint { color: var(--faint); font-size: 11px; }
 
-    .lbl { color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+    .lbl { color: var(--faint); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
 
-    /* ---------- App frame ---------- */
+    .x-btn {
+      width: 22px; height: 22px; padding: 0; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 0; border-radius: 4px; background: transparent; color: var(--faint);
+    }
+    .x-btn:hover { color: var(--fg); background: var(--hover); }
+    .x-btn svg.i { width: 12px; height: 12px; }
+
+    /* ---------- Frame: sections on the canvas, split by hairlines ---------- */
     #app { height: 100%; display: flex; flex-direction: column; }
 
-    /* Top utility strip */
     .top {
       flex-shrink: 0;
       display: flex; align-items: center; gap: 10px;
-      min-height: 40px; padding: 6px 8px 6px var(--pad);
-      background: var(--canvas);
-      border-bottom: 1px solid var(--hairline);
+      height: 38px; padding: 0 8px 0 var(--pad);
+      border-bottom: 1px solid var(--line);
       min-width: 0;
     }
     .top .btn { height: 26px; padding: 0 10px; flex-shrink: 0; }
-    .top .btn svg.i { width: 12px; height: 12px; }
-    .sep { width: 1px; height: 16px; background: var(--border); flex-shrink: 0; }
-    .live { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--muted); font-size: 12px; }
-    .live .dot { width: 7px; height: 7px; border-radius: 1.5px; background: var(--faint); flex-shrink: 0; }
-    .live .st { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; flex-shrink: 0; color: var(--muted); }
+    .live { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; font-size: 12px; }
+    .live .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
+    .live .st { color: var(--muted); font-weight: 600; flex-shrink: 0; }
     .live.on .dot { background: var(--accent); }
     .live.on .st { color: var(--fg); }
-    .live .info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--faint); }
-    .summary { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
-    .summary .dot { width: 6px; height: 6px; border-radius: 1px; background: var(--ok); }
-    .summary.paused { color: var(--amber); }
-    .summary.paused .dot { background: var(--amber); }
+    .live .info { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .summary { color: var(--muted); font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
 
     /* Quick-add */
-    .qa { flex-shrink: 0; background: var(--bar); border-bottom: 1px solid var(--hairline); }
+    .qa { flex-shrink: 0; border-bottom: 1px solid var(--line); }
     .qa-row {
       display: grid;
-      grid-template-columns: 124px minmax(0, 1fr) 66px 76px auto auto;
+      grid-template-columns: 128px minmax(0, 1fr) 60px 76px auto auto;
       grid-template-areas: 'name msg int lines opt add';
       gap: 6px;
       align-items: center;
@@ -161,67 +156,52 @@
     }
     .qa-name { grid-area: name; }
     .qa-msg { grid-area: msg; }
-    .qa-int { grid-area: int; --u: 22px; }
-    .qa-lines { grid-area: lines; --u: 30px; }
+    .qa-int { grid-area: int; --u: 9px; }
+    .qa-lines { grid-area: lines; --u: 26px; }
     .qa-opt { grid-area: opt; }
     .qa-add { grid-area: add; }
-    .qa-opt .chev { width: 12px; height: 12px; transition: transform 120ms; }
+    .qa-opt .chev { transition: transform 120ms; }
     .qa-opt[aria-expanded='true'] { color: var(--fg); }
-    .qa-opt[aria-expanded='true'] .chev { transform: rotate(45deg); }
-    .qa-more { display: flex; align-items: center; gap: 14px; padding: 0 8px 8px var(--pad); flex-wrap: wrap; }
+    .qa-opt[aria-expanded='true'] .chev { transform: rotate(180deg); }
+    .qa-more { display: flex; align-items: center; gap: 6px 16px; padding: 0 8px 8px var(--pad); flex-wrap: wrap; }
 
-    .chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; align-items: center; }
+    .chips { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; align-items: center; }
+    .chips .lbl { margin-right: 4px; }
     .chip {
-      height: 22px; padding: 0 6px;
-      border-radius: 4px; border: 1px solid var(--border);
-      background: var(--input); color: var(--var);
+      height: 22px; padding: 0 5px;
+      border: 0; border-radius: 4px;
+      background: transparent; color: var(--var);
       font-family: var(--mono); font-size: 11px;
-      transition: border-color 90ms, background 90ms;
+      transition: background 90ms;
     }
-    .chip:hover { border-color: #4a2a28; background: var(--accent-tint); }
+    .chip:hover { background: var(--hover); }
 
     .errbar {
       display: flex; align-items: center; gap: 8px;
-      padding: 6px 8px 6px var(--pad);
-      border-top: 1px solid #3a2020;
-      background: var(--accent-tint);
+      padding: 0 8px 6px var(--pad);
       color: var(--err-fg); font-size: 12px;
     }
     .errbar .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
-    .x-btn {
-      width: 22px; height: 22px; padding: 0; flex-shrink: 0;
-      display: inline-flex; align-items: center; justify-content: center;
-      border: 0; border-radius: 4px; background: transparent; color: inherit; opacity: 0.8;
-    }
-    .x-btn:hover { opacity: 1; background: rgba(255, 255, 255, 0.05); }
-    .x-btn svg.i { width: 12px; height: 12px; }
 
     /* Filter strip */
     .strip {
       flex-shrink: 0;
       display: flex; align-items: stretch; gap: 12px;
-      height: 36px;
+      height: 34px;
       padding: 0 var(--pad);
-      border-bottom: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--line);
     }
     .search { position: relative; flex: 1 1 220px; min-width: 0; max-width: 340px; display: flex; align-items: center; }
     .search svg.i { position: absolute; left: 0; width: 13px; height: 13px; color: var(--faint); pointer-events: none; }
     .search input {
       width: 100%; height: 100%; min-width: 0;
-      padding: 0 22px 0 20px;
+      padding: 0 0 0 20px;
       border: 0; background: transparent; color: var(--fg);
       font-size: 12.5px; user-select: text;
     }
     .search input::placeholder { color: var(--faint); }
     .search input:focus { outline: none; }
     .search input::-webkit-search-cancel-button { display: none; }
-    .search .kbd {
-      position: absolute; right: 0;
-      min-width: 16px; height: 16px; padding: 0 4px;
-      display: inline-flex; align-items: center; justify-content: center;
-      border: 1px solid var(--border); border-radius: 3px;
-      color: var(--faint); font-family: var(--mono); font-size: 10px; pointer-events: none;
-    }
     .tabs { display: flex; align-items: stretch; flex-shrink: 0; margin-left: auto; }
     .tab {
       display: inline-flex; align-items: center; gap: 5px;
@@ -240,7 +220,7 @@
     .list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
     .grid {
       display: grid;
-      grid-template-columns: 28px minmax(0, 1fr) 124px 156px 40px 184px;
+      grid-template-columns: 26px minmax(0, 1fr) 128px 76px 40px 146px;
       grid-template-areas: 'sw name sched due uses act';
       column-gap: 12px;
       align-items: center;
@@ -249,78 +229,56 @@
     .thead {
       position: sticky; top: 0; z-index: 2;
       height: 28px;
-      background: var(--bar);
-      border-bottom: 1px solid var(--hairline);
+      background: var(--canvas);
+      border-bottom: 1px solid var(--line);
       color: var(--faint);
-      font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      font-size: 11.5px; font-weight: 500;
     }
     .thead > div { white-space: nowrap; overflow: hidden; }
     .c-sw { grid-area: sw; display: flex; align-items: center; }
     .c-name { grid-area: name; min-width: 0; }
-    .c-sched { grid-area: sched; min-width: 0; }
-    .c-due { grid-area: due; min-width: 0; }
-    .c-uses { grid-area: uses; text-align: right; color: var(--muted); }
-    .c-act { grid-area: act; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+    .c-sched { grid-area: sched; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row .c-sched { color: var(--fg-2); font-size: 12px; }
+    .c-sched .q { color: var(--faint); }
+    .c-due { grid-area: due; min-width: 0; text-align: right; }
+    .c-uses { grid-area: uses; text-align: right; }
+    .row .c-uses { color: var(--muted); font-size: 12px; }
+    .c-act { grid-area: act; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
 
     .row {
-      min-height: 52px;
-      padding-top: 8px; padding-bottom: 8px;
-      border-bottom: 1px solid var(--hairline);
+      min-height: 46px;
+      padding-top: 7px; padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
       transition: background 90ms;
     }
-    .row:hover { background: var(--row-hover); }
-    .row.editing { background: var(--row-hover); }
+    .row:hover, .row.editing { background: var(--row); }
     .row.flash { animation: flash 1.6s ease-out; }
     @keyframes flash { 0%, 30% { background: var(--accent-tint); } 100% { background: transparent; } }
 
     .nm {
       font-size: 12.5px; font-weight: 600; color: var(--fg);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      user-select: text;
     }
     .msg {
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
       overflow: hidden; overflow-wrap: anywhere;
-      margin-top: 2px;
+      margin-top: 1px;
       color: var(--muted); font-size: 12px; line-height: 1.45;
-      user-select: text;
+      user-select: text; -webkit-user-select: text;
     }
     .msg .v { color: var(--var); font-family: var(--mono); font-size: 11.5px; }
-    .meta { display: none; margin-top: 4px; color: var(--faint); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta { display: none; margin-top: 2px; color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .off .nm, .off .msg, .off .c-sched, .off .c-uses, .off .meta { opacity: 0.45; }
 
-    .sched { color: var(--fg-2); font-size: 12px; overflow-wrap: anywhere; }
-    .tag {
-      display: inline-flex; align-items: center; gap: 4px;
-      height: 17px; margin-top: 4px; padding: 0 5px;
-      border-radius: 3px; border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.02); color: var(--muted);
-      font-size: 10.5px; font-weight: 500; white-space: nowrap;
-    }
-    .tag .sq { width: 5px; height: 5px; border-radius: 1px; background: var(--accent); opacity: 0.85; }
-
-    /* Next due / activity */
-    .due { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    .due-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
-    .cd { font-family: var(--mono); font-size: 12px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .cd .pre { color: var(--faint); font-family: var(--font); font-size: 11px; margin-right: 4px; }
-    .cd.now { color: var(--ok); font-family: var(--font); font-weight: 600; font-size: 11.5px; }
-    .cd.wait { color: var(--muted); font-family: var(--font); font-size: 11.5px; }
-    .cd.amber { color: var(--amber); font-family: var(--font); font-weight: 600; font-size: 11.5px; }
-    .cd.dim { color: var(--faint); font-family: var(--font); font-size: 11.5px; }
-    .ln { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
-    .ln.met { color: var(--fg-2); }
-    .bars { display: grid; gap: 2px; }
-    .bar { height: 3px; border-radius: 1px; background: var(--border); overflow: hidden; }
-    .bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 900ms linear; }
-    .bar.lines > i { background: var(--muted); }
-    .bar.lines.met > i { background: var(--fg-2); }
-    .due.paused .bar.time > i { background: var(--amber); }
-    .due.idle .bar.time > i { background: var(--faint); }
+    .cd { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
+    .cd.lines, .cd.offline { color: var(--muted); }
+    .cd.paused { color: var(--amber); }
+    .cd.off, .cd.none { color: var(--faint); }
+    .cd.due { color: var(--ok); }
 
     .sw {
       position: relative; width: 26px; height: 14px; padding: 0; flex-shrink: 0;
-      border: 1px solid var(--border-hi); border-radius: 3px; background: var(--input);
+      border: 1px solid var(--ctl-hi); border-radius: 3px; background: var(--canvas);
       transition: background 120ms, border-color 120ms;
     }
     .sw::after {
@@ -331,96 +289,86 @@
     .sw[aria-checked='true'] { background: var(--accent); border-color: var(--accent); }
     .sw[aria-checked='true']::after { transform: translateX(12px); background: #fff; }
     .sw:disabled { opacity: 0.5; cursor: default; }
-    .act-btn { min-width: 0; }
+
     .act-btn svg.i { width: 13px; height: 13px; display: none; }
-    .act-btn.on { color: var(--fg); border-color: var(--border-hi); background: var(--hover); }
+    .act-btn.on { color: var(--fg); background: var(--hover); }
+    .act-btn.del:hover:not(:disabled) { color: var(--err-fg); }
+    .act-btn.armed, .act-btn.armed:hover:not(:disabled) { background: var(--accent); color: #fff; }
 
     /* Inline edit drawer */
     .drawer {
       padding: 10px 8px 10px var(--pad);
-      border-bottom: 1px solid var(--hairline);
-      background: var(--row-hover);
+      border-bottom: 1px solid var(--line);
+      background: var(--row);
       box-shadow: inset 2px 0 0 var(--accent);
     }
     .d-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 96px 96px auto;
+      grid-template-columns: minmax(0, 1fr) 88px 96px auto;
       gap: 8px;
       align-items: end;
     }
     .d-grid label, .d-msg label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .d-grid .d-int { --u: 22px; }
-    .d-grid .d-lines { --u: 30px; }
+    .d-grid .d-int { --u: 9px; }
+    .d-grid .d-lines { --u: 26px; }
     .d-grid label.check { flex-direction: row; align-items: center; gap: 7px; height: 28px; }
     .d-msg { margin-top: 8px; }
-    .d-msg .chips { margin-top: 6px; }
-    .d-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-    .d-foot .stat { color: var(--faint); font-size: 11.5px; margin-right: 2px; min-width: 0; overflow-wrap: anywhere; }
-    .d-foot .kb { color: var(--faint); font-size: 11px; white-space: nowrap; }
+    .d-msg .chips { margin-top: 4px; }
+    .d-foot { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .d-foot .stat { color: var(--faint); font-size: 11.5px; min-width: 0; overflow-wrap: anywhere; }
     .d-foot .grow { flex: 1; }
     .d-foot .derr { color: var(--err-fg); font-size: 11.5px; flex-basis: 100%; order: 10; overflow-wrap: anywhere; }
 
-    .empty {
-      padding: 36px 16px;
-      text-align: center; color: var(--muted); font-size: 12.5px;
-      overflow-wrap: anywhere;
-    }
-    .empty .tk { font-family: var(--mono); color: var(--fg); }
+    .empty { padding: 14px var(--pad); color: var(--faint); font-size: 12px; overflow-wrap: anywhere; }
 
-    /* Status bar */
+    /* Feedback line */
     .note {
       flex-shrink: 0;
       display: flex; align-items: center; gap: 8px;
-      min-height: 32px; padding: 4px 8px 4px var(--pad);
-      border-top: 1px solid var(--hairline);
-      background: var(--bar);
+      min-height: 30px; padding: 3px 8px 3px var(--pad);
+      border-top: 1px solid var(--line);
       font-size: 12px; color: var(--muted);
       min-width: 0;
     }
-    .note .ntag { color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; flex-shrink: 0; }
+    .note .ntag { color: var(--faint); flex-shrink: 0; }
     .note.ok .ntag { color: var(--ok); }
     .note.err .ntag { color: var(--err-fg); }
-    .note .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg); user-select: text; }
+    .note .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg-2); user-select: text; }
     .note.err .txt { color: var(--err-fg); }
 
     /* ---------- Responsive ---------- */
     @media (max-width: 859px) {
-      .grid { grid-template-columns: 28px minmax(0, 1fr) 112px 140px 36px 120px; }
+      .grid { grid-template-columns: 26px minmax(0, 1fr) 112px 72px 36px 84px; }
       .act-btn { width: 26px; height: 24px; padding: 0; }
       .act-btn svg.i { display: block; }
       .act-btn .t { display: none; }
       .act-btn.armed { width: auto; padding: 0 7px; }
       .act-btn.armed svg.i { display: none; }
       .act-btn.armed .t { display: inline; }
+      .c-act.arming .act-btn:not(.armed) { display: none; }
     }
     @media (max-width: 679px) {
-      .grid { grid-template-columns: 28px minmax(0, 1fr) 132px 120px; grid-template-areas: 'sw name due act'; }
+      .grid { grid-template-columns: 26px minmax(0, 1fr) 68px 84px; grid-template-areas: 'sw name due act'; }
       .c-sched, .c-uses { display: none; }
       .meta { display: block; }
       .d-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
       .d-grid .d-name, .d-grid .d-live { grid-column: 1 / -1; }
       .d-grid label.check { height: 22px; }
-      .top .live .info { display: none; }
+      .live .info { display: none; }
     }
     @media (max-width: 579px) {
       :root { --pad: 12px; }
       .qa-row {
-        grid-template-columns: minmax(0, 1fr) 62px 72px auto auto;
+        grid-template-columns: minmax(0, 1fr) 56px 72px auto auto;
         grid-template-areas: 'name int lines opt add' 'msg msg msg msg msg';
       }
       .qa-opt { width: 28px; padding: 0; }
       .qa-opt .t { display: none; }
-      .grid {
-        grid-template-columns: 28px minmax(0, 1fr) 120px;
-        grid-template-areas: 'sw name act' '. due due';
-        row-gap: 6px; column-gap: 8px;
-      }
+      .grid { grid-template-columns: 22px minmax(0, 1fr) auto 84px; column-gap: 8px; }
       .thead { display: none; }
       .tab { padding: 0 6px; }
       .strip { gap: 8px; }
       .search { flex-basis: 100px; }
-      .search .kbd { display: none; }
-      .d-foot .kb { display: none; }
       .top .pause-t { display: none; }
       .top .btn { width: 28px; padding: 0; }
     }
@@ -433,27 +381,26 @@
 <body>
   <div id="app">
     <div class="top" id="top">
-      <button class="btn" id="pauseBtn" type="button" aria-pressed="false"></button>
-      <span class="sep"></span>
       <div class="live" id="live" role="status" aria-live="polite">
         <span class="dot"></span>
         <span class="st" id="liveSt">Offline</span>
         <span class="info" id="liveInfo"></span>
       </div>
-      <div class="summary" id="summary"></div>
+      <span class="summary" id="summary"></span>
+      <button class="btn" id="pauseBtn" type="button" aria-pressed="false"></button>
     </div>
 
     <form class="qa" id="qa" autocomplete="off" novalidate>
       <div class="qa-row">
-        <input class="field qa-name" id="qaName" type="text" placeholder="Name, e.g. Discord" maxlength="60" spellcheck="false" aria-label="Timer name" />
-        <input class="field qa-msg" id="qaMsg" type="text" placeholder="Message… supports {game}, {uptime}, {count}" maxlength="500" aria-label="Message" />
-        <span class="unit qa-int" data-unit="min" title="Interval between sends (minutes)"><input class="field" id="qaInt" type="number" min="1" max="1440" step="1" value="15" aria-label="Interval in minutes" /></span>
-        <span class="unit qa-lines" data-unit="lines" title="Minimum chat lines since the last send"><input class="field" id="qaLines" type="number" min="0" max="500" step="1" value="5" aria-label="Minimum chat lines" /></span>
-        <button class="btn ghost qa-opt" id="qaOpt" type="button" aria-expanded="false" aria-controls="qaMore" title="Live gating and variables"></button>
+        <input class="field qa-name" id="qaName" type="text" placeholder="Name" maxlength="60" spellcheck="false" aria-label="Timer name" />
+        <input class="field qa-msg" id="qaMsg" type="text" placeholder="Message" maxlength="500" aria-label="Message" />
+        <span class="unit qa-int" data-unit="m" title="Interval"><input class="field" id="qaInt" type="number" min="1" max="1440" step="1" value="15" aria-label="Interval in minutes" /></span>
+        <span class="unit qa-lines" data-unit="lines" title="Min chat lines"><input class="field" id="qaLines" type="number" min="0" max="500" step="1" value="5" aria-label="Minimum chat lines" /></span>
+        <button class="btn ghost qa-opt" id="qaOpt" type="button" aria-expanded="false" aria-controls="qaMore" title="Options"></button>
         <button class="btn primary qa-add" id="qaAdd" type="submit">Add</button>
       </div>
       <div class="qa-more" id="qaMore" hidden>
-        <label class="check" title="Skip this timer while the stream is offline">
+        <label class="check">
           <input type="checkbox" id="qaLive" checked />
           <span>Only when live</span>
         </label>
@@ -468,8 +415,7 @@
     <div class="strip">
       <label class="search">
         <span id="searchIco"></span>
-        <input id="search" type="search" placeholder="Search timers or messages…" spellcheck="false" aria-label="Search timers" />
-        <span class="kbd" id="searchKbd">/</span>
+        <input id="search" type="search" placeholder="Search" spellcheck="false" aria-label="Search timers" title="Search ( / )" />
       </label>
       <div class="tabs" role="tablist" id="tabs"></div>
     </div>
@@ -479,8 +425,8 @@
         <div class="c-sw"></div>
         <div class="c-name">Timer</div>
         <div class="c-sched">Schedule</div>
-        <div class="c-due">Next / Activity</div>
-        <div class="c-uses">Uses</div>
+        <div class="c-due">Next</div>
+        <div class="c-uses">Sent</div>
         <div class="c-act"></div>
       </div>
       <div id="rows" role="rowgroup"></div>
@@ -498,16 +444,16 @@
       const MAX_INT = 1440
       const MAX_LINES = 500
       const DEFAULT_VARS = [
-        { token: '{game}', label: 'Current category', example: 'Just Chatting' },
-        { token: '{title}', label: 'Stream title', example: 'Chill Stream' },
-        { token: '{viewers}', label: 'Viewer count', example: '128' },
-        { token: '{uptime}', label: 'Stream uptime', example: '2h 14m' },
-        { token: '{count}', label: 'Times fired', example: '4' }
+        { token: '{game}', label: 'Current category' },
+        { token: '{title}', label: 'Stream title' },
+        { token: '{viewers}', label: 'Viewer count' },
+        { token: '{uptime}', label: 'Stream uptime' },
+        { token: '{count}', label: 'Times fired' }
       ]
 
       // Static icon markup only (never user data).
       const ICONS = {
-        plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+        chev: '<path d="m6 9 6 6 6-6"/>',
         x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
         search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
         play: '<path d="M7 5v14l11-7z"/>',
@@ -588,9 +534,10 @@
         const mm = min % 60
         return mm ? hh + 'h ' + mm + 'm' : hh + 'h'
       }
+      function linesText(n) { return n + (n === 1 ? ' line' : ' lines') }
       function schedText(t) {
         const lines = Number(t.minChatLines) || 0
-        return 'Every ' + fmtInterval(t.intervalMin) + (lines > 0 ? ' · ' + lines + (lines === 1 ? ' line' : ' lines') : '')
+        return fmtInterval(t.intervalMin) + (lines > 0 ? ' · ' + linesText(lines) : '')
       }
       function fmtCountdown(ms) {
         const s = Math.max(0, Math.ceil(ms / 1000))
@@ -653,7 +600,7 @@
         return variables().map((v) => h('button', {
           class: 'chip',
           type: 'button',
-          title: (v.label || '') + (v.example ? ' — e.g. ' + v.example : ''),
+          title: v.label || null,
           text: v.token,
           onmousedown: (e) => e.preventDefault(),
           onclick: () => insertAtCursor(getTarget(), v.token)
@@ -676,7 +623,7 @@
         return el
       }
 
-      // ---------- Status bar ----------
+      // ---------- Feedback line ----------
       let noteTimer = null
       function note(text, opts) {
         opts = opts || {}
@@ -722,9 +669,9 @@
         const next = !S.paused
         try {
           await afterMutation(await call('setPaused', { paused: next }))
-          note(next ? 'All timers paused' : 'Timers resumed', { tag: next ? 'Paused' : 'Resumed', ok: !next })
+          note(next ? 'All timers paused' : 'Timers resumed')
         } catch (e) {
-          note(errMsg(e), { err: true, tag: 'Error' })
+          note(errMsg(e), { err: true })
         } finally {
           pauseBusy = false
           renderTop()
@@ -741,7 +688,7 @@
         try {
           await afterMutation(await call('toggleTimer', { id: t.id, enabled: next }))
         } catch (e) {
-          note(errMsg(e), { err: true, tag: 'Error' })
+          note(errMsg(e), { err: true })
         } finally {
           optimistic.delete(t.id)
           busy.delete(key)
@@ -776,9 +723,9 @@
         try {
           await afterMutation(await call('deleteTimer', { id: t.id }))
           if (editing && editing.id === t.id) editing = null
-          note(t.name + ' deleted', { ok: true, tag: 'Deleted' })
+          note('Deleted ' + t.name)
         } catch (e) {
-          note(errMsg(e), { err: true, tag: 'Error' })
+          note(errMsg(e), { err: true })
         } finally {
           busy.delete(key)
           render()
@@ -787,12 +734,12 @@
 
       // ---------- Validation ----------
       function validate(v) {
-        if (!v.name.trim()) return { msg: 'Give the timer a name, like Discord.', field: 'name' }
-        if (v.name.trim().length > 60) return { msg: 'Timer names are limited to 60 characters.', field: 'name' }
-        if (!v.message.trim()) return { msg: 'Add the message to send to chat.', field: 'msg' }
-        if (v.message.trim().length > 500) return { msg: 'Messages are limited to 500 characters.', field: 'msg' }
-        if (v.intervalMin === null || Number.isNaN(v.intervalMin)) return { msg: 'Interval must be ' + MIN_INT + '–' + MAX_INT + ' minutes.', field: 'int' }
-        if (Number.isNaN(v.minChatLines)) return { msg: 'Min lines must be 0–' + MAX_LINES + '.', field: 'lines' }
+        if (!v.name.trim()) return { msg: 'Name required', field: 'name' }
+        if (v.name.trim().length > 60) return { msg: 'Name is limited to 60 characters', field: 'name' }
+        if (!v.message.trim()) return { msg: 'Message required', field: 'msg' }
+        if (v.message.trim().length > 500) return { msg: 'Message is limited to 500 characters', field: 'msg' }
+        if (v.intervalMin === null || Number.isNaN(v.intervalMin)) return { msg: 'Interval must be ' + MIN_INT + '–' + MAX_INT + ' min', field: 'int' }
+        if (Number.isNaN(v.minChatLines)) return { msg: 'Min lines must be 0–' + MAX_LINES, field: 'lines' }
         return null
       }
 
@@ -812,7 +759,7 @@
         $('qaMore').hidden = !open
         const b = $('qaOpt')
         b.setAttribute('aria-expanded', open ? 'true' : 'false')
-        b.replaceChildren(icon('plus', 'chev'), h('span', { class: 't', text: 'Options' }))
+        b.replaceChildren(h('span', { class: 't', text: 'Options' }), icon('chev', 'chev'))
         store.set('ct.opts', open ? '1' : '0')
       }
 
@@ -846,7 +793,6 @@
           if (query && !matches({ name: v.name, message: v.message }, query.trim().toLowerCase())) {
             query = ''
             $('search').value = ''
-            syncSearchUi()
           }
           const next = isState(data) ? data : null
           if (next) {
@@ -854,7 +800,7 @@
             if (added) flashId = added.id
           }
           await afterMutation(data)
-          note(v.name.trim() + ' added · every ' + fmtInterval(v.intervalMin), { ok: true, tag: 'Added' })
+          note('Added ' + v.name.trim(), { ok: true })
           $('qaName').focus()
         } catch (e) {
           qaError(errMsg(e), /name/i.test(errMsg(e)) ? 'name' : /message/i.test(errMsg(e)) ? 'msg' : /interval/i.test(errMsg(e)) ? 'int' : /lines/i.test(errMsg(e)) ? 'lines' : null)
@@ -893,7 +839,7 @@
         refs.msg.value = t.message || ''
         refs.err = h('span', { class: 'derr', hidden: true })
         refs.stat = h('span', { class: 'stat' })
-        refs.save = h('button', { class: 'btn sm primary', type: 'submit', text: 'Save' })
+        refs.save = h('button', { class: 'btn sm primary', type: 'submit', text: 'Save', title: 'Ctrl+Enter' })
 
         const L = (text, ctl, cls) => h('label', { class: cls || null }, h('span', { class: 'lbl', text }), ctl)
         const form = h('form', {
@@ -908,9 +854,9 @@
         },
           h('div', { class: 'd-grid' },
             L('Name', refs.name, 'd-name'),
-            h('label', null, h('span', { class: 'lbl', text: 'Interval' }), h('span', { class: 'unit d-int', dataset: { unit: 'min' } }, refs.int)),
+            h('label', null, h('span', { class: 'lbl', text: 'Interval' }), h('span', { class: 'unit d-int', dataset: { unit: 'm' } }, refs.int)),
             h('label', null, h('span', { class: 'lbl', text: 'Min lines' }), h('span', { class: 'unit d-lines', dataset: { unit: 'lines' } }, refs.lines)),
-            h('label', { class: 'check d-live', title: 'Skip this timer while the stream is offline' }, refs.live, h('span', { text: 'Only when live' }))
+            h('label', { class: 'check d-live' }, refs.live, h('span', { text: 'Only when live' }))
           ),
           h('div', { class: 'd-msg' },
             L('Message', refs.msg),
@@ -919,8 +865,7 @@
           h('div', { class: 'd-foot' },
             refs.stat,
             h('span', { class: 'grow' }),
-            h('span', { class: 'kb', text: 'Ctrl+Enter to save · Esc to cancel' }),
-            h('button', { class: 'btn sm ghost', type: 'button', text: 'Cancel', onclick: closeEdit }),
+            h('button', { class: 'btn sm ghost', type: 'button', text: 'Cancel', title: 'Esc', onclick: closeEdit }),
             refs.save,
             refs.err
           )
@@ -929,7 +874,7 @@
       }
       function syncDrawer(t) {
         const { refs } = editing.el
-        refs.stat.textContent = 'Sent ' + fmtCount(t.fireCount) + '× · last ' + fmtAgo(t.lastFiredAt)
+        refs.stat.textContent = fmtCount(t.fireCount) + ' sent · last ' + fmtAgo(t.lastFiredAt)
       }
       async function saveEdit(id, refs) {
         const t = timerById(id)
@@ -976,73 +921,43 @@
         }
       }
 
-      // ---------- Next due / activity ----------
+      // ---------- Next column: one plain status per row ----------
       function dueStatus(t, now) {
         const min = Number(t.minChatLines) || 0
         const have = Math.max(0, Number(t.linesSinceLastFire) || 0)
-        const linesMet = min <= 0 || have >= min
-        const linesPct = min <= 0 ? 1 : Math.min(1, have / min)
-        const base = { linesMet, linesPct, linesText: min > 0 ? Math.min(have, min) + '/' + min + ' lines' : 'any chat' }
-
-        if (!t.enabled) return Object.assign(base, { kind: 'dim', text: 'Off', timePct: 0, cls: 'idle' })
-        if (S && S.paused) return Object.assign(base, { kind: 'amber', text: 'Paused', timePct: timePct(t, now), cls: 'paused' })
-        if (t.onlyWhenLive && !(S && S.isLive)) return Object.assign(base, { kind: 'wait', text: 'Waiting for live', timePct: timePct(t, now), cls: 'idle' })
+        if (!t.enabled) return { cls: 'off', text: 'Off' }
+        if (S && S.paused) return { cls: 'paused', text: 'Paused' }
+        if (t.onlyWhenLive && !(S && S.isLive)) return { cls: 'offline', text: 'Offline' }
         const due = Number(t.nextDueAt)
-        if (!Number.isFinite(due)) return Object.assign(base, { kind: 'wait', text: '—', timePct: 0, cls: '' })
+        if (!Number.isFinite(due)) return { cls: 'none', text: '—' }
         const left = due - now
-        if (left > 0) return Object.assign(base, { kind: 'count', text: fmtCountdown(left), timePct: timePct(t, now), cls: '' })
-        if (!linesMet) {
-          const need = min - have
-          return Object.assign(base, { kind: 'wait', text: 'Needs ' + need + ' more ' + (need === 1 ? 'line' : 'lines'), timePct: 1, cls: '' })
-        }
-        return Object.assign(base, { kind: 'now', text: 'Sending soon', timePct: 1, cls: '' })
-      }
-      function timePct(t, now) {
-        const due = Number(t.nextDueAt)
-        const start = t.lastFiredAt != null ? Number(t.lastFiredAt) : Number(t.createdAt)
-        if (!Number.isFinite(due) || !Number.isFinite(start) || due <= start) return 0
-        return Math.max(0, Math.min(1, (now - start) / (due - start)))
+        if (left > 0) return { cls: '', text: fmtCountdown(left) }
+        if (min > 0 && have < min) return { cls: 'lines', text: have + '/' + linesText(min) }
+        return { cls: 'due', text: 'Due' }
       }
       function dueNode(t) {
-        const refs = {
-          root: h('div', { class: 'due' }),
-          cd: h('span', { class: 'cd' }),
-          ln: h('span', { class: 'ln' }),
-          tBar: h('i'),
-          lBar: h('i'),
-          lWrap: null
-        }
-        refs.lWrap = h('div', { class: 'bar lines' }, refs.lBar)
-        refs.root.append(
-          h('div', { class: 'due-top' }, refs.cd, refs.ln),
-          h('div', { class: 'bars' }, h('div', { class: 'bar time' }, refs.tBar), refs.lWrap)
-        )
-        paintDue(refs, t, Date.now())
-        dueRefs.set(t.id, { refs, t })
-        return refs.root
+        const cd = h('span', { class: 'cd' })
+        paintDue(cd, t, Date.now())
+        dueRefs.set(t.id, { cd, t })
+        return cd
       }
-      function paintDue(refs, t, now) {
+      function paintDue(cd, t, now) {
         const st = dueStatus(t, now)
-        refs.root.className = 'due' + (st.cls ? ' ' + st.cls : '')
-        refs.cd.className = 'cd' + (st.kind === 'count' ? '' : ' ' + st.kind)
-        if (st.kind === 'count') {
-          if (refs.cd.childNodes.length !== 2) refs.cd.replaceChildren(h('span', { class: 'pre', text: 'in' }), document.createTextNode(''))
-          refs.cd.lastChild.nodeValue = st.text
-        } else if (refs.cd.textContent !== st.text || refs.cd.childNodes.length !== 1) {
-          refs.cd.textContent = st.text
-        }
+        const cls = 'cd' + (st.cls ? ' ' + st.cls : '')
+        if (cd.className !== cls) cd.className = cls
+        if (cd.textContent !== st.text) cd.textContent = st.text
+        const min = Number(t.minChatLines) || 0
+        const have = Math.max(0, Number(t.linesSinceLastFire) || 0)
         const due = Number(t.nextDueAt)
-        refs.cd.title = Number.isFinite(due) && t.enabled ? 'Next eligible ' + new Date(due).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''
-        refs.ln.textContent = st.linesText
-        refs.ln.className = 'ln' + (st.linesMet ? ' met' : '')
-        refs.ln.title = (Number(t.linesSinceLastFire) || 0) + ' chat lines since last send'
-        refs.tBar.style.width = (st.timePct * 100).toFixed(1) + '%'
-        refs.lBar.style.width = (st.linesPct * 100).toFixed(1) + '%'
-        refs.lWrap.classList.toggle('met', st.linesMet)
+        const bits = []
+        if (Number.isFinite(due) && t.enabled) bits.push('Next ' + new Date(due).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
+        if (min > 0) bits.push(Math.min(have, min) + '/' + linesText(min))
+        const title = bits.join(' · ')
+        if (cd.title !== title) cd.title = title
       }
       function tick() {
         const now = Date.now()
-        for (const { refs, t } of dueRefs.values()) if (refs.root.isConnected) paintDue(refs, t, now)
+        for (const { cd, t } of dueRefs.values()) if (cd.isConnected) paintDue(cd, t, now)
         if (editing) { const t = timerById(editing.id); if (t) syncDrawer(t) }
       }
 
@@ -1052,12 +967,8 @@
         const delArmed = armed === delKey
         const isEditing = editing && editing.id === t.id
         const sending = busy.has('send:' + t.id)
-        const lines = Number(t.minChatLines) || 0
 
-        const metaBits = ['Every ' + fmtInterval(t.intervalMin)]
-        if (lines > 0) metaBits.push(lines + (lines === 1 ? ' line' : ' lines'))
-        if (t.onlyWhenLive) metaBits.push('Live only')
-        metaBits.push(fmtCount(t.fireCount) + ' sent')
+        const meta = schedText(t) + (t.onlyWhenLive ? ' · live' : '') + ' · ' + fmtCount(t.fireCount) + ' sent'
 
         return h('div', {
           class: 'grid row' + (t.enabled ? '' : ' off') + (isEditing ? ' editing' : ''),
@@ -1068,40 +979,39 @@
               class: 'sw', type: 'button', role: 'switch',
               'aria-checked': t.enabled ? 'true' : 'false',
               'aria-label': (t.enabled ? 'Disable ' : 'Enable ') + t.name,
-              title: t.enabled ? 'Enabled' : 'Disabled',
               disabled: busy.has('toggle:' + t.id),
               onclick: () => toggle(t)
             })
           ),
           h('div', { class: 'c-name' },
-            h('div', { class: 'nm', text: t.name, title: t.name + (t.enabled ? '' : ' (disabled)') }),
+            h('div', { class: 'nm', text: t.name, title: t.name }),
             messageNode(t.message, 'msg'),
-            h('div', { class: 'meta', text: metaBits.join(' · ') })
+            h('div', { class: 'meta', text: meta })
           ),
           h('div', { class: 'c-sched' },
-            h('div', { class: 'sched', text: schedText(t), title: 'Sends every ' + fmtInterval(t.intervalMin) + (lines > 0 ? ' once ' + lines + ' chat lines have passed' : '') }),
-            t.onlyWhenLive ? h('span', { class: 'tag', title: 'Skipped while the stream is offline' }, h('span', { class: 'sq' }), 'Live only') : null
+            schedText(t),
+            t.onlyWhenLive ? h('span', { class: 'q', text: ' · live' }) : null
           ),
           h('div', { class: 'c-due' }, dueNode(t)),
           h('div', { class: 'c-uses', text: fmtCount(t.fireCount), title: 'Last sent ' + fmtAgo(t.lastFiredAt) }),
-          h('div', { class: 'c-act' },
+          h('div', { class: 'c-act' + (delArmed ? ' arming' : '') },
             h('button', {
-              class: 'btn sm act-btn', type: 'button', disabled: sending,
-              title: 'Send ' + t.name + ' to chat now', 'aria-label': 'Send ' + t.name + ' now',
+              class: 'btn sm ghost act-btn', type: 'button', disabled: sending,
+              title: 'Send now', 'aria-label': 'Send ' + t.name + ' now',
               dataset: { send: t.id }, onclick: () => sendNow(t)
-            }, icon('send'), h('span', { class: 't', text: sending ? 'Sending…' : 'Send now' })),
+            }, icon('send'), h('span', { class: 't', text: sending ? 'Sending…' : 'Send' })),
             h('button', {
-              class: 'btn sm act-btn' + (isEditing ? ' on' : ''), type: 'button',
-              title: 'Edit ' + t.name, 'aria-label': 'Edit ' + t.name,
+              class: 'btn sm ghost act-btn' + (isEditing ? ' on' : ''), type: 'button',
+              title: 'Edit', 'aria-label': 'Edit ' + t.name,
               'aria-expanded': isEditing ? 'true' : 'false', dataset: { edit: t.id },
               onclick: () => openEdit(t)
             }, icon('pen'), h('span', { class: 't', text: 'Edit' })),
             h('button', {
-              class: 'btn sm act-btn ' + (delArmed ? 'armed' : 'danger'), type: 'button',
-              title: delArmed ? 'Click again to delete' : 'Delete ' + t.name,
+              class: 'btn sm ghost act-btn del' + (delArmed ? ' armed' : ''), type: 'button',
+              title: delArmed ? 'Click again to delete' : 'Delete',
               'aria-label': delArmed ? 'Confirm delete ' + t.name : 'Delete ' + t.name, dataset: { del: t.id },
               onclick: () => remove(t)
-            }, icon('trash'), h('span', { class: 't', text: delArmed ? 'Confirm?' : 'Delete' }))
+            }, icon('trash'), h('span', { class: 't', text: delArmed ? 'Confirm' : 'Delete' }))
           )
         )
       }
@@ -1112,7 +1022,7 @@
         if (!silent) render()
       }
       function renderTabs(counts) {
-        const defs = [['all', 'All'], ['active', 'Active'], ['paused', 'Paused']]
+        const defs = [['all', 'All'], ['active', 'Active'], ['paused', 'Off']]
         $('tabs').replaceChildren(...defs.map(([k, label]) => h('button', {
           class: 'tab', type: 'button', role: 'tab',
           'aria-selected': tab === k ? 'true' : 'false',
@@ -1137,17 +1047,14 @@
         if (isLive) {
           if (info.categoryName) bits.push(info.categoryName)
           if (Number.isFinite(Number(info.viewerCount))) bits.push(fmtCount(info.viewerCount) + ' viewers')
-        } else {
-          bits.push('Live-only timers wait')
         }
         $('liveInfo').textContent = bits.join(' · ')
         $('liveInfo').title = isLive && info.title ? info.title : ''
 
-        const active = timers().filter((t) => t.enabled).length
+        const all = timers()
         const sum = $('summary')
-        sum.className = 'summary' + (paused ? ' paused' : '')
-        sum.replaceChildren(h('span', { class: 'dot' }), paused ? 'Paused · ' + active + ' active' : active + ' active')
-        sum.hidden = !S
+        sum.textContent = all.filter((t) => t.enabled).length + ' of ' + all.length + ' on'
+        sum.hidden = !S || !all.length
       }
 
       function render() {
@@ -1195,14 +1102,12 @@
             frag.append(editing.el.form)
           }
         }
-        if (!view.length) {
-          const msg = h('div', { class: 'empty' })
-          if (loading) msg.textContent = 'Loading timers…'
-          else if (q) msg.append('No timers match ', h('span', { class: 'tk', text: '"' + query.trim() + '"' }))
-          else if (tab === 'active' && all.length) msg.textContent = 'No timers are switched on.'
-          else if (tab === 'paused' && all.length) msg.textContent = 'Every timer is switched on.'
-          else msg.textContent = 'Add your first timer above. Try a Discord link every 15 minutes.'
-          frag.append(msg)
+        if (!view.length && !loading) {
+          let text = 'No timers'
+          if (q) text = 'No matches'
+          else if (tab === 'active' && all.length) text = 'No active timers'
+          else if (tab === 'paused' && all.length) text = 'No timers off'
+          frag.append(h('div', { class: 'empty', text }))
         }
         rowsEl.replaceChildren(frag)
         $('thead').hidden = !view.length
@@ -1240,10 +1145,6 @@
         render()
       }
 
-      function syncSearchUi() {
-        $('searchKbd').hidden = !!$('search').value || document.activeElement === $('search')
-      }
-
       // ---------- Wiring ----------
       $('searchIco').replaceWith(icon('search'))
       $('qaErrX').append(icon('x'))
@@ -1268,15 +1169,12 @@
       $('qaErrX').addEventListener('click', qaClearError)
 
       const search = $('search')
-      search.addEventListener('input', () => { query = search.value; syncSearchUi(); render() })
-      search.addEventListener('focus', syncSearchUi)
-      search.addEventListener('blur', syncSearchUi)
+      search.addEventListener('input', () => { query = search.value; render() })
       search.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           e.preventDefault()
           e.stopPropagation()
           if (search.value) { search.value = ''; query = ''; render() } else search.blur()
-          syncSearchUi()
         }
       })
 
@@ -1289,7 +1187,7 @@
           search.select()
         } else if (e.key === 'Escape') {
           if (armed) disarm()
-          else if (!typing && query) { search.value = ''; query = ''; syncSearchUi(); render() }
+          else if (!typing && query) { search.value = ''; query = ''; render() }
         }
       })
 
@@ -1310,7 +1208,7 @@
         .then((data) => { if (isState(data)) applyState(data) })
         .catch((e) => {
           if (!S) applyState({ timers: [], paused: false, isLive: false, variables: [] })
-          note(errMsg(e), { err: true, tag: 'Error' })
+          note(errMsg(e), { err: true })
         })
     })()
   </script>
