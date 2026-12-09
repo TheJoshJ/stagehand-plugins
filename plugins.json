@@ -2,6 +2,37 @@
   "name": "stagehand-plugins",
   "plugins": [
     {
+      "id": "automations",
+      "name": "Automations",
+      "version": "1.0.0",
+      "description": "Connect Twitch events, chat commands, global hotkeys, and every Stagehand plugin together with visual When → Do automation rules.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/automations",
+      "icon": {
+        "type": "heroicon",
+        "name": "BoltIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/automations/banner.png",
+      "tags": [
+        "Automation",
+        "Twitch",
+        "Hotkeys",
+        "Bus"
+      ],
+      "changelog": "v1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
+      "permissions": [
+        "twitch:events:read",
+        "twitch:chat:read",
+        "twitch:chat:send",
+        "twitch:stream:read",
+        "twitch:stream:write",
+        "hotkeys",
+        "plugins:bus"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.0.zip",
+      "sha256": "b156c7f690d48f8a8862db4be1817d1069fbd07d0c27561f9672c82869fc86fb"
+    },
+    {
       "id": "chat-commands",
       "name": "Chat Commands",
       "version": "1.0.0",
@@ -26,7 +57,61 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.0.zip",
-      "sha256": "a6c62416839ab65c8c1e269edb73c43d563bcfa7dd071de02849ce20c879ca1f"
+      "sha256": "2f44c87981f8e7236eae3c07fce8e55d2995f66073bffd6b36c036e74e6935b2"
+    },
+    {
+      "id": "chat-overlay",
+      "name": "Chat Overlay",
+      "version": "1.0.0",
+      "description": "Clean, transparent OBS Browser Source chat box with customizable layout, auto fade-out, bot filtering, and instant deleted-message removal.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-overlay",
+      "icon": {
+        "type": "heroicon",
+        "name": "ChatBubbleLeftRightIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/chat-overlay/banner.png",
+      "tags": [
+        "Chat",
+        "OBS",
+        "Overlay",
+        "Twitch"
+      ],
+      "changelog": "v1.0.0\n- Transparent OBS chat overlay with Stack, Compact, and Ticker layouts\n- Instant message removal when moderators delete messages (wired to twitch.onChatDelete)\n- Bot ignore list, hide !commands toggle, fade-out timer, and live test messages",
+      "permissions": [
+        "overlay",
+        "twitch:chat:read",
+        "plugins:bus"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.0.zip",
+      "sha256": "62cc4c0a69ba8fd49f787ba9a77aa517afa3f1beae8fc7890cdc2e0623a8c429"
+    },
+    {
+      "id": "chat-timers",
+      "name": "Chat Timers",
+      "version": "1.0.0",
+      "description": "Schedule recurring Twitch chat messages gated by interval, minimum chat activity, and live status so you never spam a quiet chat.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-timers",
+      "icon": {
+        "type": "heroicon",
+        "name": "ClockIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/chat-timers/banner.png",
+      "tags": [
+        "Chat",
+        "Timers",
+        "Automation"
+      ],
+      "changelog": "v1.0.0\n- Scheduled chat messages with interval (minutes) and minimum chat-line gating\n- Automatic pause when stream is offline (with per-timer override)\n- Quick-add bar, live next-fire countdown, Send Now, and template variables",
+      "permissions": [
+        "twitch:chat:read",
+        "twitch:chat:send",
+        "twitch:stream:read",
+        "plugins:bus"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.0.zip",
+      "sha256": "77583fc95447c4c50ad7e91164ac6cae9ec466d4304d2e29dad6d9f50c22fccd"
     },
     {
       "id": "govee-lights",
@@ -52,7 +137,39 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.0.zip",
-      "sha256": "9700cbb55bc42a63b45816eb8e771b362cf81e657efc76e6bc03f5a9b7af3d2d"
+      "sha256": "3b0e51931045802d560abdbda395619026756aef82721274918d5e22824180cf"
+    },
+    {
+      "id": "now-playing",
+      "name": "Now Playing",
+      "version": "1.0.0",
+      "description": "Display your current track, artist, album art, and progress in a sleek OBS Browser Source and answer !song in Twitch chat via Last.fm, Spotify, or Manual mode.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/now-playing",
+      "icon": {
+        "type": "heroicon",
+        "name": "MusicalNoteIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/now-playing/banner.png",
+      "tags": [
+        "Music",
+        "OBS",
+        "Overlay",
+        "Commands"
+      ],
+      "changelog": "v1.0.0\n- Real-time OBS Now Playing overlay with Card, Compact, and Minimal themes\n- Supports Last.fm (works with Spotify, Apple Music, YouTube Music, Foobar), Spotify Web API, and Manual mode\n- Automatic !song chat command and cross-plugin bus integration",
+      "permissions": [
+        "overlay",
+        "twitch:chat:read",
+        "twitch:chat:send",
+        "network:https://api.spotify.com/*",
+        "network:https://accounts.spotify.com/*",
+        "network:https://ws.audioscrobbler.com/*",
+        "secrets",
+        "plugins:bus"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.0.zip",
+      "sha256": "ea8bdf5025ad573126e65c68e59861409ddf16255baeb16225b67c96e5de9705"
     },
     {
       "id": "obs-controls",
@@ -80,7 +197,36 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.0.0.zip",
-      "sha256": "c8f05a8d17283f332498c9b43f9f576cd338c33dcf06b9fc18a936cf35d1e922"
+      "sha256": "3eb5679ed54cece4b0b8d450e3e118f666871a1107a2e035a82b0b57a7dfe918"
+    },
+    {
+      "id": "polls-giveaways",
+      "name": "Polls & Giveaways",
+      "version": "1.0.0",
+      "description": "Launch saved Twitch Poll and Prediction presets in one click, and run fair chat giveaways with sub luck multipliers and a live OBS winner overlay.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/polls-giveaways",
+      "icon": {
+        "type": "heroicon",
+        "name": "TrophyIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/polls-giveaways/banner.png",
+      "tags": [
+        "Twitch",
+        "Polls",
+        "Giveaways",
+        "Overlay"
+      ],
+      "changelog": "v1.0.0\n- Saved Twitch Poll presets & 1-click launch via Stagehand's native Twitch API\n- Saved Twitch Prediction presets & 1-click launch\n- Chat Giveaway / Raffle manager with custom !keyword, sub luck multiplier, weighted draw/reroll, and local OBS overlay",
+      "permissions": [
+        "overlay",
+        "twitch:chat:read",
+        "twitch:chat:send",
+        "twitch:stream:write",
+        "plugins:bus"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.0.zip",
+      "sha256": "df2bd70a3e73e6ed77f8f660a2b4f09c3d62dd2c475c20fbb3e5acdd31979eb9"
     },
     {
       "id": "rs3-tracker",
@@ -105,7 +251,95 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
-      "sha256": "919bbbd7ee7d6cda52ad8f3efe5030905c88ed98d51fb6eb7bd6afcc03ad7fbd"
+      "sha256": "3a79599b9fa4d80343a610e47f7c3860948b39647ba910cf67d17e3fcca11997"
+    },
+    {
+      "id": "soundboard-tts",
+      "name": "Soundboard & TTS",
+      "version": "1.0.0",
+      "description": "Hotkey sound pads, Channel Point audio redemptions, and a live TTS queue — all routed through a single local OBS Browser Source with custom uploaded audio.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/soundboard-tts",
+      "icon": {
+        "type": "heroicon",
+        "name": "SpeakerWaveIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/soundboard-tts/banner.png",
+      "tags": [
+        "Audio",
+        "Soundboard",
+        "TTS",
+        "OBS",
+        "Overlay"
+      ],
+      "changelog": "v1.0.0\n- Soundboard pad grid with 6 built-in Web Audio SFX presets + custom uploaded MP3/WAV/OGG clips\n- 4 global hotkey slots, Channel Point reward triggers, and Stop All panic control\n- Live TTS queue for Twitch cheers & redemptions routed cleanly through one OBS Browser Source",
+      "permissions": [
+        "overlay",
+        "twitch:events:read",
+        "twitch:chat:read",
+        "hotkeys",
+        "plugins:bus"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.0.zip",
+      "sha256": "238651775b90a89e668d5734a79de13795006c0c822fbd5c49b7297cd7950e3b"
+    },
+    {
+      "id": "sponsor-slideshow",
+      "name": "Sponsor Slideshow",
+      "version": "1.0.0",
+      "description": "Upload sponsor logos, promo cards, GIFs, or videos and cycle them cleanly in an OBS Browser Source on a continuous or periodic schedule.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/sponsor-slideshow",
+      "icon": {
+        "type": "heroicon",
+        "name": "PhotoIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/sponsor-slideshow/banner.png",
+      "tags": [
+        "OBS",
+        "Overlay",
+        "Sponsors",
+        "Media"
+      ],
+      "changelog": "v1.0.0\n- Upload PNG, JPG, WebP, GIF, WebM, and MP4 sponsor slides locally\n- Continuous rotation or periodic cadence (e.g. show for 15s every 10 minutes)\n- Live Next/Prev/Pause/Show-Now deck, optional chat promo post, and OBS Browser Source",
+      "permissions": [
+        "overlay",
+        "twitch:chat:read",
+        "twitch:chat:send",
+        "plugins:bus",
+        "hotkeys"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.0.zip",
+      "sha256": "c8ed2caa4b7752829459f4fd2fddaabfeee93e8dc42f4b68cdd04fb44202f166"
+    },
+    {
+      "id": "stream-alerts",
+      "name": "Stream Alerts & Goals",
+      "version": "1.0.0",
+      "description": "Local OBS Browser Source alert box and live goal bar for Twitch subs, gifts, cheers, follows, raids, and redemptions — zero cloud lag, custom media & sounds.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/stream-alerts",
+      "icon": {
+        "type": "heroicon",
+        "name": "BellAlertIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/stream-alerts/banner.png",
+      "tags": [
+        "OBS",
+        "Overlay",
+        "Alerts",
+        "Twitch"
+      ],
+      "changelog": "v1.0.0\n- Real-time local OBS Alert Box with queue controls (pause, skip, replay, test)\n- Dedicated Setup window for per-event templates, colors, custom uploaded images/videos and sounds\n- Local OBS Goal Bar overlay for Sub, Follower, and Bits goals\n- Cross-plugin bus action triggerAlert for custom automations",
+      "permissions": [
+        "overlay",
+        "twitch:events:read",
+        "twitch:stream:read",
+        "plugins:bus",
+        "hotkeys"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.0.0.zip",
+      "sha256": "9a17d93b99fad59144151578c2c2e36b15df635c62f8d370bb3f08e2b880d671"
     }
   ]
 }
