@@ -2,6 +2,33 @@
   "name": "stagehand-plugins",
   "plugins": [
     {
+      "id": "chat-commands",
+      "name": "Chat Commands",
+      "version": "1.0.0",
+      "description": "Manage custom !commands and inspect every chat command registered across Stagehand plugins in one searchable table.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-commands",
+      "icon": {
+        "type": "heroicon",
+        "name": "CommandLineIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/chat-commands/banner.png",
+      "tags": [
+        "Chat",
+        "Commands",
+        "Moderation"
+      ],
+      "changelog": "v1.0.0\n- Searchable table of all custom and plugin-registered chat commands\n- Quick-add bar for instant !commands with role gating, aliases, cooldowns, and template variables\n- Built on Stagehand's Managed Chat Commands, Command Palette, and Cross-Plugin Bus APIs",
+      "permissions": [
+        "twitch:chat:read",
+        "twitch:chat:send",
+        "twitch:stream:read",
+        "plugins:bus"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.0.zip",
+      "sha256": "a6c62416839ab65c8c1e269edb73c43d563bcfa7dd071de02849ce20c879ca1f"
+    },
+    {
       "id": "govee-lights",
       "name": "Govee Lights",
       "version": "2.0.0",
@@ -25,7 +52,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.0.zip",
-      "sha256": "baa3818c29ab9c3d965d53e4e3621d716f87d5816091ee9f5b0137d1194e0680"
+      "sha256": "9700cbb55bc42a63b45816eb8e771b362cf81e657efc76e6bc03f5a9b7af3d2d"
     },
     {
       "id": "obs-controls",
@@ -53,7 +80,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.0.0.zip",
-      "sha256": "3db808fcef806fbf03fcfcd28a63689df7d8fc88951122c80fc0e888708b6ff7"
+      "sha256": "c8f05a8d17283f332498c9b43f9f576cd338c33dcf06b9fc18a936cf35d1e922"
     },
     {
       "id": "rs3-tracker",
@@ -78,7 +105,7 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
-      "sha256": "d1968ae193ffccacc005c113372d6eacf4acd3d74e5f2e70e077d19d762a8a5c"
+      "sha256": "919bbbd7ee7d6cda52ad8f3efe5030905c88ed98d51fb6eb7bd6afcc03ad7fbd"
     }
   ]
 }
