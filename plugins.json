@@ -30,7 +30,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.2.zip",
-      "sha256": "267c037c802514627367f6f29cb3b300415098be931076d8aa83142d70192b65"
+      "sha256": "b53ff7f23ccff3c418270e741598dcd67a394994f83d3154ea3bbcec859f6039"
     },
     {
       "id": "chat-commands",
@@ -57,7 +57,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.1.zip",
-      "sha256": "b0713fbb9e655b28b16f05367829293bfc58790992fc11e0120a0334efb39449"
+      "sha256": "a74a9cb33f68a2c631f6ec833a7f238eef522e91fbe071aa1ccd0c997d7b7613"
     },
     {
       "id": "chat-overlay",
@@ -84,7 +84,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.1.zip",
-      "sha256": "ef7b89b33834786f3a7428424315399e4619226451a38576df4aee692b78d4c5"
+      "sha256": "62510c660098800e998d235682316f37c5d8f499fcf26741fddf4266e2c013e7"
     },
     {
       "id": "chat-timers",
@@ -111,7 +111,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.1.zip",
-      "sha256": "9085722f5d82bd011660a60d8eb40d7ded49a882b933be045eb92b46bfa48ae1"
+      "sha256": "91e182c51fdfce892ce1d1a892cdcf0bd74f095af5808c8246365b16b62ce908"
     },
     {
       "id": "govee-lights",
@@ -137,7 +137,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.1.zip",
-      "sha256": "075801fa249e4a29275707936625979e6da52453c783dae36de4ea5aed5ec761"
+      "sha256": "4854a9564013c2c2f391d39b7fedefd6564852fc4835ec906faf5e29af4701c0"
     },
     {
       "id": "now-playing",
@@ -169,7 +169,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.3.zip",
-      "sha256": "fc1a7672454b49a83425cc900c468e0c290ab8a5ad272913b071faafa225ed6c"
+      "sha256": "67358254b835145e11b8a28737efe5ed46fc3049d652573813a71e720364dd5d"
     },
     {
       "id": "obs-controls",
@@ -198,7 +198,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.1.0.zip",
-      "sha256": "8a000acb92b0c61f5c5ddc1686491fa182b0729154f54bcbaf16288cd6db9641"
+      "sha256": "6dcf12bceced8322c63a5533284f1ba6119075745e5e3218f6b9eda45baf648b"
     },
     {
       "id": "polls-giveaways",
@@ -227,7 +227,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.1.zip",
-      "sha256": "6e915f2d6f3a1c7d19b4b46011309689d216b980c7f0b273c25a05f19fb14d49"
+      "sha256": "9ffe4f02b07c2eb877d0cf6e9f5c540a40a7817f6e6839902a1a46c6bae55078"
     },
     {
       "id": "rs3-tracker",
@@ -252,7 +252,7 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
-      "sha256": "b07968f479342b3d6b42c3325e82452d98997c81cc4f9ab3797a2bdd12a8a4a9"
+      "sha256": "a27a5154aedf5dbb2f86c7103121829875e02145ea03d065644448ede23e3031"
     },
     {
       "id": "soundboard-tts",
@@ -282,7 +282,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.1.zip",
-      "sha256": "bac1a38fdac633644396fb7cec3e8102decc942f21243f90bb842f6181081e1a"
+      "sha256": "f978941bfa3db95981add60c5adadceed73072f5caba25d2bdb6a65695b734da"
     },
     {
       "id": "sponsor-slideshow",
@@ -311,12 +311,12 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.1.zip",
-      "sha256": "dff2dcfa7dfb62af24c71dbd4e359311452ad0813a9505d1692722116d6bc7f5"
+      "sha256": "2194e86a9049490eb94b18e79ac230a0db9e352256e8456da75b3c96714b6f60"
     },
     {
       "id": "stream-alerts",
       "name": "Stream Alerts & Goals",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "description": "Local OBS Browser Source alert box and live goal bar for Twitch subs, gifts, cheers, follows, raids, and redemptions — zero cloud lag, custom media & sounds, and TTS.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/stream-alerts",
@@ -331,7 +331,7 @@
         "Alerts",
         "Twitch"
       ],
-      "changelog": "v1.1.1\n- Removed the redundant event eyebrow label from OBS alert overlays for a cleaner on-stream look\n\nv1.1.0\n- Shared WYSIWYG OBS renderer and bundled Figtree typography across Setup and both OBS overlays (Alerts + Goal Bar)\n- Rebuilt Setup around a live RS3-style OBS stage (checker/dark/light backdrop, animation replay, copy/open URL) with Custom Media & Sound front-and-center\n- Added Text-to-Speech voice picker (global default + per-rule override), rate/pitch/volume controls, Cheer/URL cleanup, sound-before-TTS sequencing, and instant Play here / Send to OBS testing\n- Streamlined the live panel with tactile Pause/Skip/Mute keys, real upcoming queue with per-item drop, Now Playing media thumbnail, and click-to-set Goal count\n- Fixed Goal tracking with Session vs Total modes so channel totals never overwrite session goals or manual edits, and auto-extended alert durations for speech and videos\n\nv1.0.1\n- Removed the panel's Setup… button: the pane header's Settings button opens Setup in place\n- Flatter live deck: Now Playing and Goal no longer sit in bordered cards\n\nv1.0.0\n- Real-time local OBS Alert Box with queue controls (pause, skip, replay, test)\n- Dedicated Setup window for per-event templates, colors, custom uploaded images/videos and sounds\n- Local OBS Goal Bar overlay for Sub, Follower, and Bits goals\n- Cross-plugin bus action triggerAlert for custom automations",
+      "changelog": "v1.1.2\n- Hardened cross-plugin bus alert media/sound URL validation to same-plugin local assets only\n\nv1.1.1\n- Removed the redundant event eyebrow label from OBS alert overlays for a cleaner on-stream look\n\nv1.1.0\n- Shared WYSIWYG OBS renderer and bundled Figtree typography across Setup and both OBS overlays (Alerts + Goal Bar)\n- Rebuilt Setup around a live RS3-style OBS stage (checker/dark/light backdrop, animation replay, copy/open URL) with Custom Media & Sound front-and-center\n- Added Text-to-Speech voice picker (global default + per-rule override), rate/pitch/volume controls, Cheer/URL cleanup, sound-before-TTS sequencing, and instant Play here / Send to OBS testing\n- Streamlined the live panel with tactile Pause/Skip/Mute keys, real upcoming queue with per-item drop, Now Playing media thumbnail, and click-to-set Goal count\n- Fixed Goal tracking with Session vs Total modes so channel totals never overwrite session goals or manual edits, and auto-extended alert durations for speech and videos\n\nv1.0.1\n- Removed the panel's Setup… button: the pane header's Settings button opens Setup in place\n- Flatter live deck: Now Playing and Goal no longer sit in bordered cards\n\nv1.0.0\n- Real-time local OBS Alert Box with queue controls (pause, skip, replay, test)\n- Dedicated Setup window for per-event templates, colors, custom uploaded images/videos and sounds\n- Local OBS Goal Bar overlay for Sub, Follower, and Bits goals\n- Cross-plugin bus action triggerAlert for custom automations",
       "permissions": [
         "overlay",
         "twitch:events:read",
@@ -339,13 +339,13 @@
         "plugins:bus",
         "hotkeys"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.1.1.zip",
-      "sha256": "494c7300457ef413c2921fb782e0e58bb31953e16eca9f5d865d3ea273f6fb3b"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.1.2.zip",
+      "sha256": "16ebec7787a48a5bd1cb5869e263c0676ef1dc92bded0f35a994cffc8f03f240"
     },
     {
       "id": "streamelements",
       "name": "StreamElements",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Manage StreamElements live tips, chatbot commands, timers, loyalty points, and bot messages from Stagehand — with real-time donations pushed straight into Stagehand's Activity Feed.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/streamelements",
@@ -360,7 +360,7 @@
         "Donations",
         "Chat"
       ],
-      "changelog": "v1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
+      "changelog": "v1.0.1\n- Replaced innerHTML in panel.html with safe DOM node construction\n\nv1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
       "permissions": [
         "activity:write",
         "secrets",
@@ -368,8 +368,8 @@
         "network:https://api.streamelements.com/*",
         "network:wss://astro.streamelements.com/*"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/streamelements-v1.0.0.zip",
-      "sha256": "d1c2dcd2330f9e79224199c28bc669aa8f5bc73955137a038fac18f8961fdcfa"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/streamelements-v1.0.1.zip",
+      "sha256": "e78548771984ecc86dcab052cc3b7199574a8c9e35a83c52b1a72a5704e80d54"
     }
   ]
 }
