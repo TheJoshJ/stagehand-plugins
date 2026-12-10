@@ -30,7 +30,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.2.zip",
-      "sha256": "f1ac308a11a5709163b56170f8c40175daf24eefe5d0fdeb776755a337204a9f"
+      "sha256": "267c037c802514627367f6f29cb3b300415098be931076d8aa83142d70192b65"
     },
     {
       "id": "chat-commands",
@@ -57,7 +57,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.1.zip",
-      "sha256": "7a548bea7c7ef484129a7849f66f28fd4746d693c4582d84eefd99e87a343968"
+      "sha256": "b0713fbb9e655b28b16f05367829293bfc58790992fc11e0120a0334efb39449"
     },
     {
       "id": "chat-overlay",
@@ -84,7 +84,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.1.zip",
-      "sha256": "f96bfd95de6fff409f9b64e6eb243d1e1a45e6ae469515c1f3b219935eaf0075"
+      "sha256": "ef7b89b33834786f3a7428424315399e4619226451a38576df4aee692b78d4c5"
     },
     {
       "id": "chat-timers",
@@ -111,7 +111,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.1.zip",
-      "sha256": "d9d1a0111747d23266fbb7214bef393af0a9bf895b7844203be7db45dd312afa"
+      "sha256": "9085722f5d82bd011660a60d8eb40d7ded49a882b933be045eb92b46bfa48ae1"
     },
     {
       "id": "govee-lights",
@@ -137,7 +137,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.1.zip",
-      "sha256": "375c2a8f67011a2f2c2787afe131d07881d849ee17bc9c7d8e467dc54dc8e1e2"
+      "sha256": "075801fa249e4a29275707936625979e6da52453c783dae36de4ea5aed5ec761"
     },
     {
       "id": "now-playing",
@@ -169,7 +169,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.3.zip",
-      "sha256": "b083b02474ac69cfa4b452c650220024f027d98fc7009b877971e191c651fcf0"
+      "sha256": "fc1a7672454b49a83425cc900c468e0c290ab8a5ad272913b071faafa225ed6c"
     },
     {
       "id": "obs-controls",
@@ -198,7 +198,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.1.0.zip",
-      "sha256": "e2021e9c54bccbda6795bcb4b5a7bbb46e589353c12bdeed1beaae710a79161b"
+      "sha256": "8a000acb92b0c61f5c5ddc1686491fa182b0729154f54bcbaf16288cd6db9641"
     },
     {
       "id": "polls-giveaways",
@@ -227,7 +227,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.1.zip",
-      "sha256": "0672224e79fe554660c1d293d1fc46c003f0daf0788487e951a27a69f4ecb382"
+      "sha256": "6e915f2d6f3a1c7d19b4b46011309689d216b980c7f0b273c25a05f19fb14d49"
     },
     {
       "id": "rs3-tracker",
@@ -252,7 +252,7 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
-      "sha256": "45cfd6a11b1d771a0837a1f8e75a4aa0cb72ea258e283dbd16b66f1dc2d30f82"
+      "sha256": "b07968f479342b3d6b42c3325e82452d98997c81cc4f9ab3797a2bdd12a8a4a9"
     },
     {
       "id": "soundboard-tts",
@@ -282,7 +282,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.1.zip",
-      "sha256": "ddbf51de34210ea865745d101b77598cfbe8ce95aab9bb413a418d656d69dffb"
+      "sha256": "bac1a38fdac633644396fb7cec3e8102decc942f21243f90bb842f6181081e1a"
     },
     {
       "id": "sponsor-slideshow",
@@ -311,7 +311,7 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.1.zip",
-      "sha256": "7433bc748e448e97de5164be9eb7efee5271549159580358b5f9090623a74dc4"
+      "sha256": "dff2dcfa7dfb62af24c71dbd4e359311452ad0813a9505d1692722116d6bc7f5"
     },
     {
       "id": "stream-alerts",
@@ -340,7 +340,36 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.1.1.zip",
-      "sha256": "f74e25f2e0d9450e426d72940d04d1ad393c85953789a99db2daf49823ed4daa"
+      "sha256": "494c7300457ef413c2921fb782e0e58bb31953e16eca9f5d865d3ea273f6fb3b"
+    },
+    {
+      "id": "streamelements",
+      "name": "StreamElements",
+      "version": "1.0.0",
+      "description": "Manage StreamElements live tips, chatbot commands, timers, loyalty points, and bot messages from Stagehand — with real-time donations pushed straight into Stagehand's Activity Feed.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/streamelements",
+      "icon": {
+        "type": "heroicon",
+        "name": "CurrencyDollarIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/streamelements/banner.png",
+      "tags": [
+        "StreamElements",
+        "Tips",
+        "Donations",
+        "Chat"
+      ],
+      "changelog": "v1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
+      "permissions": [
+        "activity:write",
+        "secrets",
+        "plugins:bus",
+        "network:https://api.streamelements.com/*",
+        "network:wss://astro.streamelements.com/*"
+      ],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/streamelements-v1.0.0.zip",
+      "sha256": "d1c2dcd2330f9e79224199c28bc669aa8f5bc73955137a038fac18f8961fdcfa"
     }
   ]
 }
