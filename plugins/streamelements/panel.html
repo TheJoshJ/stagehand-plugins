@@ -1,0 +1,1366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamElements</title>
+  <style>
+    @font-face {
+      font-family: 'Figtree';
+      src: url('figtree-latin.woff2') format('woff2');
+      font-weight: 300 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: dark;
+      --canvas: #0c0c0b;
+      --raised: #151514;
+      --hover: #1c1c1b;
+      --sel: #191918;
+      --hairline: #1f1f1e;
+      --border: #2a2a28;
+      --border-hi: #3a3936;
+      --fg: #faf9f5;
+      --fg-2: #d6d5d0;
+      --sec: #a3a29e;
+      --muted: #6f6e6a;
+      --accent: #e53935;
+      --accent-hover: #cc2f2c;
+      --accent-soft: #f2a09d;
+      --money: #10b981;
+      --amber: #d9a93a;
+      --font: 'Figtree', system-ui, sans-serif;
+      --pad: 14px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::selection { background: rgba(229, 57, 53, 0.35); }
+
+    svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------- Primitives ---------- */
+    button, input, select { font: inherit; color: inherit; margin: 0; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    :focus-visible { outline: 1px solid var(--sec); outline-offset: 2px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--raised);
+      color: var(--fg);
+      font-weight: 600;
+      white-space: nowrap;
+      flex: none;
+      transition: background 100ms ease, border-color 100ms ease, color 100ms ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--border-hi); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.quiet { background: transparent; border-color: transparent; color: var(--sec); }
+    .btn.quiet:hover:not(:disabled) { background: var(--hover); color: var(--fg); border-color: transparent; }
+    .btn.done { color: var(--money); }
+    .ib {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      flex: none;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      transition: background 100ms ease, color 100ms ease, border-color 100ms ease, opacity 100ms ease;
+    }
+    .ib:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+    .ib.del:hover:not(:disabled) { color: var(--accent-soft); }
+    .ib.ok { color: var(--money); }
+    .ib.confirm {
+      width: auto;
+      padding: 0 8px;
+      border-color: rgba(229, 57, 53, 0.5);
+      color: var(--accent-soft);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .ib.confirm:hover:not(:disabled) { background: rgba(229, 57, 53, 0.12); color: #fff; }
+
+    input[type='text'], input[type='number'], input[type='search'], select {
+      width: 100%;
+      min-width: 0;
+      height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--raised);
+      color: var(--fg);
+      outline: none;
+      transition: border-color 100ms ease;
+    }
+    input:hover, select:hover { border-color: #33322f; }
+    input:focus, select:focus { border-color: var(--border-hi); }
+    input:disabled { opacity: 0.45; }
+    input::placeholder { color: var(--muted); }
+    input[type='number'] { -moz-appearance: textfield; }
+    input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 26px;
+      cursor: pointer;
+      text-overflow: ellipsis;
+      background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a29e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 13px;
+    }
+    select option { background: var(--raised); color: var(--fg); }
+
+    .switch {
+      position: relative;
+      width: 28px;
+      height: 16px;
+      padding: 0;
+      flex: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--raised);
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #5e5d59;
+      transition: transform 140ms cubic-bezier(0.3, 0.7, 0.3, 1), background 120ms ease;
+    }
+    .switch[aria-checked='true'] { background: rgba(229, 57, 53, 0.2); border-color: rgba(229, 57, 53, 0.55); }
+    .switch[aria-checked='true']::after { transform: translateX(12px); background: var(--accent); }
+
+    .search { position: relative; flex: 1 1 auto; min-width: 0; }
+    .search svg.i { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; width: 13px; height: 13px; }
+    .search input { padding-left: 28px; }
+
+    .unit { position: relative; min-width: 0; }
+    .unit input { padding-right: 38px; }
+    .unit > span { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 11.5px; pointer-events: none; }
+    .pre { position: relative; min-width: 0; }
+    .pre input { padding-left: 20px; }
+    .pre > span { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; pointer-events: none; }
+
+    .fld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .lbl { display: flex; align-items: center; gap: 8px; min-height: 16px; color: var(--sec); font-size: 11.5px; font-weight: 600; }
+    .lbl .switch { margin-left: auto; }
+
+    .cap {
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    /* ---------- Top bar ---------- */
+    .top {
+      flex: none;
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      height: 38px;
+      padding: 0 8px 0 calc(var(--pad) - 8px);
+      border-bottom: 1px solid var(--hairline);
+      background: var(--canvas);
+    }
+    .tabs { display: flex; gap: 2px; min-width: 0; }
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 9px 0 8px;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: color 100ms ease;
+    }
+    .tab::before { content: ''; width: 6px; height: 6px; flex: none; border-radius: 1.5px; background: transparent; transition: background 120ms ease; }
+    .tab:hover { color: var(--fg-2); }
+    .tab[aria-selected='true'] { color: var(--fg); }
+    .tab[aria-selected='true']::before { background: var(--accent); }
+    .tab.fresh:not([aria-selected='true'])::before { background: var(--money); }
+    .tab:focus-visible { outline-offset: -6px; }
+    .stat {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      color: var(--sec);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .stat .sl { overflow: hidden; text-overflow: ellipsis; }
+    .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--muted); }
+    .dot[data-s='connected'] { background: var(--money); }
+    .dot[data-s='connecting'], .dot[data-s='reconnecting'] { background: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
+    .dot[data-s='error'] { background: var(--accent); }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+    .top .ib { align-self: center; }
+    @media (max-width: 459px) {
+      .stat .sl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .stat { padding: 0 4px; }
+      .tab { padding: 0 7px 0 6px; gap: 6px; }
+    }
+    @media (max-width: 359px) { .tab { font-size: 12.5px; padding: 0 5px; } }
+    .spin svg.i { animation: spin 700ms linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Body ---------- */
+    .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+    .pane { container: pane / inline-size; padding-bottom: 24px; }
+    .band { padding: 12px var(--pad); border-bottom: 1px solid var(--hairline); }
+    .bar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .note { margin: 7px 0 0; color: var(--sec); font-size: 11.5px; overflow-wrap: anywhere; }
+    .note.err { color: var(--accent-soft); }
+    .empty { padding: 28px var(--pad); color: var(--muted); text-align: center; }
+
+    /* ---------- Idle (disconnected) ---------- */
+    .idle {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 32px 24px 48px;
+      text-align: center;
+    }
+    .idle h1 { margin: 0; max-width: 380px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+    .idle h1.long { font-size: 13px; font-weight: 600; color: var(--fg-2); line-height: 1.45; }
+    .idle p { margin: 0; max-width: 320px; color: var(--sec); }
+    .idle .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+
+    /* ---------- Tips ---------- */
+    .sess { display: flex; align-items: center; gap: 12px; min-width: 0; padding-top: 14px; padding-bottom: 14px; }
+    .total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+    .total b { color: var(--money); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+    .total b.zero { color: var(--sec); }
+    .total b + b { font-size: 15px; }
+    .total span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .sess .btn { margin-left: auto; }
+
+    .list { margin: 0; padding: 0; list-style: none; }
+    .tip { padding: 10px var(--pad); border-bottom: 1px solid var(--hairline); }
+    .t1 { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 26px; }
+    .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); font-weight: 700; }
+    .tag { flex: none; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; }
+    .ago { flex: none; color: var(--muted); font-size: 11.5px; }
+    .amt { margin-left: auto; flex: none; color: var(--money); font-weight: 700; font-size: 13px; }
+    .tip .ib { margin-right: -4px; opacity: 0; }
+    .tip:hover .ib, .tip:focus-within .ib, .tip .ib.ok { opacity: 1; }
+    @media (hover: none) { .tip .ib { opacity: 1; } }
+    .msg { margin-top: 2px; color: var(--fg-2); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+    /* ---------- Commands & timers ---------- */
+    .ed { display: flex; flex-direction: column; gap: 10px; background: var(--canvas); }
+    .g2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 170px); gap: 10px; }
+    .g2t { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 10px; }
+    .g4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 10px; }
+    .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @container pane (max-width: 459px) {
+      .g2, .g2t { grid-template-columns: minmax(0, 1fr); }
+      .g4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .g4 > :last-child { grid-column: 1 / -1; }
+    }
+    .edfoot { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .edfoot .note { margin: 0; flex: 1 1 auto; min-width: 0; }
+    .edfoot .sp { flex: 1 1 auto; }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      padding: 9px calc(var(--pad) - 4px) 9px var(--pad);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .row.editing { background: var(--sel); }
+    .row .main { flex: 1 1 auto; min-width: 0; }
+    .r1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    .nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--fg); }
+    .meta { flex: none; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+    .r2 { margin-top: 1px; color: var(--sec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row.off .nm { color: var(--sec); }
+    .row.off .r2 { color: var(--muted); }
+    .row .acts { display: flex; align-items: center; gap: 2px; flex: none; }
+
+    /* ---------- Points ---------- */
+    .viewer { display: flex; flex-direction: column; gap: 10px; }
+    .v1 { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 26px; }
+    .vname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; }
+    .vrank { flex: none; color: var(--muted); font-weight: 600; }
+    .vbal { margin-left: auto; flex: none; display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; color: var(--sec); }
+    .vbal b { color: var(--fg); font-size: 16px; font-weight: 700; }
+    .vdelta { flex: none; font-weight: 700; font-size: 12px; opacity: 0; transition: opacity 200ms ease; }
+    .vdelta.show { opacity: 1; }
+    .vdelta.up { color: var(--money); }
+    .vdelta.down { color: var(--accent-soft); }
+    .keys { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+    .key { min-width: 54px; }
+    .key.neg { color: var(--accent-soft); }
+    .key.pos { color: var(--money); }
+    .custom { display: flex; gap: 6px; flex: 1 1 150px; min-width: 0; }
+    .custom input { flex: 1 1 auto; }
+
+    .lbhead { display: flex; align-items: center; justify-content: space-between; padding: 14px var(--pad) 6px; }
+    .lb {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr) auto 44px;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 36px;
+      padding: 0 var(--pad);
+      border: 0;
+      border-bottom: 1px solid var(--hairline);
+      background: transparent;
+      color: var(--fg-2);
+      text-align: left;
+      transition: background 100ms ease;
+    }
+    .lb:hover { background: var(--hover); }
+    .lb.on { background: var(--sel); }
+    .lb .rk { color: var(--muted); font-weight: 600; }
+    .lb .u { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--fg); }
+    .lb .p { font-weight: 700; color: var(--fg); text-align: right; }
+    .lb .w { color: var(--muted); text-align: right; font-size: 11.5px; }
+    .lb:nth-child(-n + 3) .rk { color: var(--sec); }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      z-index: 50;
+      max-width: calc(100% - 28px);
+      padding: 8px 12px;
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      background: #1a1a19;
+      color: var(--fg-2);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 6px);
+      transition: opacity 140ms ease, transform 140ms ease;
+      overflow-wrap: anywhere;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.err { color: var(--accent-soft); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .pane:not([hidden]) { animation: rise 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      @keyframes rise { from { opacity: 0; transform: translateY(3px); } }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Sections" hidden>
+      <button class="tab" id="tab-tips" role="tab" type="button" data-tab="tips" aria-controls="pane-tips">Tips</button>
+      <button class="tab" id="tab-commands" role="tab" type="button" data-tab="commands" aria-controls="pane-commands">Commands</button>
+      <button class="tab" id="tab-timers" role="tab" type="button" data-tab="timers" aria-controls="pane-timers">Timers</button>
+      <button class="tab" id="tab-points" role="tab" type="button" data-tab="points" aria-controls="pane-points">Points</button>
+    </div>
+    <span class="stat" id="stat" role="status" aria-live="polite"><span class="dot" id="dot"></span><span class="sl" id="statLabel">Loading…</span></span>
+    <button class="ib" id="refresh" type="button" title="Refresh" aria-label="Refresh" hidden>
+      <svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </header>
+
+  <!-- ================= Disconnected ================= -->
+  <div class="idle" id="idle" hidden>
+    <h1 id="idleTitle">Connect StreamElements</h1>
+    <p id="idleLine">Add your JWT token in Settings to sync tips, commands, timers, and points.</p>
+    <div class="acts" id="idleActs">
+      <button class="btn primary" id="idlePrimary" type="button">Open Settings</button>
+      <button class="btn" id="idleTest" type="button">Send Test Tip</button>
+    </div>
+  </div>
+
+  <main class="scroll" id="scroll" hidden>
+    <!-- ================= Tips ================= -->
+    <section class="pane" id="pane-tips" role="tabpanel" aria-labelledby="tab-tips" hidden>
+      <div class="band sess">
+        <div class="total" id="total"></div>
+        <button class="btn" id="testTip" type="button">Test Tip</button>
+      </div>
+      <form class="band" id="sayForm" autocomplete="off">
+        <div class="bar">
+          <input type="text" id="sayInput" maxlength="450" placeholder="Send as StreamElements bot…" aria-label="Bot message" spellcheck="true" />
+          <button class="btn" id="sayBtn" type="submit">Send</button>
+        </div>
+        <p class="note err" id="sayErr" hidden></p>
+      </form>
+      <ul class="list" id="tipList" aria-label="Recent tips"></ul>
+      <div class="empty" id="tipEmpty" hidden>No tips yet</div>
+    </section>
+
+    <!-- ================= Commands ================= -->
+    <section class="pane" id="pane-commands" role="tabpanel" aria-labelledby="tab-commands" hidden>
+      <div class="band bar">
+        <label class="search">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="cmdQ" placeholder="Filter commands…" aria-label="Filter commands" spellcheck="false" />
+        </label>
+        <button class="btn primary" id="cmdAdd" type="button">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add</span>
+        </button>
+      </div>
+      <form class="band ed" id="cmdEd" autocomplete="off" hidden>
+        <div class="g2">
+          <div class="fld">
+            <label class="lbl" for="cName">Command</label>
+            <div class="pre"><span>!</span><input type="text" id="cName" maxlength="60" placeholder="discord" spellcheck="false" /></div>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="cAccess">Access</label>
+            <select id="cAccess"></select>
+          </div>
+        </div>
+        <div class="fld">
+          <label class="lbl" for="cReply">Reply</label>
+          <input type="text" id="cReply" maxlength="500" placeholder="Join the community at discord.gg/…" />
+        </div>
+        <div class="g4">
+          <div class="fld">
+            <label class="lbl" for="cGcd">Global CD</label>
+            <div class="unit"><input type="number" id="cGcd" min="0" step="1" inputmode="numeric" /><span>sec</span></div>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="cUcd">User CD</label>
+            <div class="unit"><input type="number" id="cUcd" min="0" step="1" inputmode="numeric" /><span>sec</span></div>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="cCost">Cost</label>
+            <div class="unit"><input type="number" id="cCost" min="0" step="1" inputmode="numeric" /><span>pts</span></div>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="cAliases">Aliases</label>
+            <input type="text" id="cAliases" maxlength="200" placeholder="dc, disc" spellcheck="false" />
+          </div>
+        </div>
+        <div class="edfoot">
+          <p class="note err" id="cErr" hidden></p>
+          <span class="sp" id="cSp"></span>
+          <button class="btn quiet" id="cCancel" type="button">Cancel</button>
+          <button class="btn primary" id="cSave" type="submit">Save</button>
+        </div>
+      </form>
+      <div id="cmdList" role="list" aria-label="Commands"></div>
+      <div class="empty" id="cmdEmpty" hidden></div>
+    </section>
+
+    <!-- ================= Timers ================= -->
+    <section class="pane" id="pane-timers" role="tabpanel" aria-labelledby="tab-timers" hidden>
+      <div class="band bar">
+        <label class="search">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="tmQ" placeholder="Filter timers…" aria-label="Filter timers" spellcheck="false" />
+        </label>
+        <button class="btn primary" id="tmAdd" type="button">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add</span>
+        </button>
+      </div>
+      <form class="band ed" id="tmEd" autocomplete="off" hidden>
+        <div class="g2t">
+          <div class="fld">
+            <label class="lbl" for="tName">Name</label>
+            <input type="text" id="tName" maxlength="60" placeholder="Socials" />
+          </div>
+          <div class="fld">
+            <label class="lbl" for="tMsg">Message</label>
+            <input type="text" id="tMsg" maxlength="500" placeholder="Follow along on socials…" />
+          </div>
+        </div>
+        <div class="g3">
+          <div class="fld">
+            <div class="lbl"><label for="tOnInt">Online</label><button class="switch" id="tOnline" type="button" role="switch" aria-checked="true" aria-label="Run while live"></button></div>
+            <div class="unit"><input type="number" id="tOnInt" min="1" max="1440" step="1" inputmode="numeric" /><span>min</span></div>
+          </div>
+          <div class="fld">
+            <div class="lbl"><label for="tOffInt">Offline</label><button class="switch" id="tOffline" type="button" role="switch" aria-checked="false" aria-label="Run while offline"></button></div>
+            <div class="unit"><input type="number" id="tOffInt" min="1" max="1440" step="1" inputmode="numeric" /><span>min</span></div>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="tLines">Chat lines</label>
+            <div class="unit"><input type="number" id="tLines" min="0" max="1000" step="1" inputmode="numeric" /><span>lines</span></div>
+          </div>
+        </div>
+        <div class="edfoot">
+          <p class="note err" id="tErr" hidden></p>
+          <span class="sp" id="tSp"></span>
+          <button class="btn quiet" id="tCancel" type="button">Cancel</button>
+          <button class="btn primary" id="tSave" type="submit">Save</button>
+        </div>
+      </form>
+      <div id="tmList" role="list" aria-label="Timers"></div>
+      <div class="empty" id="tmEmpty" hidden></div>
+    </section>
+
+    <!-- ================= Points ================= -->
+    <section class="pane" id="pane-points" role="tabpanel" aria-labelledby="tab-points" hidden>
+      <form class="band" id="findForm" autocomplete="off">
+        <div class="bar">
+          <input type="text" id="findInput" maxlength="40" placeholder="Viewer username…" aria-label="Viewer username" spellcheck="false" />
+          <button class="btn" id="findBtn" type="submit">Find</button>
+        </div>
+        <p class="note err" id="findErr" hidden></p>
+      </form>
+      <div class="band viewer" id="viewer" hidden>
+        <div class="v1">
+          <span class="vname" id="vName"></span>
+          <span class="vrank" id="vRank"></span>
+          <span class="vbal"><span class="vdelta" id="vDelta"></span><b id="vPts"></b><span id="vUnit"></span></span>
+          <button class="ib" id="vClose" type="button" title="Close" aria-label="Close viewer">
+            <svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="keys">
+          <button class="btn key neg" type="button" data-delta="-500">−500</button>
+          <button class="btn key neg" type="button" data-delta="-100">−100</button>
+          <button class="btn key pos" type="button" data-delta="100">+100</button>
+          <button class="btn key pos" type="button" data-delta="500">+500</button>
+          <form class="custom" id="customForm" autocomplete="off">
+            <input type="number" id="customAmt" step="1" placeholder="±" aria-label="Custom amount" inputmode="numeric" />
+            <button class="btn" id="customBtn" type="submit">Apply</button>
+          </form>
+        </div>
+      </div>
+      <div class="lbhead"><span class="cap">Top 25</span></div>
+      <div id="lbList" role="list" aria-label="Leaderboard"></div>
+      <div class="empty" id="lbEmpty" hidden></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    ;(function () {
+      'use strict'
+      const api = window.stagehandPlugin
+      const $ = (id) => document.getElementById(id)
+      const TABS = ['tips', 'commands', 'timers', 'points']
+      const ACCESS = [
+        [100, 'Everyone', 'Everyone'],
+        [250, 'Subscriber', 'Sub'],
+        [300, 'Regular', 'Regular'],
+        [400, 'VIP', 'VIP'],
+        [500, 'Moderator', 'Mod'],
+        [1000, 'Super Mod', 'Super Mod'],
+        [1500, 'Broadcaster', 'Broadcaster']
+      ]
+      const STATUS = { connected: 'Connected', connecting: 'Connecting', reconnecting: 'Reconnecting', error: 'Error', disconnected: 'Not connected' }
+      const ICON = {
+        alert: '<svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+        check: '<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+        edit: '<svg class="i" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+        trash: '<svg class="i" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+      }
+
+      const store = {
+        get(k) { try { return localStorage.getItem('se-panel:' + k) } catch (e) { return null } },
+        set(k, v) { try { localStorage.setItem('se-panel:' + k, v) } catch (e) { /* ignore */ } }
+      }
+
+      let state = null
+      let tab = TABS.indexOf(store.get('tab')) !== -1 ? store.get('tab') : 'tips'
+      const ui = {
+        cmdQ: '',
+        tmQ: '',
+        cmdEdit: null, // null = closed, '' = new, id = editing
+        tmEdit: null,
+        confirm: null,
+        viewer: null,
+        busy: new Set(),
+        lastTipId: null,
+        fresh: false
+      }
+      const memo = {}
+
+      // ---------- Helpers ----------
+      function el(tag, cls, text) {
+        const n = document.createElement(tag)
+        if (cls) n.className = cls
+        if (text != null) n.textContent = text
+        return n
+      }
+      function errText(e) { return String(e && e.message ? e.message : e || 'Something went wrong').replace(/\s*->\s*/g, ' → ') }
+      function unwrap(res) {
+        if (res && typeof res === 'object' && 'ok' in res && ('data' in res || 'error' in res)) {
+          if (res.ok) return res.data
+          throw new Error(res.error || 'Request failed')
+        }
+        return res
+      }
+      async function call(channel, payload) { return unwrap(await api.ipc.invoke(channel, payload || {})) }
+      function money(amount, currency) {
+        const n = Number(amount)
+        const safe = Number.isFinite(n) ? n : 0
+        const code = String(currency || 'USD').toUpperCase()
+        try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: code, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(safe) } catch (e) { return code + ' ' + safe.toFixed(2) }
+      }
+      function int(n) { return Math.round(Number(n) || 0).toLocaleString('en-US') }
+      function ago(ts) {
+        const s = Math.max(0, (Date.now() - ts) / 1000)
+        if (s < 45) return 'now'
+        const m = Math.round(s / 60)
+        if (m < 60) return m + 'm'
+        const h = Math.round(m / 60)
+        if (h < 24) return h + 'h'
+        const d = Math.round(h / 24)
+        if (d < 30) return d + 'd'
+        return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+      }
+      function watch(mins) {
+        const m = Math.max(0, Math.floor(Number(mins) || 0))
+        if (!m) return ''
+        return m >= 60 ? int(Math.round(m / 60)) + 'h' : m + 'm'
+      }
+      function accessShort(level) {
+        let label = ACCESS[0][2]
+        for (const a of ACCESS) if (level >= a[0]) label = a[2]
+        return label
+      }
+      function pointsName() { return (state && state.loyalty && state.loyalty.name) || 'Points' }
+      function connected() { return Boolean(state && state.hasToken && state.channel) }
+
+      let toastTimer = 0
+      function toast(msg, isErr) {
+        const t = $('toast')
+        t.textContent = msg
+        t.classList.toggle('err', Boolean(isErr))
+        t.classList.add('show')
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(() => t.classList.remove('show'), isErr ? 4200 : 1800)
+      }
+      function showNote(node, msg) {
+        node.textContent = msg || ''
+        node.hidden = !msg
+      }
+      const flashTimers = new WeakMap()
+      function flash(btn, label) {
+        if (!btn.dataset.label) btn.dataset.label = btn.innerHTML
+        btn.innerHTML = ICON.check + '<span>' + label + '</span>'
+        btn.classList.add('done')
+        clearTimeout(flashTimers.get(btn))
+        flashTimers.set(btn, setTimeout(() => {
+          btn.innerHTML = btn.dataset.label
+          btn.classList.remove('done')
+        }, 1400))
+      }
+      async function busy(btn, fn) {
+        if (btn.disabled) return
+        btn.disabled = true
+        try { return await fn() } finally { btn.disabled = false }
+      }
+
+      // ---------- Tabs ----------
+      function setTab(next, focus) {
+        if (TABS.indexOf(next) === -1) return
+        tab = next
+        store.set('tab', next)
+        if (next === 'tips') ui.fresh = false
+        for (const b of document.querySelectorAll('.tab')) {
+          const on = b.dataset.tab === next
+          b.setAttribute('aria-selected', on ? 'true' : 'false')
+          b.tabIndex = on ? 0 : -1
+          if (on && focus) b.focus()
+        }
+        $('tab-tips').classList.toggle('fresh', ui.fresh)
+        for (const t of TABS) $('pane-' + t).hidden = t !== next
+        ui.confirm = null
+        $('scroll').scrollTop = 0
+        render()
+      }
+      $('tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('.tab')
+        if (b) setTab(b.dataset.tab)
+      })
+      $('tabs').addEventListener('keydown', (e) => {
+        const i = TABS.indexOf(tab)
+        let n = -1
+        if (e.key === 'ArrowRight') n = (i + 1) % TABS.length
+        else if (e.key === 'ArrowLeft') n = (i + TABS.length - 1) % TABS.length
+        else if (e.key === 'Home') n = 0
+        else if (e.key === 'End') n = TABS.length - 1
+        if (n === -1) return
+        e.preventDefault()
+        setTab(TABS[n], true)
+      })
+
+      // ---------- Top bar ----------
+      function renderTop() {
+        const s = state ? state.connectionStatus : 'connecting'
+        const label = !state ? 'Loading…' : !state.hasToken ? STATUS.disconnected : STATUS[s] || s
+        $('dot').dataset.s = state && !state.hasToken ? 'disconnected' : s
+        $('statLabel').textContent = label
+        $('stat').title = state && state.lastError ? label + ' · ' + errText(state.lastError) : label
+        const live = connected()
+        $('tabs').hidden = !live
+        $('refresh').hidden = !live
+        $('scroll').hidden = !live
+        $('idle').hidden = live || !state
+      }
+
+      function renderIdle() {
+        if (!state || connected()) return
+        const title = $('idleTitle')
+        const line = $('idleLine')
+        const primary = $('idlePrimary')
+        const connecting = state.hasToken && !state.lastError && (state.connectionStatus === 'connecting' || state.connectionStatus === 'reconnecting')
+        if (connecting) {
+          title.textContent = 'Connecting to StreamElements…'
+          title.classList.remove('long')
+          line.hidden = true
+          $('idleActs').hidden = true
+          return
+        }
+        $('idleActs').hidden = false
+        if (state.lastError) {
+          title.textContent = errText(state.lastError)
+          title.classList.toggle('long', title.textContent.length > 48)
+          line.hidden = true
+        } else {
+          title.textContent = 'Connect StreamElements'
+          title.classList.remove('long')
+          line.hidden = false
+        }
+        primary.textContent = state.hasToken ? 'Reconnect' : 'Open Settings'
+        primary.dataset.action = state.hasToken ? 'reconnect' : 'settings'
+      }
+
+      $('idlePrimary').addEventListener('click', (e) => {
+        const btn = e.currentTarget
+        busy(btn, async () => {
+          try {
+            if (btn.dataset.action === 'reconnect') {
+              const next = await call('reconnect')
+              if (next) applyState(next)
+            } else {
+              const res = await api.openSetup()
+              if (res && res.ok === false && res.error) toast(res.error, true)
+            }
+          } catch (err) { toast(errText(err), true) }
+        })
+      })
+      $('idleTest').addEventListener('click', (e) => sendTestTip(e.currentTarget))
+
+      $('refresh').addEventListener('click', async () => {
+        const btn = $('refresh')
+        if (btn.classList.contains('spin')) return
+        btn.classList.add('spin')
+        try {
+          const next = await call('refreshSection', { section: tab })
+          if (next) applyState(next)
+        } catch (err) { toast(errText(err), true) }
+        finally { btn.classList.remove('spin') }
+      })
+
+      // ---------- Tips ----------
+      async function sendTestTip(btn) {
+        return busy(btn, async () => {
+          try {
+            const next = await call('simulateTip', {})
+            if (next) applyState(next)
+            flash(btn, 'Sent')
+          } catch (err) { toast(errText(err), true) }
+        })
+      }
+      $('testTip').addEventListener('click', (e) => sendTestTip(e.currentTarget))
+
+      $('sayForm').addEventListener('submit', (e) => {
+        e.preventDefault()
+        const input = $('sayInput')
+        const msg = input.value.trim()
+        if (!msg) { input.focus(); return }
+        const btn = $('sayBtn')
+        busy(btn, async () => {
+          showNote($('sayErr'), '')
+          try {
+            await call('botSay', { message: msg })
+            if (input.value.trim() === msg) input.value = ''
+            flash(btn, 'Sent')
+          } catch (err) { showNote($('sayErr'), errText(err)) }
+        })
+      })
+      $('sayInput').addEventListener('input', () => { if (!$('sayErr').hidden) showNote($('sayErr'), '') })
+
+      function renderTotal() {
+        const sess = state.session || {}
+        const totals = Object.entries(sess.totalsByCurrency || {}).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1])
+        const box = $('total')
+        box.textContent = ''
+        if (!totals.length) {
+          const b = el('b', 'zero', money(0, 'USD'))
+          box.appendChild(b)
+        } else {
+          for (const [cur, amt] of totals) box.appendChild(el('b', '', money(amt, cur)))
+        }
+        const n = Number(sess.count) || 0
+        box.appendChild(el('span', '', n + (n === 1 ? ' tip' : ' tips') + ' this session'))
+      }
+
+      function renderTips() {
+        renderTotal()
+        const tips = state.tips || []
+        const key = JSON.stringify(tips.map((t) => t.id)) + '|' + Math.floor(Date.now() / 30000)
+        if (memo.tips === key) return
+        memo.tips = key
+        const list = $('tipList')
+        // Keep replay feedback on rows that persist
+        const okIds = new Set(Array.from(list.querySelectorAll('.ib.ok')).map((b) => b.closest('.tip').dataset.id))
+        list.textContent = ''
+        for (const t of tips) {
+          const li = el('li', 'tip')
+          li.dataset.id = t.id
+          const r1 = el('div', 't1')
+          r1.appendChild(el('span', 'who', t.username))
+          if (t.isTest) r1.appendChild(el('span', 'tag', 'TEST'))
+          const when = el('span', 'ago', ago(t.timestamp))
+          when.title = new Date(t.timestamp).toLocaleString()
+          r1.appendChild(when)
+          r1.appendChild(el('span', 'amt', money(t.amount, t.currency)))
+          const rb = el('button', 'ib' + (okIds.has(t.id) ? ' ok' : ''))
+          rb.type = 'button'
+          rb.dataset.replay = t.id
+          rb.title = 'Send to Stream Alerts'
+          rb.setAttribute('aria-label', 'Send ' + t.username + "'s tip to Stream Alerts")
+          rb.innerHTML = okIds.has(t.id) ? ICON.check : ICON.alert
+          r1.appendChild(rb)
+          li.appendChild(r1)
+          if (t.message) li.appendChild(el('div', 'msg', t.message))
+          list.appendChild(li)
+        }
+        $('tipEmpty').textContent = state.loadedSections && state.loadedSections.tips === false && !tips.length ? 'Loading…' : 'No tips yet'
+        $('tipEmpty').hidden = tips.length > 0
+      }
+      $('tipList').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-replay]')
+        if (!btn) return
+        await busy(btn, async () => {
+          try {
+            await call('replayTipToAlerts', { tipId: btn.dataset.replay })
+            btn.classList.add('ok')
+            btn.innerHTML = ICON.check
+            setTimeout(() => { btn.classList.remove('ok'); btn.innerHTML = ICON.alert }, 1600)
+          } catch (err) { toast(errText(err), true) }
+        })
+      })
+
+      // ---------- Shared row helpers ----------
+      function rowSwitch(on, label, data) {
+        const b = el('button', 'switch')
+        b.type = 'button'
+        b.setAttribute('role', 'switch')
+        b.setAttribute('aria-checked', on ? 'true' : 'false')
+        b.setAttribute('aria-label', label)
+        Object.assign(b.dataset, data)
+        return b
+      }
+      function rowActs(kind, id, name) {
+        const acts = el('div', 'acts')
+        const edit = el('button', 'ib')
+        edit.type = 'button'
+        edit.dataset.edit = id
+        edit.title = 'Edit'
+        edit.setAttribute('aria-label', 'Edit ' + name)
+        edit.innerHTML = ICON.edit
+        const del = el('button', 'ib del')
+        del.type = 'button'
+        del.dataset.del = id
+        const confirming = ui.confirm === kind + ':' + id
+        if (confirming) {
+          del.classList.add('confirm')
+          del.textContent = 'Delete'
+          del.setAttribute('aria-label', 'Confirm delete ' + name)
+        } else {
+          del.title = 'Delete'
+          del.setAttribute('aria-label', 'Delete ' + name)
+          del.innerHTML = ICON.trash
+        }
+        acts.appendChild(edit)
+        acts.appendChild(del)
+        return acts
+      }
+      let confirmTimer = 0
+      function armConfirm(key) {
+        ui.confirm = key
+        clearTimeout(confirmTimer)
+        confirmTimer = setTimeout(() => { ui.confirm = null; memo.cmd = memo.tm = null; render() }, 3500)
+        memo.cmd = memo.tm = null
+        render()
+      }
+      function emptyText(loaded, total, query, noun) {
+        if (!loaded && !total) return 'Loading…'
+        if (!total) return 'No ' + noun + ' yet'
+        return 'No ' + noun + ' match “' + query + '”'
+      }
+
+      // ---------- Commands ----------
+      const accessSel = $('cAccess')
+      for (const a of ACCESS) {
+        const o = el('option', '', a[1] + ' (' + a[0] + ')')
+        o.value = String(a[0])
+        accessSel.appendChild(o)
+      }
+
+      function renderCommands() {
+        const all = state.commands || []
+        const q = ui.cmdQ.trim().toLowerCase().replace(/^!+/, '')
+        const list = q ? all.filter((c) => c.command.toLowerCase().includes(q) || c.reply.toLowerCase().includes(q) || c.aliases.some((a) => a.toLowerCase().includes(q))) : all
+        const key = JSON.stringify([list, ui.confirm, ui.cmdEdit])
+        if (memo.cmd === key) return
+        memo.cmd = key
+        const box = $('cmdList')
+        box.textContent = ''
+        for (const c of list) {
+          const row = el('div', 'row' + (c.enabled ? '' : ' off') + (ui.cmdEdit === c.id ? ' editing' : ''))
+          row.setAttribute('role', 'listitem')
+          row.appendChild(rowSwitch(c.enabled, 'Enable !' + c.command, { toggleCmd: c.id }))
+          const main = el('div', 'main')
+          const r1 = el('div', 'r1')
+          r1.appendChild(el('span', 'nm', '!' + c.command))
+          const meta = [accessShort(c.accessLevel), c.cooldownGlobal + 's']
+          if (c.cost > 0) meta.push(int(c.cost) + ' pts')
+          const m = el('span', 'meta', meta.join(' · '))
+          if (c.aliases.length) m.title = 'Aliases: ' + c.aliases.map((a) => '!' + a).join(', ')
+          r1.appendChild(m)
+          main.appendChild(r1)
+          const r2 = el('div', 'r2', c.reply)
+          r2.title = c.reply
+          main.appendChild(r2)
+          row.appendChild(main)
+          row.appendChild(rowActs('cmd', c.id, '!' + c.command))
+          box.appendChild(row)
+        }
+        const empty = $('cmdEmpty')
+        empty.textContent = emptyText(state.loadedSections && state.loadedSections.commands, all.length, ui.cmdQ.trim(), 'commands')
+        empty.hidden = list.length > 0
+      }
+
+      function openCmdEditor(id) {
+        const c = id ? (state.commands || []).find((x) => x.id === id) : null
+        ui.cmdEdit = c ? c.id : ''
+        $('cName').value = c ? c.command : ''
+        accessSel.value = String(c ? closestAccess(c.accessLevel) : 100)
+        $('cReply').value = c ? c.reply : ''
+        $('cGcd').value = c ? c.cooldownGlobal : 5
+        $('cUcd').value = c ? c.cooldownUser : 15
+        $('cCost').value = c ? c.cost : 0
+        $('cAliases').value = c ? c.aliases.join(', ') : ''
+        $('cSave').textContent = c ? 'Save' : 'Add command'
+        showNote($('cErr'), '')
+        $('cmdEd').hidden = false
+        memo.cmd = null
+        render()
+        $('scroll').scrollTop = 0
+        $('cName').focus()
+      }
+      function closestAccess(level) {
+        let v = 100
+        for (const a of ACCESS) if (level >= a[0]) v = a[0]
+        return v
+      }
+      function closeCmdEditor() {
+        ui.cmdEdit = null
+        $('cmdEd').hidden = true
+        memo.cmd = null
+        render()
+      }
+      $('cmdAdd').addEventListener('click', () => openCmdEditor(null))
+      $('cCancel').addEventListener('click', closeCmdEditor)
+      $('cmdEd').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCmdEditor() })
+      $('cmdEd').addEventListener('submit', (e) => {
+        e.preventDefault()
+        const id = ui.cmdEdit
+        const existing = id ? (state.commands || []).find((x) => x.id === id) : null
+        const payload = {
+          command: $('cName').value.trim().replace(/^!+/, ''),
+          accessLevel: Number(accessSel.value),
+          reply: $('cReply').value.trim(),
+          cooldownGlobal: Number($('cGcd').value),
+          cooldownUser: Number($('cUcd').value),
+          cost: Number($('cCost').value),
+          aliases: $('cAliases').value.split(/[,\s]+/).map((a) => a.trim().replace(/^!+/, '')).filter(Boolean),
+          enabled: existing ? existing.enabled : true
+        }
+        if (id) payload.id = id
+        if (!payload.command) { showNote($('cErr'), 'Enter a command.'); $('cName').focus(); return }
+        if (!payload.reply) { showNote($('cErr'), 'Enter a reply.'); $('cReply').focus(); return }
+        busy($('cSave'), async () => {
+          showNote($('cErr'), '')
+          try {
+            const next = await call('saveCommand', payload)
+            if (next) applyState(next)
+            closeCmdEditor()
+            toast(id ? 'Command saved' : 'Command added')
+          } catch (err) { showNote($('cErr'), errText(err)) }
+        })
+      })
+      $('cmdQ').addEventListener('input', (e) => { ui.cmdQ = e.target.value; render() })
+
+      $('cmdList').addEventListener('click', (e) => {
+        const t = e.target.closest('button')
+        if (!t) return
+        if (t.dataset.toggleCmd) {
+          const id = t.dataset.toggleCmd
+          const next = t.getAttribute('aria-checked') !== 'true'
+          t.setAttribute('aria-checked', next ? 'true' : 'false')
+          t.closest('.row').classList.toggle('off', !next)
+          busy(t, async () => {
+            try {
+              const s = await call('toggleCommand', { id, enabled: next })
+              if (s) applyState(s)
+            } catch (err) {
+              t.setAttribute('aria-checked', next ? 'false' : 'true')
+              t.closest('.row').classList.toggle('off', next)
+              toast(errText(err), true)
+            }
+          })
+        } else if (t.dataset.edit) {
+          openCmdEditor(t.dataset.edit)
+        } else if (t.dataset.del) {
+          const id = t.dataset.del
+          if (ui.confirm !== 'cmd:' + id) { armConfirm('cmd:' + id); focusDel('cmdList', id); return }
+          ui.confirm = null
+          busy(t, async () => {
+            try {
+              const s = await call('deleteCommand', { id })
+              if (ui.cmdEdit === id) closeCmdEditor()
+              if (s) applyState(s)
+            } catch (err) { toast(errText(err), true); memo.cmd = null; render() }
+          })
+        }
+      })
+      function focusDel(listId, id) {
+        const b = $(listId).querySelector('[data-del="' + CSS.escape(id) + '"]')
+        if (b) b.focus()
+      }
+
+      // ---------- Timers ----------
+      function timerMeta(t) {
+        const parts = []
+        if (t.onlineEnabled) parts.push(t.onlineInterval + 'm')
+        if (t.offlineEnabled) parts.push('offline ' + t.offlineInterval + 'm')
+        if (!parts.length) parts.push('No schedule')
+        if (t.chatLines > 0) parts.push(t.chatLines + (t.chatLines === 1 ? ' line' : ' lines'))
+        return parts.join(' · ')
+      }
+      function renderTimers() {
+        const all = state.timers || []
+        const q = ui.tmQ.trim().toLowerCase()
+        const list = q ? all.filter((t) => t.name.toLowerCase().includes(q) || t.message.toLowerCase().includes(q)) : all
+        const key = JSON.stringify([list, ui.confirm, ui.tmEdit])
+        if (memo.tm === key) return
+        memo.tm = key
+        const box = $('tmList')
+        box.textContent = ''
+        for (const t of list) {
+          const row = el('div', 'row' + (t.enabled ? '' : ' off') + (ui.tmEdit === t.id ? ' editing' : ''))
+          row.setAttribute('role', 'listitem')
+          row.appendChild(rowSwitch(t.enabled, 'Enable ' + t.name, { toggleTm: t.id }))
+          const main = el('div', 'main')
+          const r1 = el('div', 'r1')
+          r1.appendChild(el('span', 'nm', t.name))
+          r1.appendChild(el('span', 'meta', timerMeta(t)))
+          main.appendChild(r1)
+          const r2 = el('div', 'r2', t.message)
+          r2.title = t.message
+          main.appendChild(r2)
+          row.appendChild(main)
+          row.appendChild(rowActs('tm', t.id, t.name))
+          box.appendChild(row)
+        }
+        const empty = $('tmEmpty')
+        empty.textContent = emptyText(state.loadedSections && state.loadedSections.timers, all.length, ui.tmQ.trim(), 'timers')
+        empty.hidden = list.length > 0
+      }
+      function setSw(node, on) { node.setAttribute('aria-checked', on ? 'true' : 'false') }
+      function isOn(node) { return node.getAttribute('aria-checked') === 'true' }
+      function syncTimerInputs() {
+        $('tOnInt').disabled = !isOn($('tOnline'))
+        $('tOffInt').disabled = !isOn($('tOffline'))
+      }
+      function openTmEditor(id) {
+        const t = id ? (state.timers || []).find((x) => x.id === id) : null
+        ui.tmEdit = t ? t.id : ''
+        $('tName').value = t ? t.name : ''
+        $('tMsg').value = t ? t.message : ''
+        setSw($('tOnline'), t ? t.onlineEnabled : true)
+        setSw($('tOffline'), t ? t.offlineEnabled : false)
+        $('tOnInt').value = t ? t.onlineInterval : 15
+        $('tOffInt').value = t ? t.offlineInterval : 30
+        $('tLines').value = t ? t.chatLines : 5
+        $('tSave').textContent = t ? 'Save' : 'Add timer'
+        syncTimerInputs()
+        showNote($('tErr'), '')
+        $('tmEd').hidden = false
+        memo.tm = null
+        render()
+        $('scroll').scrollTop = 0
+        $('tName').focus()
+      }
+      function closeTmEditor() {
+        ui.tmEdit = null
+        $('tmEd').hidden = true
+        memo.tm = null
+        render()
+      }
+      for (const id of ['tOnline', 'tOffline']) {
+        $(id).addEventListener('click', () => { setSw($(id), !isOn($(id))); syncTimerInputs() })
+      }
+      $('tmAdd').addEventListener('click', () => openTmEditor(null))
+      $('tCancel').addEventListener('click', closeTmEditor)
+      $('tmEd').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTmEditor() })
+      $('tmEd').addEventListener('submit', (e) => {
+        e.preventDefault()
+        const id = ui.tmEdit
+        const existing = id ? (state.timers || []).find((x) => x.id === id) : null
+        const payload = {
+          name: $('tName').value.trim(),
+          message: $('tMsg').value.trim(),
+          onlineEnabled: isOn($('tOnline')),
+          onlineInterval: Number($('tOnInt').value),
+          offlineEnabled: isOn($('tOffline')),
+          offlineInterval: Number($('tOffInt').value),
+          chatLines: Number($('tLines').value),
+          enabled: existing ? existing.enabled : true
+        }
+        if (id) payload.id = id
+        if (!payload.name) { showNote($('tErr'), 'Enter a name.'); $('tName').focus(); return }
+        if (!payload.message) { showNote($('tErr'), 'Enter a message.'); $('tMsg').focus(); return }
+        busy($('tSave'), async () => {
+          showNote($('tErr'), '')
+          try {
+            const next = await call('saveTimer', payload)
+            if (next) applyState(next)
+            closeTmEditor()
+            toast(id ? 'Timer saved' : 'Timer added')
+          } catch (err) { showNote($('tErr'), errText(err)) }
+        })
+      })
+      $('tmQ').addEventListener('input', (e) => { ui.tmQ = e.target.value; render() })
+
+      $('tmList').addEventListener('click', (e) => {
+        const t = e.target.closest('button')
+        if (!t) return
+        if (t.dataset.toggleTm) {
+          const id = t.dataset.toggleTm
+          const next = t.getAttribute('aria-checked') !== 'true'
+          t.setAttribute('aria-checked', next ? 'true' : 'false')
+          t.closest('.row').classList.toggle('off', !next)
+          busy(t, async () => {
+            try {
+              const s = await call('toggleTimer', { id, enabled: next })
+              if (s) applyState(s)
+            } catch (err) {
+              t.setAttribute('aria-checked', next ? 'false' : 'true')
+              t.closest('.row').classList.toggle('off', next)
+              toast(errText(err), true)
+            }
+          })
+        } else if (t.dataset.edit) {
+          openTmEditor(t.dataset.edit)
+        } else if (t.dataset.del) {
+          const id = t.dataset.del
+          if (ui.confirm !== 'tm:' + id) { armConfirm('tm:' + id); focusDel('tmList', id); return }
+          ui.confirm = null
+          busy(t, async () => {
+            try {
+              const s = await call('deleteTimer', { id })
+              if (ui.tmEdit === id) closeTmEditor()
+              if (s) applyState(s)
+            } catch (err) { toast(errText(err), true); memo.tm = null; render() }
+          })
+        }
+      })
+
+      // ---------- Points ----------
+      function renderViewer() {
+        const v = ui.viewer
+        $('viewer').hidden = !v
+        if (!v) return
+        $('vName').textContent = '@' + v.username
+        const fromLb = (state.leaderboard || []).find((u) => u.username.toLowerCase() === v.username.toLowerCase())
+        const rank = fromLb ? fromLb.rank : v.rank
+        $('vRank').textContent = rank ? '#' + rank : ''
+        $('vRank').hidden = !rank
+        $('vPts').textContent = int(v.points)
+        $('vUnit').textContent = pointsName()
+      }
+      function renderPoints() {
+        renderViewer()
+        const lb = state.leaderboard || []
+        const sel = ui.viewer ? ui.viewer.username.toLowerCase() : ''
+        const key = JSON.stringify([lb, sel])
+        if (memo.lb === key) return
+        memo.lb = key
+        const box = $('lbList')
+        box.textContent = ''
+        for (const u of lb) {
+          const b = el('button', 'lb' + (u.username.toLowerCase() === sel ? ' on' : ''))
+          b.type = 'button'
+          b.setAttribute('role', 'listitem')
+          b.dataset.user = u.username
+          b.setAttribute('aria-label', '#' + u.rank + ' ' + u.username + ', ' + int(u.points) + ' ' + pointsName())
+          b.appendChild(el('span', 'rk', '#' + u.rank))
+          b.appendChild(el('span', 'u', u.username))
+          b.appendChild(el('span', 'p', int(u.points)))
+          const w = el('span', 'w', watch(u.watchtime))
+          if (u.watchtime) w.title = 'Watchtime'
+          b.appendChild(w)
+          box.appendChild(b)
+        }
+        const empty = $('lbEmpty')
+        empty.textContent = state.loadedSections && state.loadedSections.points === false && !lb.length ? 'Loading…' : 'No viewers yet'
+        empty.hidden = lb.length > 0
+      }
+      let lookupSeq = 0
+      async function lookup(username) {
+        const clean = String(username || '').trim().replace(/^@/, '')
+        if (!clean) { $('findInput').focus(); return }
+        const seq = ++lookupSeq
+        showNote($('findErr'), '')
+        try {
+          const v = await call('lookupUserPoints', { username: clean })
+          if (seq !== lookupSeq) return
+          ui.viewer = v
+          memo.lb = null
+          render()
+        } catch (err) {
+          if (seq !== lookupSeq) return
+          const msg = errText(err)
+          showNote($('findErr'), /^Not found/i.test(msg) ? 'No viewer named “' + clean + '”' : msg)
+        }
+      }
+      $('findForm').addEventListener('submit', (e) => {
+        e.preventDefault()
+        busy($('findBtn'), () => lookup($('findInput').value))
+      })
+      $('findInput').addEventListener('input', () => { if (!$('findErr').hidden) showNote($('findErr'), '') })
+      $('lbList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-user]')
+        if (!b) return
+        const u = (state.leaderboard || []).find((x) => x.username === b.dataset.user)
+        if (u) ui.viewer = { username: u.username, points: u.points, rank: u.rank, watchtime: u.watchtime }
+        $('findInput').value = b.dataset.user
+        showNote($('findErr'), '')
+        memo.lb = null
+        render()
+        $('scroll').scrollTo({ top: 0, behavior: 'smooth' })
+        lookup(b.dataset.user)
+      })
+      $('vClose').addEventListener('click', () => {
+        ui.viewer = null
+        memo.lb = null
+        render()
+      })
+      let deltaTimer = 0
+      async function adjust(delta, btn) {
+        const v = ui.viewer
+        const step = Math.round(Number(delta))
+        if (!v) return
+        if (!Number.isFinite(step) || step === 0) { $('customAmt').focus(); return }
+        return busy(btn, async () => {
+          try {
+            const res = await call('adjustUserPoints', { username: v.username, delta: step })
+            if (ui.viewer && ui.viewer.username === v.username && res && res.user) {
+              ui.viewer = Object.assign({}, ui.viewer, { points: res.user.points })
+            }
+            if (res && res.state) applyState(res.state)
+            else render()
+            const d = $('vDelta')
+            d.textContent = (step > 0 ? '+' : '−') + int(Math.abs(step))
+            d.className = 'vdelta show ' + (step > 0 ? 'up' : 'down')
+            clearTimeout(deltaTimer)
+            deltaTimer = setTimeout(() => d.classList.remove('show'), 1600)
+          } catch (err) { toast(errText(err), true) }
+        })
+      }
+      for (const k of document.querySelectorAll('.key')) k.addEventListener('click', () => adjust(k.dataset.delta, k))
+      $('customForm').addEventListener('submit', (e) => {
+        e.preventDefault()
+        const amt = $('customAmt')
+        adjust(amt.value, $('customBtn')).then(() => { if (ui.viewer) amt.value = '' })
+      })
+
+      // ---------- State ----------
+      function render() {
+        renderTop()
+        renderIdle()
+        if (!connected()) return
+        $('tab-tips').classList.toggle('fresh', ui.fresh && tab !== 'tips')
+        if (tab === 'tips') renderTips()
+        else if (tab === 'commands') renderCommands()
+        else if (tab === 'timers') renderTimers()
+        else if (tab === 'points') renderPoints()
+      }
+      function applyState(next) {
+        if (!next || typeof next !== 'object') return
+        const wasConnected = connected()
+        const newest = next.tips && next.tips[0] ? next.tips[0].id : null
+        if (state && ui.lastTipId !== null && newest && newest !== ui.lastTipId && tab !== 'tips') ui.fresh = true
+        ui.lastTipId = newest
+        state = next
+        if (ui.cmdEdit && !(state.commands || []).some((c) => c.id === ui.cmdEdit)) closeCmdEditorSilently()
+        if (ui.tmEdit && !(state.timers || []).some((t) => t.id === ui.tmEdit)) closeTmEditorSilently()
+        if (!wasConnected && connected()) setTab(tab)
+        else render()
+      }
+      function closeCmdEditorSilently() { ui.cmdEdit = null; $('cmdEd').hidden = true }
+      function closeTmEditorSilently() { ui.tmEdit = null; $('tmEd').hidden = true }
+
+      setInterval(() => { if (tab === 'tips' && connected()) renderTips() }, 30000)
+
+      api.ipc.on('state', applyState)
+      call('getState')
+        .then(applyState)
+        .catch((err) => {
+          $('statLabel').textContent = 'Error'
+          $('dot').dataset.s = 'error'
+          toast(errText(err), true)
+        })
+      setTab(tab)
+    })()
+  </script>
+</body>
+</html>

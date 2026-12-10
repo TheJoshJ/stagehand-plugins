@@ -1,0 +1,39 @@
+{
+  "id": "streamelements",
+  "name": "StreamElements",
+  "version": "1.0.0",
+  "description": "Manage StreamElements live tips, chatbot commands, timers, loyalty points, and bot messages from Stagehand — with real-time donations pushed straight into Stagehand's Activity Feed.",
+  "author": "TheJoshJ",
+  "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/streamelements",
+  "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/streamelements/banner.png",
+  "tags": [
+    "StreamElements",
+    "Tips",
+    "Donations",
+    "Chat"
+  ],
+  "changelog": "v1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
+  "icon": {
+    "type": "heroicon",
+    "name": "CurrencyDollarIcon"
+  },
+  "entry": "plugin.js",
+  "ui": "panel.html",
+  "setupUi": "setup.html",
+  "permissions": [
+    "activity:write",
+    "secrets",
+    "plugins:bus",
+    "network:https://api.streamelements.com/*",
+    "network:wss://astro.streamelements.com/*"
+  ],
+  "settings": [
+    {
+      "key": "jwtToken",
+      "label": "StreamElements JWT Token",
+      "type": "secret",
+      "placeholder": "SE Dashboard -> Profile -> Channel -> Show Secrets -> JWT Token",
+      "required": true
+    }
+  ]
+}

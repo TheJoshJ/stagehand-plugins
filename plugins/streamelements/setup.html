@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamElements</title>
+  <style>
+    @font-face {
+      font-family: 'Figtree';
+      src: url('figtree-latin.woff2') format('woff2');
+      font-weight: 300 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: dark;
+      --canvas: #0c0c0b;
+      --raised: #151514;
+      --hover: #1c1c1b;
+      --hairline: #1f1f1e;
+      --border: #2a2a28;
+      --border-hi: #3a3936;
+      --fg: #faf9f5;
+      --fg-2: #d6d5d0;
+      --sec: #a3a29e;
+      --muted: #6f6e6a;
+      --accent: #e53935;
+      --accent-hover: #cc2f2c;
+      --accent-soft: #f2a09d;
+      --money: #10b981;
+      --amber: #d9a93a;
+      --font: 'Figtree', system-ui, sans-serif;
+      --pad: 20px;
+    }
+    @media (min-width: 720px) { :root { --pad: 32px; } }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { overflow-x: hidden; min-height: 100vh; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::selection { background: rgba(229, 57, 53, 0.35); }
+
+    svg.i { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    button, input { font: inherit; color: inherit; margin: 0; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    :focus-visible { outline: 1px solid var(--sec); outline-offset: 2px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--raised);
+      color: var(--fg);
+      font-weight: 600;
+      white-space: nowrap;
+      flex: none;
+      transition: background 100ms ease, border-color 100ms ease, color 100ms ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--border-hi); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.quiet { background: transparent; border-color: transparent; color: var(--sec); padding: 0 8px; }
+    .btn.quiet:hover:not(:disabled) { background: var(--hover); color: var(--fg); border-color: transparent; }
+    .btn.done { color: var(--money); }
+    .btn.primary.done { color: #fff; }
+
+    input[type='text'], input[type='number'] {
+      width: 100%;
+      min-width: 0;
+      height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--raised);
+      color: var(--fg);
+      outline: none;
+      transition: border-color 100ms ease;
+    }
+    input:hover { border-color: #33322f; }
+    input:focus { border-color: var(--border-hi); }
+    input::placeholder { color: var(--muted); }
+    input[type='number'] { -moz-appearance: textfield; }
+    input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .pre { position: relative; min-width: 0; }
+    .pre input { padding-left: 20px; }
+    .pre > span { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; pointer-events: none; }
+
+    .switch {
+      position: relative;
+      width: 28px;
+      height: 16px;
+      padding: 0;
+      flex: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--raised);
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #5e5d59;
+      transition: transform 140ms cubic-bezier(0.3, 0.7, 0.3, 1), background 120ms ease;
+    }
+    .switch[aria-checked='true'] { background: rgba(229, 57, 53, 0.2); border-color: rgba(229, 57, 53, 0.55); }
+    .switch[aria-checked='true']::after { transform: translateX(12px); background: var(--accent); }
+
+    /* ---------- Layout ---------- */
+    .wrap { max-width: 640px; padding: 8px var(--pad) 40px; }
+    section { padding: 18px 0; border-top: 1px solid var(--hairline); }
+    section:first-child { border-top: 0; }
+    .sh {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .note { margin: 6px 0 0; color: var(--sec); font-size: 11.5px; overflow-wrap: anywhere; }
+    .note.err { color: var(--accent-soft); }
+
+    /* ---------- Connection ---------- */
+    .conn { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+    .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--muted); }
+    .dot[data-s='connected'] { background: var(--money); }
+    .dot[data-s='connecting'], .dot[data-s='reconnecting'] { background: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
+    .dot[data-s='error'] { background: var(--accent); }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+    .who { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 10px; }
+    .who > div { min-width: 0; }
+    .l1 { font-size: 13.5px; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .l1 b { color: var(--fg); font-weight: 700; }
+    .l2 { margin-top: 1px; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acts { display: flex; gap: 6px; flex: none; }
+    .spin svg.i { animation: spin 700ms linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Toggle rows ---------- */
+    .tog {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 34px;
+      color: var(--fg-2);
+      cursor: pointer;
+      user-select: none;
+    }
+    .tog .switch { margin-left: auto; }
+    .tog:hover { color: var(--fg); }
+    .tog.dim { opacity: 0.45; cursor: default; }
+    .field { display: flex; align-items: center; gap: 12px; min-height: 38px; color: var(--fg-2); }
+    .field .pre { margin-left: auto; width: 96px; flex: none; }
+    .sub { margin-top: 2px; }
+
+    /* ---------- Test ---------- */
+    .test { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 84px) minmax(0, 1fr) auto; gap: 6px; }
+    @media (max-width: 499px) {
+      .test { grid-template-columns: minmax(0, 1fr) minmax(0, 92px); }
+      .test .msg, .test .btn { grid-column: 1 / -1; }
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      z-index: 50;
+      max-width: calc(100% - 28px);
+      padding: 8px 12px;
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      background: #1a1a19;
+      color: var(--fg-2);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 6px);
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.err { color: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <main class="wrap" id="wrap">
+    <section aria-label="Connection">
+      <div class="conn">
+        <div class="who">
+          <span class="dot" id="dot"></span>
+          <div>
+            <div class="l1" id="l1">Loading…</div>
+            <div class="l2" id="l2" hidden></div>
+          </div>
+        </div>
+        <div class="acts">
+          <button class="btn" id="reconnect" type="button">
+            <svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            <span>Reconnect</span>
+          </button>
+          <button class="btn quiet" id="dash" type="button">
+            <span>SE Dashboard</span>
+            <svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="note err" id="err" hidden></p>
+    </section>
+
+    <section aria-labelledby="h-feed">
+      <h2 class="sh" id="h-feed">Activity feed</h2>
+      <label class="tog"><span>Push live tips to Activity Feed</span><button class="switch" type="button" role="switch" data-key="pushToActivityFeed" aria-checked="false" aria-label="Push live tips to Activity Feed"></button></label>
+      <label class="tog"><span>Backfill recent tips on startup</span><button class="switch" type="button" role="switch" data-key="backfillTips" aria-checked="false" aria-label="Backfill recent tips on startup"></button></label>
+      <label class="tog"><span>Include test tips</span><button class="switch" type="button" role="switch" data-key="includeTestTips" aria-checked="false" aria-label="Include test tips"></button></label>
+      <p class="note" id="feedNote" hidden>Update Stagehand to enable native Activity Feed push.</p>
+    </section>
+
+    <section aria-labelledby="h-alerts">
+      <h2 class="sh" id="h-alerts">Stream alerts</h2>
+      <label class="tog"><span>Forward live tips to Stream Alerts</span><button class="switch" type="button" role="switch" data-key="forwardToStreamAlerts" aria-checked="false" aria-label="Forward live tips to Stream Alerts"></button></label>
+      <div class="sub" id="alertOpts" hidden>
+        <div class="field">
+          <label for="minAmt">Minimum tip</label>
+          <div class="pre"><span>$</span><input type="number" id="minAmt" min="0" step="0.5" inputmode="decimal" /></div>
+        </div>
+        <label class="tog"><span>Read message (TTS)</span><button class="switch" type="button" role="switch" data-key="alertTtsEnabled" aria-checked="false" aria-label="Read message aloud"></button></label>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-test">
+      <h2 class="sh" id="h-test">Test</h2>
+      <form class="test" id="testForm" autocomplete="off">
+        <input type="text" id="tUser" maxlength="60" placeholder="Starlight_Kai" aria-label="Donor name" spellcheck="false" />
+        <div class="pre"><span>$</span><input type="number" id="tAmt" min="0.01" step="0.01" placeholder="10" aria-label="Amount" inputmode="decimal" /></div>
+        <input class="msg" type="text" id="tMsg" maxlength="500" placeholder="Love the stream!" aria-label="Message" />
+        <button class="btn primary" id="tSend" type="submit">Send Test Tip</button>
+      </form>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    ;(function () {
+      'use strict'
+      const api = window.stagehandPlugin
+      const $ = (id) => document.getElementById(id)
+      const DASHBOARD = 'https://streamelements.com/dashboard/account/channels'
+      const STATUS = { connected: 'Connected', connecting: 'Connecting', reconnecting: 'Reconnecting', error: 'Error', disconnected: 'Not connected' }
+      let state = null
+      const pending = {}
+
+      function errText(e) { return String(e && e.message ? e.message : e || 'Something went wrong').replace(/\s*->\s*/g, ' → ') }
+      function unwrap(res) {
+        if (res && typeof res === 'object' && 'ok' in res && ('data' in res || 'error' in res)) {
+          if (res.ok) return res.data
+          throw new Error(res.error || 'Request failed')
+        }
+        return res
+      }
+      async function call(channel, payload) { return unwrap(await api.ipc.invoke(channel, payload || {})) }
+
+      let toastTimer = 0
+      function toast(msg, isErr) {
+        const t = $('toast')
+        t.textContent = msg
+        t.classList.toggle('err', Boolean(isErr))
+        t.classList.add('show')
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(() => t.classList.remove('show'), isErr ? 4200 : 1800)
+      }
+      function setText(node, html, text) {
+        node.textContent = ''
+        if (html) node.append(...html)
+        else node.textContent = text || ''
+      }
+      function b(text) { const n = document.createElement('b'); n.textContent = text; return n }
+
+      // ---------- Render ----------
+      function renderConn() {
+        const s = state.connectionStatus
+        const ch = state.channel
+        $('dot').dataset.s = state.hasToken ? s : 'disconnected'
+        const l1 = $('l1')
+        const l2 = $('l2')
+        l2.hidden = true
+        if (!state.hasToken) {
+          setText(l1, null, 'JWT token not set')
+          l2.textContent = 'Add it in the Settings tab.'
+          l2.hidden = false
+        } else if (ch) {
+          if (s === 'connected') setText(l1, ['Connected as ', b(ch.displayName)])
+          else setText(l1, [(STATUS[s] || s) + ' · ', b(ch.displayName)])
+          const loyaltyName = state.loyalty && state.loyalty.name
+          l2.textContent = (loyaltyName ? 'Loyalty: ' + loyaltyName + ' · ' : '') + 'ID ' + ch.id
+          l2.title = 'Channel ID ' + ch.id
+          l2.hidden = false
+        } else if (s === 'connecting' || s === 'reconnecting') {
+          setText(l1, null, 'Connecting…')
+        } else {
+          setText(l1, null, "Couldn't connect")
+        }
+        $('err').textContent = state.lastError ? errText(state.lastError) : ''
+        $('err').hidden = !state.lastError
+        $('reconnect').hidden = !state.hasToken
+      }
+      function renderConfig() {
+        const cfg = state.config || {}
+        for (const sw of document.querySelectorAll('.switch[data-key]')) {
+          const k = sw.dataset.key
+          if (k in pending) continue
+          sw.setAttribute('aria-checked', cfg[k] ? 'true' : 'false')
+        }
+        $('alertOpts').hidden = !cfg.forwardToStreamAlerts
+        const min = $('minAmt')
+        if (document.activeElement !== min && !('minAlertAmount' in pending)) min.value = cfg.minAlertAmount == null ? '' : String(cfg.minAlertAmount)
+        const caps = state.capabilities || {}
+        $('feedNote').hidden = caps.activityWriteSupported !== false
+      }
+      function render() {
+        if (!state) return
+        renderConn()
+        renderConfig()
+      }
+      function applyState(next) {
+        if (!next || typeof next !== 'object') return
+        state = next
+        render()
+      }
+
+      // ---------- Config ----------
+      async function save(patch) {
+        for (const k of Object.keys(patch)) pending[k] = (pending[k] || 0) + 1
+        try {
+          const next = await call('updateConfig', patch)
+          for (const k of Object.keys(patch)) if (--pending[k] <= 0) delete pending[k]
+          if (next) applyState(next)
+        } catch (err) {
+          for (const k of Object.keys(patch)) if (--pending[k] <= 0) delete pending[k]
+          toast(errText(err), true)
+          render()
+        }
+      }
+      for (const sw of document.querySelectorAll('.switch[data-key]')) {
+        const host = sw.closest('label') || sw
+        host.addEventListener('click', (e) => {
+          e.preventDefault()
+          const next = sw.getAttribute('aria-checked') !== 'true'
+          sw.setAttribute('aria-checked', next ? 'true' : 'false')
+          if (sw.dataset.key === 'forwardToStreamAlerts') $('alertOpts').hidden = !next
+          save({ [sw.dataset.key]: next })
+        })
+      }
+      let minTimer = 0
+      function commitMin() {
+        clearTimeout(minTimer)
+        const raw = $('minAmt').value.trim()
+        const n = Number(raw)
+        if (raw === '' || !Number.isFinite(n) || n < 0) { render(); return }
+        if (state && state.config && Number(state.config.minAlertAmount) === n) return
+        save({ minAlertAmount: n })
+      }
+      $('minAmt').addEventListener('input', () => { clearTimeout(minTimer); minTimer = setTimeout(commitMin, 600) })
+      $('minAmt').addEventListener('change', commitMin)
+      $('minAmt').addEventListener('blur', () => setTimeout(render, 0))
+
+      // ---------- Actions ----------
+      $('reconnect').addEventListener('click', async () => {
+        const btn = $('reconnect')
+        if (btn.disabled) return
+        btn.disabled = true
+        btn.classList.add('spin')
+        try {
+          const next = await call('reconnect')
+          if (next) applyState(next)
+        } catch (err) { toast(errText(err), true) }
+        finally { btn.disabled = false; btn.classList.remove('spin') }
+      })
+      $('dash').addEventListener('click', () => {
+        if (api.openExternal) api.openExternal(DASHBOARD).catch((e) => toast(errText(e), true))
+      })
+
+      let sentTimer = 0
+      $('testForm').addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const btn = $('tSend')
+        if (btn.disabled) return
+        const amt = Number($('tAmt').value)
+        const payload = {
+          username: $('tUser').value.trim() || 'Starlight_Kai',
+          amount: Number.isFinite(amt) && amt > 0 ? amt : 10,
+          message: $('tMsg').value.trim() || 'Love the stream!'
+        }
+        btn.disabled = true
+        try {
+          const next = await call('simulateTip', payload)
+          if (next) applyState(next)
+          btn.textContent = 'Sent'
+          btn.classList.add('done')
+          clearTimeout(sentTimer)
+          sentTimer = setTimeout(() => { btn.textContent = 'Send Test Tip'; btn.classList.remove('done') }, 1400)
+        } catch (err) { toast(errText(err), true) }
+        finally { btn.disabled = false }
+      })
+
+      api.ipc.on('state', applyState)
+      call('getState').then(applyState).catch((err) => {
+        $('l1').textContent = errText(err)
+        $('dot').dataset.s = 'error'
+      })
+    })()
+  </script>
+</body>
+</html>

@@ -49,13 +49,14 @@ export interface StagehandTwitchReward {
 
 export interface StagehandStreamEvent {
   id: string
-  type: 'sub' | 'resub' | 'gift_sub' | 'redemption' | 'cheer' | 'follow' | 'raid'
+  type: 'sub' | 'resub' | 'gift_sub' | 'redemption' | 'cheer' | 'follow' | 'raid' | 'tip' | 'custom'
   timestamp: number
   userId: string
   userName: string
   userDisplayName: string
   headline: string
   message?: string
+  acknowledged?: boolean
   meta?: {
     tier?: '1000' | '2000' | '3000' | 'Prime'
     months?: number
@@ -66,6 +67,45 @@ export interface StagehandStreamEvent {
     rewardCost?: number
     viewers?: number
     isAnonymous?: boolean
+    amount?: number
+    currency?: string
+    provider?: string
+    source?: string
+    sourcePluginId?: string
+    isTest?: boolean
+    silent?: boolean
+  }
+}
+
+export interface StagehandActivityPushInput {
+  /** Optional stable ID for deduplication (automatically namespaced per plugin). */
+  id?: string
+  /** Event category. Defaults to `'custom'`. */
+  type?: 'tip' | 'custom'
+  /** Display name of the viewer or donor. */
+  user: string
+  /** Optional handle/login (defaults to lowercased `user`). */
+  userName?: string
+  /** Optional external user ID. */
+  userId?: string
+  /** Summary headline shown in Stagehand's Activity Feed (e.g. `"tipped $10.00"`). */
+  headline: string
+  /** Optional donor or viewer message. */
+  message?: string
+  /** Optional Unix timestamp in ms (defaults to `Date.now()`). */
+  timestamp?: number
+  /** Mark as already acknowledged (ideal for startup backfill). */
+  acknowledged?: boolean
+  /** Suppress chimes and downstream alert fanout (ideal for startup backfill). */
+  silent?: boolean
+  /** Optional structured metadata (amount, currency, provider, source label). */
+  meta?: {
+    amount?: number
+    currency?: string
+    provider?: string
+    source?: string
+    isAnonymous?: boolean
+    isTest?: boolean
   }
 }
 
@@ -371,6 +411,16 @@ export interface StagehandPluginApi {
       topic: string,
       cb: (event: StagehandBusEvent<T>) => void
     ) => StagehandPluginUnsubscribe
+  }
+
+  activity: {
+    /**
+     * Push an external event (e.g. a StreamElements tip/donation or custom milestone)
+     * into Stagehand's native Activity Feed. Requires `activity:write` permission.
+     */
+    push: (
+      input: StagehandActivityPushInput
+    ) => Promise<{ event: StagehandStreamEvent; duplicate: boolean }>
   }
 
   ui: {
