@@ -5,25 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Studio Setup</title>
   <style>
+    @font-face {
+      font-family: 'Figtree';
+      src: url('./figtree-latin.woff2') format('woff2');
+      font-weight: 300 900;
+      font-style: normal;
+      font-display: swap;
+    }
     :root {
       --canvas: #0c0c0b;
-      --surface: #151514;
-      --hover: #1e1e1d;
+      --key: #141413;
+      --key-hi: #181817;
+      --key-hover: #1c1c1b;
+      --sunk: #0f0f0e;
       --hairline: #1f1f1e;
+      --edge: #262624;
       --border: #2a2a28;
+      --border-hi: #3a3936;
       --fg: #f5f4f0;
+      --fg-2: #d6d5d0;
       --muted: #8c8b85;
       --faint: #5c5b56;
       --accent: #c83232;
-      --accent-tint: #1d1414;
+      --accent-hover: #b02b2b;
+      --accent-soft: #f0a3a3;
       --live: #34d399;
+      --live-tint: rgba(52, 211, 153, 0.1);
+      --bad: #ef4444;
+      --bad-tint: rgba(239, 68, 68, 0.1);
       --amber: #d9a441;
-      --font: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+      --amber-text: #e6c25a;
+      --amber-tint: rgba(217, 164, 65, 0.09);
+      --bevel: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --drop: 0 1px 0 rgba(0, 0, 0, 0.55);
+      --font: 'Figtree', 'Figtree Variable', system-ui, sans-serif;
+      --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+      --pad: 16px;
     }
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
-      height: 100%;
+      min-height: 100%;
       background: var(--canvas);
       color: var(--fg);
       font-family: var(--font);
@@ -32,210 +54,518 @@
       font-variant-numeric: tabular-nums;
       -webkit-font-smoothing: antialiased;
     }
-    ::-webkit-scrollbar { width: 10px; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; border: 3px solid var(--canvas); }
+    body { overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
     ::-webkit-scrollbar-track { background: transparent; }
+    [hidden] { display: none !important; }
 
-    svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    svg.i { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-    button, input, select { font: inherit; color: inherit; }
-    button {
-      color: var(--fg);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 5px;
+    /* ---------- Primitives ---------- */
+    button, input, select { font: inherit; color: inherit; margin: 0; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--muted); outline-offset: 2px; }
+
+    .btn {
       height: 30px;
       padding: 0 12px;
+      color: var(--fg);
+      background: var(--key);
+      border: 1px solid var(--border);
+      border-radius: 6px;
       font-weight: 500;
-      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: var(--bevel);
       transition: background 0.1s, border-color 0.1s, color 0.1s;
     }
-    button:hover:not(:disabled) { background: var(--hover); }
-    button:disabled { opacity: 0.4; cursor: default; }
-    button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.primary:hover:not(:disabled) { background: #b02b2b; }
-    button.quiet { background: transparent; border-color: transparent; color: var(--muted); }
-    button.quiet:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
-    button.icon { width: 30px; padding: 0; }
-    button.danger:hover:not(:disabled) { color: #f0a3a3; }
-    button.confirm { background: var(--accent); border-color: var(--accent); color: #fff; width: auto; padding: 0 10px; }
+    .btn:hover:not(:disabled) { background: var(--key-hover); border-color: #34332f; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.ghost { background: transparent; color: var(--muted); box-shadow: none; }
+    .btn.ghost:hover:not(:disabled) { background: var(--key-hover); color: var(--fg); }
+    .btn.quiet { background: transparent; border-color: transparent; color: var(--muted); box-shadow: none; }
+    .btn.quiet:hover:not(:disabled) { background: var(--key-hover); color: var(--fg); }
+    .btn.icon { width: 30px; padding: 0; }
+    .btn.sm { height: 26px; padding: 0 9px; font-size: 12px; }
+    .btn.sm.icon { width: 26px; padding: 0; }
+    .btn.danger:hover:not(:disabled) { color: var(--accent-soft); }
+    .btn.spin svg.i { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     input, select {
       height: 32px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 5px;
+      background: var(--sunk);
+      border: 1px solid var(--edge);
+      border-radius: 6px;
       padding: 0 10px;
       color: var(--fg);
       outline: none;
       min-width: 0;
       width: 100%;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.1s;
     }
-    input:focus, select:focus { border-color: #45443f; }
+    input:focus, select:focus { border-color: var(--border-hi); }
     input::placeholder { color: var(--faint); }
-    select:disabled, input:disabled { color: var(--faint); cursor: default; }
-    select option { background: var(--surface); color: var(--fg); }
-
-    .shell { display: grid; grid-template-columns: 38fr 62fr; height: 100%; }
-
-    /* Connection column */
-    .conn {
-      display: flex;
-      flex-direction: column;
-      border-right: 1px solid var(--hairline);
-      min-width: 0;
-      overflow-y: auto;
+    input[type='number'] { -moz-appearance: textfield; text-align: center; padding: 0 6px; }
+    input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 30px;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c8b85' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      background-size: 14px 14px;
     }
-    .block { padding: 20px 24px; border-bottom: 1px solid var(--hairline); }
-    .title { font-size: 13.5px; font-weight: 600; margin: 0 0 14px; }
-    .status { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
-    .dot.connected { background: var(--live); }
-    .dot.connecting { background: var(--amber); }
-    .dot.auth_failed { background: var(--accent); }
-    .err { color: #e48f8f; font-size: 12px; margin-top: 6px; overflow-wrap: anywhere; }
-    .url {
-      margin-top: 14px;
-      padding: 8px 10px;
-      border: 1px solid var(--hairline);
-      border-radius: 5px;
-      color: var(--muted);
-      font-size: 12px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    select:disabled { color: var(--faint); cursor: default; }
+    select option { background: var(--key); color: var(--fg); }
+
+    .led {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #2c2c2a;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
     }
-    .row { display: flex; gap: 6px; margin-top: 12px; }
+    .led.green { background: var(--live); box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.2), 0 0 8px rgba(52, 211, 153, 0.35); }
+    .led.red { background: var(--accent); box-shadow: 0 0 0 1px rgba(200, 50, 50, 0.25), 0 0 8px rgba(200, 50, 50, 0.4); }
+    .led.amber { background: var(--amber); box-shadow: 0 0 0 1px rgba(217, 164, 65, 0.2); }
+    .led.sm { width: 6px; height: 6px; }
+    .led.blink { animation: blink 1.2s steps(1, end) infinite; }
+    @keyframes blink { 50% { opacity: 0.25; } }
 
-    dl { margin: 0; display: grid; grid-template-columns: auto 1fr; }
-    dt, dd { margin: 0; padding: 7px 0; border-top: 1px solid var(--hairline); }
-    dl > :nth-child(1), dl > :nth-child(2) { border-top: 0; padding-top: 0; }
-    dt { color: var(--muted); padding-right: 16px; }
-    dd { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    dd.dim { color: var(--faint); }
-    dd .live { color: var(--live); }
-    dd .rec { color: #e48f8f; }
-
-    .foot { margin-top: auto; padding: 16px 24px 20px; color: var(--faint); font-size: 12px; }
-    .foot .last { color: var(--muted); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* Rules column */
-    .rules { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-    .rules-head { display: flex; align-items: baseline; gap: 8px; padding: 20px 24px 12px; }
-    .rules-head .title { margin: 0; }
-    .count { color: var(--faint); font-weight: 500; }
-    .list { flex: 1; overflow-y: auto; padding: 0 24px; min-height: 0; }
-    .rule {
+    .head {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 0;
-      border-top: 1px solid var(--hairline);
+      gap: 7px;
+      min-height: 26px;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
-    .rule:last-child { border-bottom: 1px solid var(--hairline); }
-    .rule .info { flex: 1; min-width: 0; }
-    .rule .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rule .what { color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rule .fired { color: var(--live); }
-    .rule .acts { display: flex; gap: 4px; flex-shrink: 0; }
-    .empty { color: var(--faint); padding: 12px 0; border-top: 1px solid var(--hairline); }
+    .head .count { color: var(--faint); font-weight: 600; letter-spacing: 0.02em; }
+    .head .spacer { flex: 1; }
+    .head .btn { text-transform: none; letter-spacing: 0; font-size: 12px; }
 
-    form.add { border-top: 1px solid var(--hairline); padding: 16px 24px 20px; flex-shrink: 0; }
-    .add-head { color: var(--muted); font-weight: 600; margin-bottom: 10px; }
-    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 112px; gap: 10px 10px; }
-    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    .field label { color: var(--muted); font-size: 11.5px; }
-    .field.span { grid-column: 1 / -1; }
-    .inline { display: flex; gap: 6px; }
-    .submit { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
-    .msg { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .msg.bad { color: #e48f8f; }
-    .msg.good { color: var(--live); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 4px;
+      border: 1px solid var(--edge);
+      background: var(--sunk);
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .chip.cost { color: var(--fg-2); }
+    .chip.cost::before { content: ''; width: 6px; height: 6px; border-radius: 2px; transform: rotate(45deg); background: #9f7aea; opacity: 0.85; }
+    .chip.warn { color: var(--amber-text); background: var(--amber-tint); border-color: rgba(217, 164, 65, 0.28); }
+    .chip.air { color: #fff; background: var(--accent); border-color: var(--accent); letter-spacing: 0.06em; }
+
+    /* ---------- Connection strip ---------- */
+    .strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      padding: 12px var(--pad);
+      border-bottom: 1px solid var(--hairline);
+      background: linear-gradient(180deg, #111110 0%, var(--canvas) 100%);
+    }
+    .st-main { display: flex; align-items: center; gap: 9px; flex: 1 1 220px; min-width: 0; }
+    .st-text { min-width: 0; }
+    .st-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+    .st-label { font-weight: 700; font-size: 13px; }
+    .st-label.bad { color: var(--accent-soft); }
+    .st-url { color: var(--muted); font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; }
+    .st-sub { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--faint); font-size: 11.5px; }
+    .st-sub b { color: var(--fg-2); font-weight: 600; }
+    .st-acts { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+    .st-note {
+      flex: 1 1 100%;
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--edge);
+      background: var(--key);
+      color: var(--muted);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    .st-note.bad { border-color: rgba(200, 50, 50, 0.32); background: #160f0f; }
+    .st-note svg.i { margin-top: 1px; color: var(--faint); }
+    .st-note.bad svg.i { color: var(--accent-soft); }
+    .st-note .err { color: var(--accent-soft); display: block; margin-bottom: 2px; }
+    .st-note b { color: var(--fg-2); font-weight: 600; }
+
+    /* ---------- Layout ---------- */
+    .main { display: grid; grid-template-columns: minmax(0, 1fr); }
+    section { padding: 14px var(--pad) 18px; min-width: 0; }
+    section + section { border-top: 1px solid var(--hairline); }
+    @media (min-width: 740px) {
+      :root { --pad: 20px; }
+      .main { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
+      section + section { border-top: 0; border-left: 1px solid var(--hairline); min-height: calc(100vh - 64px); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .strip, section { animation: rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      section { animation-delay: 0.05s; }
+      section + section { animation-delay: 0.1s; }
+      @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+    }
+
+    /* ---------- Rule rows ---------- */
+    .list { display: flex; flex-direction: column; gap: 6px; }
+    .rule {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      padding: 7px 8px 7px 7px;
+      background: linear-gradient(180deg, var(--key-hi) 0%, var(--key) 100%);
+      border: 1px solid var(--edge);
+      border-radius: 8px;
+      box-shadow: var(--bevel), var(--drop);
+      transition: border-color 0.1s, background 0.1s;
+    }
+    .rule:hover { border-color: #31302d; }
+    .r-main {
+      flex: 1 1 200px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px;
+      background: none;
+      border: 0;
+      border-radius: 6px;
+      text-align: left;
+      color: inherit;
+    }
+    .r-glyph {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border-radius: 7px;
+      background: var(--sunk);
+      border: 1px solid var(--edge);
+      color: var(--fg-2);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+    .r-info { min-width: 0; flex: 1; display: block; }
+    .r-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-weight: 700; font-size: 13px; color: var(--fg); }
+    .r-title .t { overflow-wrap: anywhere; }
+    .r-what { display: block; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .r-what .fired { color: var(--live); }
+    .r-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .r-tags:empty { display: none; }
+    .r-result { display: flex; align-items: flex-start; gap: 5px; margin-top: 4px; font-size: 11.5px; font-weight: 600; overflow-wrap: anywhere; }
+    .r-result svg.i { width: 12px; height: 12px; margin-top: 2px; stroke-width: 2.4; }
+    .r-result.ok { color: var(--live); }
+    .r-result.err { color: var(--accent-soft); font-weight: 500; }
+    .r-ctrl { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+    .rule.off .r-glyph, .rule.off .r-title, .rule.off .r-what, .rule.off .r-tags { opacity: 0.42; }
+    .rule.off .r-title .off-tag { opacity: 1; }
+
+    .switch {
+      position: relative;
+      width: 30px;
+      height: 18px;
+      padding: 0;
+      margin-right: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--sunk);
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #6b6a64;
+      transition: transform 0.14s cubic-bezier(0.3, 0.7, 0.3, 1), background 0.12s;
+    }
+    .switch[aria-checked='true'] { background: rgba(52, 211, 153, 0.18); border-color: rgba(52, 211, 153, 0.45); }
+    .switch[aria-checked='true']::after { transform: translateX(12px); background: var(--live); }
+
+    .btn.test .led { margin-right: -1px; }
+
+    /* ---------- Empty state / starters ---------- */
+    .empty { padding: 4px 0 2px; }
+    .empty .lead { font-weight: 700; font-size: 13.5px; }
+    .empty .sub { color: var(--muted); margin-top: 3px; max-width: 460px; }
+    .starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 7px; margin-top: 14px; }
+    .starter {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      min-width: 0;
+      padding: 11px 12px 12px;
+      text-align: left;
+      color: var(--fg);
+      background: linear-gradient(180deg, var(--key-hi) 0%, var(--key) 100%);
+      border: 1px solid var(--edge);
+      border-radius: 8px;
+      box-shadow: var(--bevel), var(--drop);
+      transition: border-color 0.1s, background 0.1s, transform 0.06s;
+    }
+    .starter:hover { border-color: #3a3936; background: linear-gradient(180deg, #1e1e1d 0%, #191918 100%); }
+    .starter:active { transform: translateY(1px); }
+    .starter .r-glyph { width: 28px; height: 28px; }
+    .starter .s-title { display: block; font-weight: 700; font-size: 13px; }
+    .starter .s-sub { display: block; color: var(--muted); font-size: 11.5px; margin-top: 1px; overflow-wrap: anywhere; }
+    .starter .s-go { margin-top: auto; color: var(--faint); font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+    .starter:hover .s-go { color: var(--fg-2); }
+
+    /* ---------- Editor ---------- */
+    .editor {
+      position: relative;
+      padding: 12px 12px 12px;
+      background: var(--key);
+      border: 1px solid var(--border-hi);
+      border-radius: 9px;
+      box-shadow: var(--bevel), 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+    .ed-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .ed-head .head { margin: 0; min-height: 0; }
+    .ed-head .btn { margin-left: auto; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field + .field, .ed-row { margin-top: 12px; }
+    .field > label, .field > .label { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+    .hint { color: var(--faint); font-size: 11.5px; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+    .hint.good { color: var(--muted); }
+    .hint.warn { color: var(--amber-text); }
+
+    .combo { position: relative; display: flex; gap: 6px; }
+    .combo-box { position: relative; flex: 1; min-width: 0; }
+    .combo-box input { padding-right: 76px; }
+    .combo-box .chip { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+    .pop {
+      position: absolute;
+      z-index: 20;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      max-height: 232px;
+      overflow-y: auto;
+      padding: 4px;
+      background: #171716;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 32px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .opt .o-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .opt .o-t small { display: block; color: var(--faint); font-size: 11px; }
+    .opt.active { background: #232321; }
+    .opt.custom { color: var(--muted); }
+    .opt.custom b { color: var(--fg); font-weight: 600; }
+    .pop-note { padding: 8px; color: var(--faint); font-size: 11.5px; overflow-wrap: anywhere; }
+    .pop-note.bad { color: var(--accent-soft); }
+
+    .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 5px; }
+    .seg button {
+      height: 34px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 10px;
+      white-space: nowrap;
+      color: var(--muted);
+      background: var(--sunk);
+      border: 1px solid var(--edge);
+      border-radius: 6px;
+      font-weight: 600;
+      transition: color 0.1s, border-color 0.1s, background 0.1s;
+    }
+    .seg button:hover { color: var(--fg); border-color: var(--border-hi); }
+    .seg button[aria-checked='true'] {
+      color: var(--fg);
+      background: linear-gradient(180deg, #20201e 0%, #1a1a19 100%);
+      border-color: #4a4944;
+      box-shadow: var(--bevel), inset 0 -2px 0 var(--accent);
+    }
+
+    .ed-row { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: flex-start; }
+    .ed-row .field { margin-top: 0; }
+    .ed-row .f-target { flex: 1 1 220px; }
+    .ed-row .f-revert { flex: 0 0 auto; }
+    .revert-line { display: flex; align-items: center; gap: 8px; height: 32px; color: var(--fg-2); white-space: nowrap; }
+    .revert-line input { width: 58px; }
+
+    .ed-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+    .ed-foot .msg { flex: 1 1 140px; min-width: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .ed-foot .msg.bad { color: var(--accent-soft); }
+    .ed-foot .msg.good { color: var(--live); }
+    .ed-foot .right { display: flex; gap: 6px; margin-left: auto; }
+
+    /* ---------- Activity ---------- */
+    .acts { display: flex; flex-direction: column; }
+    .act { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--hairline); min-width: 0; }
+    .act:first-child { border-top: 0; padding-top: 2px; }
+    .mark {
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border-radius: 5px;
+      margin-top: 1px;
+    }
+    .mark svg.i { width: 12px; height: 12px; stroke-width: 2.6; }
+    .mark.ok { color: var(--live); background: var(--live-tint); border: 1px solid rgba(52, 211, 153, 0.25); }
+    .mark.err { color: var(--bad); background: var(--bad-tint); border: 1px solid rgba(239, 68, 68, 0.28); }
+    .a-body { flex: 1; min-width: 0; }
+    .a-top { display: flex; align-items: baseline; gap: 8px; }
+    .a-head { flex: 1; min-width: 0; overflow-wrap: break-word; }
+    .a-title { font-weight: 700; margin-right: 6px; }
+    .a-who { color: var(--muted); white-space: nowrap; }
+    .a-time { flex-shrink: 0; color: var(--faint); font-size: 11px; white-space: nowrap; }
+    .a-detail { color: var(--muted); margin-top: 2px; font-size: 12px; overflow-wrap: anywhere; }
+    .a-detail.err { color: var(--accent-soft); }
+    .tag-test { font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--faint); border: 1px solid var(--edge); border-radius: 3px; padding: 1px 4px; text-transform: uppercase; }
+    .none {
+      color: var(--faint);
+      font-size: 12px;
+      padding: 16px 12px;
+      text-align: center;
+      border: 1px dashed var(--hairline);
+      border-radius: 8px;
+    }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <aside class="conn">
-      <div class="block">
-        <h1 class="title">OBS WebSocket</h1>
-        <div id="conn"></div>
-        <div class="row">
-          <button id="connBtn" class="primary" type="button">Connect</button>
-          <button id="refreshBtn" type="button" disabled></button>
-        </div>
-      </div>
-      <div class="block">
-        <dl id="summary"></dl>
-      </div>
-      <div class="foot">
-        <div id="last" class="last" hidden></div>
-        Change the URL or password in Plugin Settings.
-      </div>
-    </aside>
+  <header id="strip" class="strip" aria-live="polite"></header>
 
-    <main class="rules">
-      <div class="rules-head">
-        <h2 class="title">Channel Point Automation</h2>
+  <div class="main">
+    <section aria-labelledby="rulesHead">
+      <div class="head">
+        <span id="rulesHead">Channel Point Rules</span>
         <span id="ruleCount" class="count"></span>
+        <span class="spacer"></span>
+        <button id="newRuleBtn" class="btn sm ghost" type="button"></button>
       </div>
+      <div id="empty" class="empty" hidden></div>
       <div id="list" class="list"></div>
+    </section>
 
-      <form id="addForm" class="add" autocomplete="off">
-        <div class="add-head">Add rule</div>
-        <div class="grid">
-          <div class="field span">
-            <label for="rTitle">Reward title</label>
-            <div class="inline">
-              <input id="rTitle" list="twRewards" placeholder="Exact Channel Point reward name" spellcheck="false" />
-              <button id="loadRewardsBtn" type="button"></button>
-            </div>
-            <datalist id="twRewards"></datalist>
-          </div>
-          <div class="field">
-            <label for="rAction">Action</label>
-            <select id="rAction">
-              <option value="switch_scene">Switch scene</option>
-              <option value="save_replay">Save replay</option>
-              <option value="mute_input">Mute audio source</option>
-              <option value="toggle_mute">Toggle audio mute</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="rTarget" id="rTargetLabel">Scene</label>
-            <select id="rTarget"></select>
-          </div>
-          <div class="field">
-            <label for="rRevert">Auto-revert (sec)</label>
-            <input id="rRevert" type="number" min="0" step="1" value="15" title="0 = off" />
-          </div>
-        </div>
-        <div class="submit">
-          <span id="msg" class="msg"></span>
-          <button id="addRuleBtn" class="primary" type="submit">Add Rule</button>
-        </div>
-      </form>
-    </main>
+    <section aria-labelledby="actHead">
+      <div class="head">
+        <span id="actHead">Recent Activity</span>
+        <span id="actCount" class="count"></span>
+      </div>
+      <div id="activity" class="acts"></div>
+    </section>
   </div>
+
+  <!-- Persistent editor node; moved into place so state polls never steal focus -->
+  <form id="editor" class="editor" autocomplete="off" novalidate hidden>
+    <div class="ed-head">
+      <div class="head" id="edTitle">New rule</div>
+      <button type="button" class="btn sm icon quiet" id="edClose" aria-label="Close editor"></button>
+    </div>
+
+    <div class="field">
+      <label for="edReward">When a viewer redeems</label>
+      <div class="combo">
+        <div class="combo-box">
+          <input id="edReward" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rwList" placeholder="Pick a reward or type its exact name" spellcheck="false" />
+          <span id="edCost" class="chip cost" hidden></span>
+        </div>
+        <button type="button" class="btn icon" id="rwRefresh" title="Refresh channel rewards" aria-label="Refresh channel rewards"></button>
+        <div id="rwList" class="pop" role="listbox" hidden></div>
+      </div>
+      <div id="edRewardHint" class="hint"></div>
+    </div>
+
+    <div class="field">
+      <span class="label" id="edActionLabel">Do this in OBS</span>
+      <div id="edActions" class="seg" role="radiogroup" aria-labelledby="edActionLabel"></div>
+    </div>
+
+    <div class="ed-row">
+      <div class="field f-target" id="edTargetField">
+        <label for="edTarget" id="edTargetLabel">Scene</label>
+        <select id="edTarget"></select>
+      </div>
+      <div class="field f-revert" id="edRevertField">
+        <span class="label">Then</span>
+        <label class="revert-line" for="edRevert">Revert after <input id="edRevert" type="number" min="0" max="3600" step="1" inputmode="numeric" /> s</label>
+        <span id="edRevertHint" class="hint">0 = stay</span>
+      </div>
+    </div>
+
+    <div class="ed-foot">
+      <button type="button" class="btn sm quiet danger" id="edDelete" hidden></button>
+      <span id="edMsg" class="msg" role="status"></span>
+      <div class="right">
+        <button type="button" class="btn ghost" id="edCancel">Cancel</button>
+        <button type="submit" class="btn primary" id="edSave">Save rule</button>
+      </div>
+    </div>
+  </form>
 
   <script>
     const api = window.stagehandPlugin
 
     const ICONS = {
       refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
-      download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+      plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+      x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      check: '<path d="M20 6 9 17l-5-5"/>',
       zap: '<path d="M13 2 4 14h8l-1 8 9-12h-8l1-8z"/>',
-      trash: '<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>'
+      trash: '<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',
+      scene: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+      replay: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+      micOff: '<path d="M2 2l20 20"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/>',
+      toggle: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="2.5"/>',
+      alert: '<path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+      plug: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+      arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'
     }
     function icon(name) {
-      return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'
+      return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'
     }
-
     function esc(v) {
       return String(v ?? '')
         .replace(/&/g, '&amp;')
@@ -261,212 +591,712 @@
     }
 
     const $ = (id) => document.getElementById(id)
-    let obs = null
-    let twitchRewards = []
-    let armedDelete = null
-    let armTimer = null
-    let msgTimer = null
     const cache = {}
-
     function setHtml(el, key, html) {
       if (cache[key] === html) return
       cache[key] = html
       el.innerHTML = html
     }
 
-    function say(text, tone) {
-      const el = $('msg')
-      el.textContent = text
-      el.className = 'msg' + (tone ? ' ' + tone : '')
-      clearTimeout(msgTimer)
-      msgTimer = setTimeout(() => { el.textContent = '' }, tone === 'bad' ? 5000 : 3000)
-    }
-
     function ago(ts) {
       const s = Math.max(0, Math.round((Date.now() - ts) / 1000))
+      if (s < 10) return 'just now'
       if (s < 60) return s + 's ago'
-      const m = Math.round(s / 60)
+      const m = Math.floor(s / 60)
       if (m < 60) return m + 'm ago'
-      return Math.round(m / 60) + 'h ago'
+      const h = Math.floor(m / 60)
+      if (h < 24) return h + 'h ago'
+      return Math.floor(h / 24) + 'd ago'
+    }
+    function pts(cost) {
+      const n = Number(cost)
+      return Number.isFinite(n) && n > 0 ? n.toLocaleString('en-US') + ' pts' : ''
+    }
+
+    const ACTIONS = {
+      switch_scene: { label: 'Switch scene', icon: 'scene', target: 'scene', revert: true, revertHint: '0 = stay on that scene' },
+      save_replay: { label: 'Save replay', icon: 'replay', target: null, revert: false },
+      mute_input: { label: 'Mute source', icon: 'micOff', target: 'input', revert: true, revertHint: '0 = stay muted' },
+      toggle_mute: { label: 'Toggle mute', icon: 'toggle', target: 'input', revert: false }
+    }
+    const ACTION_ORDER = ['switch_scene', 'save_replay', 'mute_input', 'toggle_mute']
+
+    // ---------- State ----------
+    let obs = null
+    let rewards = []
+    let rewardsState = 'idle' // idle | loading | ok | error
+    let rewardsError = ''
+    let editing = null // { id: string|null, action, target, rewardId }
+    let armedDelete = null
+    let armTimer = null
+    let busy = { conn: false, refresh: false }
+    let stripMsg = ''
+    const tests = {} // ruleId -> { phase: 'armed'|'running'|'ok'|'err', msg, at, timer }
+
+    const isConnected = () => !!obs && obs.status === 'connected'
+    const scenes = () => (obs && Array.isArray(obs.scenes) ? obs.scenes : [])
+    const inputNames = () => (obs && Array.isArray(obs.inputs) ? obs.inputs.map((i) => i.name) : [])
+    const rulesOf = () => (obs && Array.isArray(obs.rules) ? obs.rules : [])
+
+    function findReward(rule) {
+      if (!rewards.length || !rule) return null
+      if (rule.rewardId) {
+        const byId = rewards.find((r) => r.id === rule.rewardId)
+        if (byId) return byId
+      }
+      const t = String(rule.rewardTitle || '').trim().toLowerCase()
+      return t ? rewards.find((r) => String(r.title).trim().toLowerCase() === t) || null : null
     }
 
     function describe(r) {
-      const back = Number(r.revertAfterSec) || 0
-      if (r.action === 'switch_scene') return `Switch to “${r.sceneName}”` + (back ? ` · back after ${back}s` : '')
-      if (r.action === 'save_replay') return 'Save replay'
-      if (r.action === 'mute_input') return `Mute “${r.inputName}”` + (back ? ` · unmute after ${back}s` : '')
-      if (r.action === 'toggle_mute') return `Toggle mute “${r.inputName}”`
+      const back = Math.max(0, Number(r.revertAfterSec) || 0)
+      if (r.action === 'switch_scene') return `Switch to “${r.sceneName || '?'}”` + (back ? ` · back after ${back}s` : ' · stays')
+      if (r.action === 'save_replay') return 'Save replay buffer'
+      if (r.action === 'mute_input') return `Mute “${r.inputName || '?'}”` + (back ? ` · unmute after ${back}s` : ' · stays muted')
+      if (r.action === 'toggle_mute') return `Toggle mute on “${r.inputName || '?'}”`
       return 'Incomplete rule'
     }
 
-    const STATUS_LABEL = {
-      connected: 'Connected',
-      connecting: 'Connecting…',
-      auth_failed: 'Password rejected',
-      disconnected: 'Disconnected'
+    function warningsFor(r) {
+      const w = []
+      if (rewardsState === 'ok' && rewards.length && !findReward(r)) w.push('Not on your channel')
+      if (isConnected()) {
+        if (r.action === 'switch_scene' && scenes().length && r.sceneName && !scenes().includes(r.sceneName)) w.push('Missing scene')
+        if ((r.action === 'mute_input' || r.action === 'toggle_mute') && r.inputName && !inputNames().includes(r.inputName)) w.push('Missing audio source')
+        if (r.action === 'save_replay' && !obs.replayActive) w.push(obs.replaySupported === false ? 'Replay buffer not set up' : 'Replay buffer off')
+      }
+      return w
     }
 
-    function renderConn() {
-      const st = obs ? obs.status : 'disconnected'
-      const connected = st === 'connected'
-      setHtml($('conn'), 'conn', `
-        <div class="status"><span class="dot ${esc(st)}"></span>${esc(obs ? STATUS_LABEL[st] || 'Disconnected' : 'Loading…')}</div>
-        ${obs && obs.lastError && !connected ? `<div class="err">${esc(obs.lastError)}</div>` : ''}
-        <div class="url" title="${esc(obs && obs.wsUrl)}">${esc((obs && obs.wsUrl) || 'ws://127.0.0.1:4455')}</div>
-      `)
+    // ---------- Connection strip ----------
+    // The worker's errors end with "Check/Set it in Plugin Settings."; our note already points at the Settings tab.
+    function cleanErr(msg) {
+      return String(msg || '').replace(/\s*(Check|Set it in) Plugin Settings\.?\s*$/i, '').trim()
+    }
+    function renderStrip() {
+      const st = obs ? obs.status : 'loading'
+      const url = (obs && obs.wsUrl) || 'ws://127.0.0.1:4455'
+      let led = 'led'
+      let label = 'Loading…'
+      let labelCls = ''
+      let acts = ''
+      let sub = ''
+      let note = ''
+      const refreshBtn = `<button type="button" class="btn icon ${busy.refresh ? 'spin' : ''}" data-act="refresh" title="Refresh scenes & sources" aria-label="Refresh scenes and sources" ${busy.refresh ? 'disabled' : ''}>${icon('refresh')}</button>`
 
-      const connBtn = $('connBtn')
-      const busy = st === 'connecting'
-      connBtn.textContent = connected || busy ? 'Disconnect' : 'Connect'
-      connBtn.className = connected || busy ? '' : 'primary'
-      connBtn.disabled = !obs
-      $('refreshBtn').disabled = !connected
-
-      const dash = '<dd class="dim">—</dd>'
-      const rows = connected
-        ? `
-          <dt>Program scene</dt><dd title="${esc(obs.currentScene)}">${esc(obs.currentScene || '—')}</dd>
-          <dt>Scenes</dt><dd>${(obs.scenes || []).length}</dd>
-          <dt>Audio sources</dt><dd>${(obs.inputs || []).length}</dd>
-          <dt>Stream</dt><dd>${obs.streaming ? '<span class="rec">Live</span>' : 'Offline'}</dd>
-          <dt>Recording</dt><dd>${obs.recording ? (obs.recordingPaused ? 'Paused' : '<span class="rec">Recording</span>') : 'Idle'}</dd>
-          <dt>Replay buffer</dt><dd>${obs.replaySupported ? (obs.replayActive ? '<span class="live">Active</span>' : 'Off') : 'Not configured'}</dd>`
-        : `
-          <dt>Program scene</dt>${dash}
-          <dt>Scenes</dt>${dash}
-          <dt>Audio sources</dt>${dash}
-          <dt>Stream</dt>${dash}
-          <dt>Recording</dt>${dash}
-          <dt>Replay buffer</dt>${dash}`
-      setHtml($('summary'), 'summary', rows)
-
-      const last = $('last')
-      if (obs && obs.lastTriggered && obs.lastTriggered.at) {
-        const lt = obs.lastTriggered
-        last.textContent = `Last fired: ${lt.rewardTitle} · ${lt.source} · ${ago(lt.at)}`
-        last.hidden = false
-      } else {
-        last.hidden = true
+      if (st === 'connected') {
+        led = 'led green'
+        label = 'Connected'
+        acts = `<button type="button" class="btn ghost" data-act="disconnect" ${busy.conn ? 'disabled' : ''}>Disconnect</button>${refreshBtn}`
+        const bits = []
+        if (obs.streaming) bits.push('<span class="chip air">ON AIR</span>')
+        if (obs.currentScene) bits.push(`<span>Program <b>${esc(obs.currentScene)}</b></span>`)
+        bits.push(`<span>${scenes().length} scene${scenes().length === 1 ? '' : 's'} · ${inputNames().length} audio</span>`)
+        sub = bits.join('')
+      } else if (st === 'connecting') {
+        led = 'led amber blink'
+        label = 'Connecting…'
+        acts = `<button type="button" class="btn ghost" data-act="disconnect">Cancel</button>`
+      } else if (st === 'auth_failed') {
+        led = 'led red'
+        label = 'Auth failed'
+        labelCls = 'bad'
+        acts = `<button type="button" class="btn ghost" data-act="connect" ${busy.conn ? 'disabled' : ''}>${icon('refresh')}Retry</button>`
+        note = `<div class="st-note bad">${icon('alert')}<div><span class="err">${esc(cleanErr(obs.lastError) || 'OBS rejected the WebSocket password.')}</span>Update the WebSocket URL or password in the <b>Settings</b> tab above, then retry.</div></div>`
+      } else if (st === 'disconnected') {
+        label = 'Disconnected'
+        acts = `<button type="button" class="btn primary" data-act="connect" ${busy.conn ? 'disabled' : ''}>Connect</button>`
+        note = `<div class="st-note">${icon('plug')}<div>${cleanErr(obs.lastError) ? `<span class="err">${esc(cleanErr(obs.lastError))}</span>` : ''}Start OBS with <b>Tools → WebSocket Server Settings</b> enabled. Update the WebSocket URL or password in the <b>Settings</b> tab above.</div></div>`
       }
+      if (stripMsg) note += `<div class="st-note bad">${icon('alert')}<div><span class="err">${esc(stripMsg)}</span></div></div>`
+
+      setHtml($('strip'), 'strip', `
+        <div class="st-main">
+          <span class="${led}"></span>
+          <div class="st-text">
+            <div class="st-line"><span class="st-label ${labelCls}">${esc(label)}</span><span class="st-url">· ${esc(url)}</span></div>
+            ${sub ? `<div class="st-sub">${sub}</div>` : ''}
+          </div>
+        </div>
+        <div class="st-acts">${acts}</div>
+        ${note}`)
+    }
+
+    // ---------- Rules ----------
+    const rowEls = new Map()
+    const editorEl = $('editor')
+
+    function rowHtml(r) {
+      const meta = ACTIONS[r.action] || { label: 'Unknown', icon: 'zap' }
+      const enabled = r.enabled !== false
+      const rw = findReward(r)
+      const t = tests[r.id]
+      const connected = isConnected()
+      const onAir = connected && !!obs.streaming
+      const lt = obs && obs.lastTriggered
+      const fired = lt && lt.ruleId === r.id && Date.now() - lt.at < 60000 && lt.source !== 'Manual test'
+      const tags = warningsFor(r).map((w) => `<span class="chip warn">${icon('alert')}${esc(w)}</span>`).join('')
+      const armed = armedDelete === r.id
+
+      let testBtn
+      if (!connected) {
+        testBtn = `<button type="button" class="btn sm ghost test" disabled title="Connect to OBS to test">${icon('zap')}Test</button>`
+      } else if (t && t.phase === 'armed') {
+        testBtn = `<button type="button" class="btn sm primary test" data-test="${esc(r.id)}" title="You are live. This runs on your broadcast.">Click to run live</button>`
+      } else if (t && t.phase === 'running') {
+        testBtn = `<button type="button" class="btn sm ghost test" disabled>Running…</button>`
+      } else if (onAir) {
+        testBtn = `<button type="button" class="btn sm ghost test" data-test="${esc(r.id)}" title="You are live. Needs a second click to confirm."><span class="led red sm"></span>Test (on air)</button>`
+      } else {
+        testBtn = `<button type="button" class="btn sm ghost test" data-test="${esc(r.id)}" title="Run this action now">${icon('zap')}Test</button>`
+      }
+
+      let result = ''
+      if (t && t.phase === 'ok') result = `<span class="r-result ok">${icon('check')}Ran ${esc(ago(t.at))}</span>`
+      else if (t && t.phase === 'err') result = `<span class="r-result err">${icon('x')}${esc(t.msg)}</span>`
+
+      return `
+        <button type="button" class="r-main" data-edit="${esc(r.id)}" title="Edit rule">
+          <span class="r-glyph">${icon(meta.icon)}</span>
+          <span class="r-info">
+            <span class="r-title"><span class="t">${esc(r.rewardTitle || 'Untitled reward')}</span>${rw && pts(rw.cost) ? `<span class="chip cost">${esc(pts(rw.cost))}</span>` : ''}${enabled ? '' : '<span class="chip off-tag">Paused</span>'}</span>
+            <span class="r-what">${esc(describe(r))}${fired ? ` · <span class="fired">fired ${esc(ago(lt.at))}</span>` : ''}</span>
+            <span class="r-tags">${tags}</span>
+            ${result}
+          </span>
+        </button>
+        <div class="r-ctrl">
+          <button type="button" class="switch" role="switch" aria-checked="${enabled}" data-toggle="${esc(r.id)}" title="${enabled ? 'Enabled. Click to pause' : 'Paused. Click to enable'}" aria-label="${enabled ? 'Pause' : 'Enable'} rule ${esc(r.rewardTitle)}"></button>
+          ${testBtn}
+          ${armed
+            ? `<button type="button" class="btn sm primary" data-del="${esc(r.id)}">Delete</button>`
+            : `<button type="button" class="btn sm icon quiet danger" data-del="${esc(r.id)}" title="Delete rule" aria-label="Delete rule ${esc(r.rewardTitle)}">${icon('trash')}</button>`}
+        </div>`
+    }
+
+    function pickStarterTargets() {
+      const sc = scenes()
+      const cur = obs && obs.currentScene
+      const cam = sc.find((s) => s !== cur && /cam|face|close|webcam/i.test(s)) || sc.find((s) => s !== cur) || sc[0] || ''
+      const ins = (obs && obs.inputs) || []
+      const micIn =
+        ins.find((i) => /mic/i.test(i.name)) ||
+        ins.find((i) => /input_capture|wasapi_input|coreaudio_input|pulse_input|alsa_input/.test(i.kind || '')) ||
+        ins[0]
+      return { cam, mic: micIn ? micIn.name : '' }
+    }
+
+    function starters() {
+      const { cam, mic } = pickStarterTargets()
+      const rw = (re) => rewards.find((r) => re.test(r.title))
+      return [
+        { key: 'clip', title: 'Clip That', action: 'save_replay', icon: 'replay', revert: 0, target: '', sub: 'Save replay', reward: rw(/clip/i) },
+        { key: 'cam', title: 'Camera Switch', action: 'switch_scene', icon: 'scene', revert: 15, target: cam, sub: cam ? `Switch to “${cam}” · 15s revert` : 'Switch scene · 15s revert', reward: rw(/cam|scene/i) },
+        { key: 'mute', title: 'Mute Mic', action: 'mute_input', icon: 'micOff', revert: 30, target: mic, sub: mic ? `Mute “${mic}” · 30s revert` : 'Mute mic · 30s revert', reward: rw(/mute|mic/i) }
+      ]
+    }
+
+    function renderEmpty(show) {
+      const el = $('empty')
+      el.hidden = !show
+      if (!show) return
+      const cards = starters()
+        .map((s) => `
+          <button type="button" class="starter" data-starter="${esc(s.key)}">
+            <span class="r-glyph">${icon(s.icon)}</span>
+            <span><span class="s-title">${esc(s.reward ? s.reward.title : s.title)}</span><span class="s-sub">${esc(s.sub)}</span></span>
+            <span class="s-go">Use recipe ${icon('arrow')}</span>
+          </button>`)
+        .join('')
+      setHtml(el, 'empty', `
+        <div class="lead">Let chat drive your scenes</div>
+        <div class="sub">Map a Channel Point reward to an OBS action. Start from a recipe, or create your own with <b>New rule</b>.</div>
+        <div class="starters">${cards}</div>`)
     }
 
     function renderRules() {
-      const rules = (obs && obs.rules) || []
-      const connected = obs && obs.status === 'connected'
+      const rules = rulesOf()
       $('ruleCount').textContent = rules.length ? String(rules.length) : ''
-      const lt = obs && obs.lastTriggered
-      const html = rules.length
-        ? rules.map((r) => {
-            const fired = lt && lt.ruleId === r.id && Date.now() - lt.at < 60000
-            const confirming = armedDelete === r.id
-            return `
-              <div class="rule">
-                <div class="info">
-                  <div class="name" title="${esc(r.rewardTitle)}">${esc(r.rewardTitle)}</div>
-                  <div class="what">${esc(describe(r))}${fired ? ` · <span class="fired">fired ${esc(ago(lt.at))}</span>` : ''}</div>
-                </div>
-                <div class="acts">
-                  <button type="button" class="quiet" data-test="${esc(r.id)}" ${connected ? '' : 'disabled'} title="${connected ? 'Run this action now' : 'Connect to OBS to test'}">${icon('zap')}Test</button>
-                  ${confirming
-                    ? `<button type="button" class="confirm" data-del="${esc(r.id)}">Delete</button>`
-                    : `<button type="button" class="quiet icon danger" data-del="${esc(r.id)}" title="Delete rule" aria-label="Delete rule ${esc(r.rewardTitle)}">${icon('trash')}</button>`}
-                </div>
-              </div>`
-          }).join('')
-        : '<div class="empty">No rules yet.</div>'
-      setHtml($('list'), 'list', html)
-    }
+      const nb = $('newRuleBtn')
+      const newOpen = editing && editing.id === null
+      nb.disabled = !!newOpen
+      renderEmpty(!rules.length && !editing && !!obs)
 
-    function fillTargets() {
-      const action = $('rAction').value
-      const target = $('rTarget')
-      const revert = $('rRevert')
-      const label = $('rTargetLabel')
-      const prev = target.value
-      let items = []
-      let emptyText = ''
-      if (action === 'switch_scene') {
-        label.textContent = 'Scene'
-        items = (obs && obs.scenes) || []
-        emptyText = 'Connect OBS to list scenes'
-      } else if (action === 'save_replay') {
-        label.textContent = 'Target'
-        emptyText = 'Not needed'
-      } else {
-        label.textContent = 'Audio source'
-        items = ((obs && obs.inputs) || []).map((i) => i.name)
-        emptyText = 'Connect OBS to list sources'
+      const list = $('list')
+      const desired = []
+      if (newOpen) desired.push(editorEl)
+      const seen = new Set()
+      for (const r of rules) {
+        if (!r || !r.id) continue
+        seen.add(r.id)
+        let el = rowEls.get(r.id)
+        if (!el) {
+          el = document.createElement('div')
+          rowEls.set(r.id, el)
+        }
+        const html = rowHtml(r)
+        if (el._html !== html) {
+          el._html = html
+          el.innerHTML = html
+        }
+        el.className = 'rule' + (r.enabled === false ? ' off' : '')
+        el.dataset.id = r.id
+        const isEditing = editing && editing.id === r.id
+        el.hidden = !!isEditing
+        desired.push(el)
+        if (isEditing) desired.push(editorEl)
       }
-      const html = items.length
-        ? items.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
-        : `<option value="">${esc(emptyText)}</option>`
-      if (cache.targets !== action + '|' + html) {
-        cache.targets = action + '|' + html
-        target.innerHTML = html
-        if (prev && items.includes(prev)) target.value = prev
+      for (const [id, el] of rowEls) {
+        if (!seen.has(id)) {
+          el.remove()
+          rowEls.delete(id)
+        }
       }
-      target.disabled = action === 'save_replay' || !items.length
-      revert.disabled = !(action === 'switch_scene' || action === 'mute_input')
+      // If the rule being edited vanished, close the editor
+      if (editing && editing.id && !seen.has(editing.id)) {
+        editing = null
+        return renderRules()
+      }
+      editorEl.hidden = !editing
+      // Park the closed editor (hidden) outside the list so its fields stay addressable
+      if (!editing && editorEl.parentNode === list) document.body.appendChild(editorEl)
+      desired.forEach((node, i) => {
+        if (list.children[i] !== node) list.insertBefore(node, list.children[i] || null)
+      })
+      while (list.children.length > desired.length) list.lastElementChild.remove()
     }
 
-    function renderRewards() {
-      $('twRewards').innerHTML = twitchRewards
-        .map((r) => `<option value="${esc(r.title)}">${r.cost ? esc(r.cost) + ' pts' : ''}</option>`)
-        .join('')
-      const btn = $('loadRewardsBtn')
-      btn.innerHTML = icon('download') + '<span>' + (twitchRewards.length ? 'Reload rewards' : 'Load Twitch Rewards') + '</span>'
+    // ---------- Activity ----------
+    function renderActivity() {
+      const log = (obs && Array.isArray(obs.activityLog) ? obs.activityLog : []).slice(0, 10)
+      $('actCount').textContent = log.length ? String(log.length) : ''
+      const html = log.length
+        ? log
+            .map((a) => {
+              const isTest = a.viewer === 'Manual test'
+              const who = isTest ? '<span class="tag-test">Test</span>' : `<span class="a-who">by ${esc(a.viewer || 'viewer')}</span>`
+              return `
+                <div class="act">
+                  <span class="mark ${a.ok ? 'ok' : 'err'}" title="${a.ok ? 'Succeeded' : 'Failed'}">${icon(a.ok ? 'check' : 'x')}</span>
+                  <div class="a-body">
+                    <div class="a-top"><div class="a-head"><span class="a-title">${esc(a.rewardTitle || 'Untitled')}</span>${who}</div><span class="a-time">${esc(ago(a.at))}</span></div>
+                    <div class="a-detail ${a.ok ? '' : 'err'}">${esc(a.ok ? a.detail || '' : a.error || 'Failed')}</div>
+                  </div>
+                </div>`
+            })
+            .join('')
+        : '<div class="none">No redemptions yet. Redemptions and tests show up here as they fire.</div>'
+      setHtml($('activity'), 'activity', html)
     }
 
-    function render() {
-      renderConn()
+    // ---------- Editor ----------
+    const edReward = $('edReward')
+    const edTarget = $('edTarget')
+    const edRevert = $('edRevert')
+    const rwList = $('rwList')
+    let popActive = -1
+    let popItems = []
+    let edMsgTimer = null
+    let edDeleteArmed = false
+    let edDeleteTimer = null
+
+    $('edClose').innerHTML = icon('x')
+    $('newRuleBtn').innerHTML = icon('plus') + 'New rule'
+    $('edActions').innerHTML = ACTION_ORDER.map(
+      (a) => `<button type="button" role="radio" aria-checked="false" data-action="${a}">${icon(ACTIONS[a].icon)}${esc(ACTIONS[a].label)}</button>`
+    ).join('')
+
+    function edSay(text, tone) {
+      const el = $('edMsg')
+      el.textContent = text
+      el.className = 'msg' + (tone ? ' ' + tone : '')
+      clearTimeout(edMsgTimer)
+      if (text) edMsgTimer = setTimeout(() => { el.textContent = '' }, tone === 'bad' ? 6000 : 3000)
+    }
+
+    function openEditor(id, preset) {
+      const rule = id ? rulesOf().find((r) => r.id === id) : null
+      const src = rule || preset || {}
+      const action = ACTIONS[src.action] ? src.action : 'switch_scene'
+      editing = {
+        id: rule ? rule.id : null,
+        action,
+        target: src.action === 'switch_scene' ? src.sceneName || '' : src.inputName || '',
+        rewardId: src.rewardId || null
+      }
+      edReward.value = src.rewardTitle || ''
+      const rev = Number(src.revertAfterSec)
+      edRevert.value = String(Number.isFinite(rev) && rev >= 0 ? rev : action === 'mute_input' ? 30 : 15)
+      $('edTitle').textContent = rule ? 'Edit rule' : 'New rule'
+      $('edSave').textContent = rule ? 'Save changes' : 'Save rule'
+      $('edDelete').hidden = !rule
+      disarmEdDelete()
+      edSay('')
+      closePop()
+      autoLink()
       renderRules()
-      fillTargets()
+      syncEditor()
+      requestAnimationFrame(() => {
+        editorEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        if (!rule || !edReward.value) edReward.focus()
+      })
     }
 
-    async function loadRewards(silent) {
-      const btn = $('loadRewardsBtn')
+    function closeEditor() {
+      editing = null
+      closePop()
+      renderRules()
+    }
+
+    function autoLink() {
+      if (!editing) return
+      const t = edReward.value.trim().toLowerCase()
+      const cur = editing.rewardId ? rewards.find((r) => r.id === editing.rewardId) : null
+      if (cur && cur.title.trim().toLowerCase() === t) return
+      const match = t ? rewards.find((r) => r.title.trim().toLowerCase() === t) : null
+      if (match) editing.rewardId = match.id
+      else if (rewards.length || !editing.rewardId) editing.rewardId = null
+    }
+
+    function syncEditor() {
+      if (!editing) return
+      const meta = ACTIONS[editing.action]
+      for (const b of $('edActions').querySelectorAll('button')) {
+        b.setAttribute('aria-checked', String(b.dataset.action === editing.action))
+      }
+
+      // Target select
+      const tf = $('edTargetField')
+      tf.hidden = !meta.target
+      if (meta.target) {
+        const isScene = meta.target === 'scene'
+        $('edTargetLabel').textContent = isScene ? 'Scene' : 'Audio source'
+        const items = isScene ? scenes() : inputNames()
+        const val = editing.target
+        let opts = items.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`)
+        if (val && !items.includes(val)) {
+          const suffix = isConnected() ? ' (missing in OBS)' : ''
+          opts.unshift(`<option value="${esc(val)}">${esc(val + suffix)}</option>`)
+        }
+        if (!opts.length) {
+          opts = [`<option value="">${isConnected() ? (isScene ? 'No scenes in OBS' : 'No audio sources in OBS') : 'Connect to OBS to list ' + (isScene ? 'scenes' : 'audio sources')}</option>`]
+        }
+        const html = opts.join('')
+        if (cache.edTarget !== html) {
+          cache.edTarget = html
+          edTarget.innerHTML = html
+        }
+        edTarget.value = val || ''
+        if (!edTarget.value && items.length) {
+          edTarget.value = items[0]
+          editing.target = items[0]
+        }
+        edTarget.disabled = !items.length && !val
+      }
+
+      // Revert: hidden entirely for actions that cannot revert
+      $('edRevertField').hidden = !meta.revert
+      if (meta.revert) $('edRevertHint').textContent = meta.revertHint
+
+      renderRewardChip()
+    }
+
+    function renderRewardChip() {
+      if (!editing) return
+      const linked = editing.rewardId ? rewards.find((r) => r.id === editing.rewardId) : null
+      const chip = $('edCost')
+      const c = linked ? pts(linked.cost) : ''
+      chip.hidden = !c
+      chip.textContent = c
+      edReward.style.paddingRight = c ? '84px' : ''
+      const hint = $('edRewardHint')
+      const typed = edReward.value.trim()
+      if (linked) {
+        hint.className = 'hint good'
+        hint.innerHTML = `<span class="led green sm"></span>Linked to your channel’s reward. Keeps matching if you rename it.`
+      } else if (rewardsState === 'loading') {
+        hint.className = 'hint'
+        hint.textContent = 'Loading your channel rewards…'
+      } else if (rewardsState === 'error') {
+        hint.className = 'hint warn'
+        hint.textContent = `Couldn’t load rewards (${rewardsError}). You can still type the exact reward name.`
+      } else if (typed && rewards.length) {
+        hint.className = 'hint warn'
+        hint.innerHTML = `${icon('alert')}Not on your channel. Must match a reward name exactly.`
+      } else if (typed) {
+        hint.className = 'hint'
+        hint.textContent = 'Custom title. Must match the reward name exactly.'
+      } else {
+        hint.className = 'hint'
+        hint.textContent = rewards.length ? `${rewards.length} reward${rewards.length === 1 ? '' : 's'} on your channel` : 'Type the exact Channel Point reward name.'
+      }
+    }
+
+    // ---------- Reward combobox ----------
+    function openPop() {
+      renderPop()
+      rwList.hidden = false
+      edReward.setAttribute('aria-expanded', 'true')
+    }
+    function closePop() {
+      rwList.hidden = true
+      edReward.setAttribute('aria-expanded', 'false')
+      popActive = -1
+    }
+    function renderPop() {
+      const q = edReward.value.trim().toLowerCase()
+      const matches = rewards.filter((r) => !q || r.title.toLowerCase().includes(q))
+      const exact = q && rewards.some((r) => r.title.trim().toLowerCase() === q)
+      popItems = matches.map((r) => ({ kind: 'reward', reward: r }))
+      if (q && !exact) popItems.push({ kind: 'custom', title: edReward.value.trim() })
+      if (popActive >= popItems.length) popActive = popItems.length - 1
+      let html = popItems
+        .map((it, i) => {
+          if (it.kind === 'custom') {
+            return `<div class="opt custom ${i === popActive ? 'active' : ''}" role="option" data-idx="${i}" aria-selected="${i === popActive}"><span class="o-t">Use <b>“${esc(it.title)}”</b> as a custom title</span></div>`
+          }
+          const r = it.reward
+          const sel = editing && editing.rewardId === r.id
+          return `<div class="opt ${i === popActive ? 'active' : ''}" role="option" data-idx="${i}" aria-selected="${i === popActive}">
+              <span class="o-t">${esc(r.title)}${r.prompt ? `<small>${esc(r.prompt)}</small>` : ''}</span>
+              ${sel ? `<span class="led green sm"></span>` : ''}
+              ${pts(r.cost) ? `<span class="chip cost">${esc(pts(r.cost))}</span>` : ''}
+            </div>`
+        })
+        .join('')
+      if (rewardsState === 'loading' && !rewards.length) html = '<div class="pop-note">Loading channel rewards…</div>' + html
+      else if (rewardsState === 'error') html = `<div class="pop-note bad">Couldn’t load rewards: ${esc(rewardsError)}</div>` + html
+      else if (rewardsState === 'ok' && !rewards.length) html = '<div class="pop-note">No custom rewards on your channel yet.</div>' + html
+      else if (!popItems.length) html = '<div class="pop-note">No matching rewards.</div>'
+      rwList.innerHTML = html
+      const act = rwList.querySelector('.opt.active')
+      if (act) act.scrollIntoView({ block: 'nearest' })
+    }
+    function pickPop(i) {
+      const it = popItems[i]
+      if (!it || !editing) return
+      if (it.kind === 'reward') {
+        edReward.value = it.reward.title
+        editing.rewardId = it.reward.id
+      } else {
+        edReward.value = it.title
+        editing.rewardId = null
+      }
+      closePop()
+      renderRewardChip()
+    }
+
+    edReward.addEventListener('focus', openPop)
+    edReward.addEventListener('click', openPop)
+    edReward.addEventListener('blur', () => setTimeout(closePop, 120))
+    edReward.addEventListener('input', () => {
+      popActive = -1
+      autoLink()
+      renderRewardChip()
+      openPop()
+    })
+    edReward.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        if (rwList.hidden) openPop()
+        if (!popItems.length) return
+        popActive = e.key === 'ArrowDown' ? (popActive + 1) % popItems.length : (popActive - 1 + popItems.length) % popItems.length
+        renderPop()
+      } else if (e.key === 'Enter' && !rwList.hidden && popActive >= 0) {
+        e.preventDefault()
+        pickPop(popActive)
+      } else if (e.key === 'Escape') {
+        if (!rwList.hidden) {
+          e.preventDefault()
+          e.stopPropagation()
+          closePop()
+        }
+      }
+    })
+    rwList.addEventListener('mousedown', (e) => {
+      e.preventDefault()
+      const opt = e.target.closest('.opt')
+      if (opt) pickPop(Number(opt.dataset.idx))
+    })
+
+    async function loadRewards() {
+      rewardsState = 'loading'
+      const btn = $('rwRefresh')
       btn.disabled = true
+      btn.classList.add('spin')
+      renderRewardChip()
+      if (!rwList.hidden) renderPop()
       try {
         const d = await call('obs:get-twitch-rewards')
         const list = Array.isArray(d) ? d : d && Array.isArray(d.rewards) ? d.rewards : null
-        if (!list || (d && d.ok === false)) throw new Error((d && d.error) || 'Could not load Twitch rewards')
-        twitchRewards = list.filter((r) => r && r.title)
-        renderRewards()
-        if (!silent) say(`${twitchRewards.length} reward${twitchRewards.length === 1 ? '' : 's'} loaded`, 'good')
+        if (!list || (d && d.ok === false)) throw new Error((d && d.error) || 'Twitch did not return rewards')
+        rewards = list
+          .filter((r) => r && r.title)
+          .map((r) => ({ id: String(r.id || ''), title: String(r.title), cost: r.cost, prompt: r.prompt || '' }))
+          .sort((a, b) => (Number(a.cost) || 0) - (Number(b.cost) || 0))
+        rewardsState = 'ok'
+        rewardsError = ''
       } catch (e) {
-        if (!silent) say(errText(e), 'bad')
+        rewardsState = 'error'
+        rewardsError = errText(e)
+      } finally {
+        btn.disabled = false
+        btn.classList.remove('spin')
+      }
+      autoLink()
+      renderRewardChip()
+      if (!rwList.hidden) renderPop()
+      renderRules()
+    }
+    $('rwRefresh').innerHTML = icon('refresh')
+    $('rwRefresh').addEventListener('click', () => {
+      loadRewards()
+      edReward.focus()
+    })
+
+    $('edActions').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-action]')
+      if (!b || !editing) return
+      const prev = ACTIONS[editing.action].target
+      editing.action = b.dataset.action
+      if (ACTIONS[editing.action].target !== prev) editing.target = ''
+      if (editing.action === 'mute_input' && edRevert.value === '15') edRevert.value = '30'
+      if (editing.action === 'switch_scene' && edRevert.value === '30') edRevert.value = '15'
+      syncEditor()
+    })
+    edTarget.addEventListener('change', () => {
+      if (editing) editing.target = edTarget.value
+    })
+    $('edClose').addEventListener('click', closeEditor)
+    $('edCancel').addEventListener('click', closeEditor)
+    editorEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        closeEditor()
+      }
+    })
+
+    function disarmEdDelete() {
+      edDeleteArmed = false
+      clearTimeout(edDeleteTimer)
+      const b = $('edDelete')
+      b.className = 'btn sm quiet danger'
+      b.innerHTML = icon('trash') + 'Delete'
+    }
+    $('edDelete').addEventListener('click', async () => {
+      if (!editing || !editing.id) return
+      if (!edDeleteArmed) {
+        edDeleteArmed = true
+        const b = $('edDelete')
+        b.className = 'btn sm primary'
+        b.textContent = 'Click to delete'
+        edDeleteTimer = setTimeout(disarmEdDelete, 3000)
+        return
+      }
+      const id = editing.id
+      disarmEdDelete()
+      try {
+        await saveRules(rulesOf().filter((r) => r.id !== id))
+        closeEditor()
+      } catch (e) {
+        edSay(errText(e), 'bad')
+      }
+    })
+
+    editorEl.addEventListener('submit', async (ev) => {
+      ev.preventDefault()
+      if (!editing) return
+      const rewardTitle = edReward.value.trim()
+      const action = editing.action
+      const meta = ACTIONS[action]
+      const target = meta.target ? edTarget.value : ''
+      if (!rewardTitle) {
+        edSay('Pick or type a reward', 'bad')
+        edReward.focus()
+        return
+      }
+      if (meta.target && !target) {
+        edSay(meta.target === 'scene' ? 'Pick a scene' : 'Pick an audio source', 'bad')
+        return
+      }
+      const revertAfterSec = meta.revert ? Math.min(3600, Math.max(0, Math.floor(Number(edRevert.value) || 0))) : 0
+      autoLink()
+      const existing = editing.id ? rulesOf().find((r) => r.id === editing.id) : null
+      const rule = {
+        id: existing ? existing.id : 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        enabled: existing ? existing.enabled !== false : true,
+        rewardTitle,
+        ...(editing.rewardId ? { rewardId: editing.rewardId } : {}),
+        action,
+        revertAfterSec,
+        ...(action === 'switch_scene' ? { sceneName: target } : {}),
+        ...(action === 'mute_input' || action === 'toggle_mute' ? { inputName: target } : {})
+      }
+      const next = existing ? rulesOf().map((r) => (r.id === existing.id ? rule : r)) : [rule, ...rulesOf()]
+      const btn = $('edSave')
+      btn.disabled = true
+      try {
+        await saveRules(next)
+        closeEditor()
+      } catch (e) {
+        edSay(errText(e), 'bad')
       } finally {
         btn.disabled = false
       }
+    })
+
+    async function saveRules(next) {
+      const saved = await call('obs:save-rules', next)
+      if (obs) {
+        obs = { ...obs, rules: Array.isArray(saved) ? saved : next }
+        render()
+      }
     }
 
-    // Connection controls
-    $('refreshBtn').innerHTML = icon('refresh') + '<span>Refresh</span>'
-    $('connBtn').addEventListener('click', async () => {
-      const st = obs ? obs.status : 'disconnected'
-      const ch = st === 'connected' || st === 'connecting' ? 'obs:disconnect' : 'obs:connect'
-      $('connBtn').disabled = true
-      try {
-        await call(ch)
-      } catch (e) {
-        say(errText(e), 'bad')
-      } finally {
-        $('connBtn').disabled = !obs
+    // ---------- Rule list interactions ----------
+    function clearTest(id) {
+      if (tests[id]) clearTimeout(tests[id].timer)
+      delete tests[id]
+    }
+    async function runTest(id) {
+      const rule = rulesOf().find((r) => r.id === id)
+      if (!rule) return
+      const cur = tests[id]
+      if (isConnected() && obs.streaming && !(cur && cur.phase === 'armed')) {
+        clearTest(id)
+        tests[id] = { phase: 'armed', timer: setTimeout(() => { clearTest(id); renderRules() }, 4000) }
+        renderRules()
+        return
       }
-    })
-    $('refreshBtn').addEventListener('click', async () => {
+      clearTest(id)
+      tests[id] = { phase: 'running' }
+      renderRules()
       try {
-        await call('obs:refresh')
+        await call('obs:test-rule', rule)
+        tests[id] = { phase: 'ok', at: Date.now() }
       } catch (e) {
-        say(errText(e), 'bad')
+        tests[id] = { phase: 'err', msg: errText(e) }
       }
-    })
+      const phase = tests[id].phase
+      tests[id].timer = setTimeout(() => { clearTest(id); renderRules() }, phase === 'ok' ? 6000 : 12000)
+      renderRules()
+    }
 
-    // Rule list actions (delegated so re-renders never drop handlers)
     $('list').addEventListener('click', async (ev) => {
       const btn = ev.target.closest('button')
-      if (!btn || btn.disabled) return
-      const rules = (obs && obs.rules) || []
+      if (!btn || btn.disabled || editorEl.contains(btn)) return
+      const rules = rulesOf()
+      if (btn.dataset.toggle) {
+        const id = btn.dataset.toggle
+        const next = rules.map((r) => (r.id === id ? { ...r, enabled: r.enabled === false } : r))
+        try {
+          await saveRules(next)
+        } catch (e) {
+          stripMsg = errText(e)
+          renderStrip()
+        }
+        return
+      }
       if (btn.dataset.del) {
         const id = btn.dataset.del
         if (armedDelete !== id) {
@@ -479,67 +1309,77 @@
         armedDelete = null
         clearTimeout(armTimer)
         try {
-          await call('obs:save-rules', rules.filter((r) => r.id !== id))
+          await saveRules(rules.filter((r) => r.id !== id))
         } catch (e) {
-          say(errText(e), 'bad')
+          stripMsg = errText(e)
+          renderStrip()
           renderRules()
         }
         return
       }
       if (btn.dataset.test) {
-        const rule = rules.find((r) => r.id === btn.dataset.test)
-        if (!rule) return
-        btn.disabled = true
+        runTest(btn.dataset.test)
+        return
+      }
+      if (btn.dataset.edit) openEditor(btn.dataset.edit)
+    })
+
+    $('empty').addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-starter]')
+      if (!b) return
+      const s = starters().find((x) => x.key === b.dataset.starter)
+      if (!s) return
+      openEditor(null, {
+        rewardTitle: s.reward ? s.reward.title : s.title,
+        rewardId: s.reward ? s.reward.id : null,
+        action: s.action,
+        revertAfterSec: s.revert,
+        sceneName: s.action === 'switch_scene' ? s.target : undefined,
+        inputName: s.action === 'mute_input' ? s.target : undefined
+      })
+    })
+
+    $('newRuleBtn').addEventListener('click', () => openEditor(null, { action: 'switch_scene', revertAfterSec: 15 }))
+
+    // ---------- Connection controls ----------
+    $('strip').addEventListener('click', async (ev) => {
+      const btn = ev.target.closest('button[data-act]')
+      if (!btn || btn.disabled) return
+      const act = btn.dataset.act
+      stripMsg = ''
+      if (act === 'refresh') {
+        busy.refresh = true
+        renderStrip()
         try {
-          await call('obs:test-rule', rule)
-          say(`Ran “${rule.rewardTitle}”`, 'good')
+          await call('obs:refresh')
         } catch (e) {
-          say(errText(e), 'bad')
+          stripMsg = errText(e)
         } finally {
-          btn.disabled = false
+          busy.refresh = false
+          renderStrip()
         }
+        return
+      }
+      busy.conn = true
+      renderStrip()
+      try {
+        await call(act === 'disconnect' ? 'obs:disconnect' : 'obs:connect')
+      } catch (e) {
+        // Status + lastError arrive via obs:state; only surface errors the state won't carry.
+        if (!obs || obs.status === 'connected') stripMsg = errText(e)
+      } finally {
+        busy.conn = false
+        renderStrip()
       }
     })
 
-    // Add rule form
-    $('rAction').addEventListener('change', fillTargets)
-    $('loadRewardsBtn').addEventListener('click', () => loadRewards(false))
-    $('addForm').addEventListener('submit', async (ev) => {
-      ev.preventDefault()
-      const rewardTitle = $('rTitle').value.trim()
-      const action = $('rAction').value
-      const target = $('rTarget').value
-      const revertAfterSec = Math.max(0, Math.floor(Number($('rRevert').value) || 0))
-      if (!rewardTitle) {
-        say('Enter a reward title', 'bad')
-        $('rTitle').focus()
-        return
-      }
-      if (action !== 'save_replay' && !target) {
-        say(action === 'switch_scene' ? 'Pick a scene' : 'Pick an audio source', 'bad')
-        return
-      }
-      const rule = {
-        id: 'r_' + Date.now(),
-        enabled: true,
-        rewardTitle,
-        action,
-        revertAfterSec,
-        ...(action === 'switch_scene' ? { sceneName: target } : {}),
-        ...(action === 'mute_input' || action === 'toggle_mute' ? { inputName: target } : {})
-      }
-      const btn = $('addRuleBtn')
-      btn.disabled = true
-      try {
-        await call('obs:save-rules', [...((obs && obs.rules) || []), rule])
-        $('rTitle').value = ''
-        say(`Added “${rewardTitle}”`, 'good')
-      } catch (e) {
-        say(errText(e), 'bad')
-      } finally {
-        btn.disabled = false
-      }
-    })
+    // ---------- Render loop ----------
+    function render() {
+      renderStrip()
+      renderRules()
+      syncEditor()
+      renderActivity()
+    }
 
     api.ipc.on('obs:state', (next) => {
       if (!next || typeof next !== 'object') return
@@ -547,15 +1387,12 @@
       render()
     })
 
-    // Keep relative times ("fired 12s ago") fresh
+    // Keep relative times fresh
     setInterval(() => {
-      if (obs && obs.lastTriggered) {
-        renderConn()
-        renderRules()
-      }
+      renderActivity()
+      renderRules()
     }, 15000)
 
-    renderRewards()
     render()
     call('obs:get-state')
       .then((initial) => {
@@ -564,8 +1401,11 @@
           render()
         }
       })
-      .catch((e) => say(errText(e), 'bad'))
-    loadRewards(true)
+      .catch((e) => {
+        stripMsg = errText(e)
+        renderStrip()
+      })
+    loadRewards()
   </script>
 </body>
 </html>
