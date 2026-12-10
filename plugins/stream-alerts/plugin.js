@@ -13,8 +13,20 @@
   const POSITIONS = ['top', 'center', 'bottom']
   const ANIMATIONS = ['slide', 'pop', 'fade']
   const SOUND_PRESETS = ['chime', 'fanfare', 'coins', 'horn', 'soft', 'none']
+  const SOUND_PRESET_DURATIONS = {
+    chime: 0.9,
+    fanfare: 1.4,
+    coins: 1.0,
+    horn: 1.2,
+    soft: 0.8,
+    none: 0
+  }
+  const DURATION_MODES = ['fixed', 'match_media']
   const GOAL_KINDS = ['subs', 'followers', 'bits', 'custom']
+  const GOAL_MODES = ['session', 'total']
   const TEMPLATE_TOKEN_RE = /\{(user|amount|months|tier|bits|viewers|reward|message)\}/gi
+  const CHEER_PREFIX_RE = /\b(?:cheer|doodlecheer|biblethump|cheerwhal|corgo|uni|showlove|party|seemsgood|pride|kappa|frankerz|heyguys|dansgame|elegiggle|trihard|kreygasm|4head|swiftrage|notlikethis|failfish|vohiyo|pjsalt|mrdestructoid|bday|ripcheer|shamrock|anon|bitboss|streamlabs|muxy)\d+\b/gi
+  const URL_RE = /\bhttps?:\/\/\S+|\bwww\.\S+/gi
 
   const DEFAULT_GLOBAL = {
     paused: false,
@@ -23,156 +35,113 @@
     layout: 'card',
     position: 'top',
     animation: 'slide',
-    gapMs: 700
+    gapMs: 700,
+    ttsVoice: null,
+    ttsRate: 1.0,
+    ttsPitch: 1.0,
+    ttsVolume: 0.9,
+    ttsMaxLength: 240
+  }
+
+  function makeRuleDefaults(overrides) {
+    return {
+      enabled: true,
+      label: 'Alert',
+      accentColor: '#e53935',
+      headlineTemplate: '{user}',
+      subtextTemplate: '',
+      durationSec: 6,
+      durationMode: 'fixed',
+      soundPreset: 'chime',
+      soundVolume: 1.0,
+      soundDurationSec: null,
+      soundAssetId: null,
+      soundOverlayUrl: null,
+      soundPanelUrl: null,
+      soundName: null,
+      mediaAssetId: null,
+      mediaOverlayUrl: null,
+      mediaPanelUrl: null,
+      mediaKind: null,
+      mediaName: null,
+      mediaDurationSec: null,
+      videoAudioEnabled: false,
+      minAmount: 0,
+      ttsEnabled: false,
+      ttsVoice: null,
+      ttsRate: null,
+      ttsPitch: null,
+      ttsVolume: null,
+      ttsMinAmount: 0,
+      ...overrides
+    }
   }
 
   const DEFAULT_RULES = {
-    sub: {
-      enabled: true,
+    sub: makeRuleDefaults({
       label: 'New Sub',
-      accentColor: '#a855f7',
+      accentColor: '#e53935',
       headlineTemplate: '{user} just subscribed!',
       subtextTemplate: '{tier}',
       durationSec: 6,
-      soundPreset: 'fanfare',
-      soundAssetId: null,
-      soundOverlayUrl: null,
-      soundPanelUrl: null,
-      soundName: null,
-      mediaAssetId: null,
-      mediaOverlayUrl: null,
-      mediaPanelUrl: null,
-      mediaKind: null,
-      mediaName: null,
-      minAmount: 0,
-      ttsEnabled: false
-    },
-    resub: {
-      enabled: true,
+      soundPreset: 'fanfare'
+    }),
+    resub: makeRuleDefaults({
       label: 'Resub',
-      accentColor: '#8b5cf6',
+      accentColor: '#f97316',
       headlineTemplate: '{user} resubscribed for {months} months!',
       subtextTemplate: '{tier}',
       durationSec: 6,
-      soundPreset: 'fanfare',
-      soundAssetId: null,
-      soundOverlayUrl: null,
-      soundPanelUrl: null,
-      soundName: null,
-      mediaAssetId: null,
-      mediaOverlayUrl: null,
-      mediaPanelUrl: null,
-      mediaKind: null,
-      mediaName: null,
-      minAmount: 0,
-      ttsEnabled: false
-    },
-    gift_sub: {
-      enabled: true,
+      soundPreset: 'fanfare'
+    }),
+    gift_sub: makeRuleDefaults({
       label: 'Gift Subs',
-      accentColor: '#ec4899',
+      accentColor: '#f59e0b',
       headlineTemplate: '{user} gifted {amount} subs!',
       subtextTemplate: '{tier}',
       durationSec: 7,
-      soundPreset: 'fanfare',
-      soundAssetId: null,
-      soundOverlayUrl: null,
-      soundPanelUrl: null,
-      soundName: null,
-      mediaAssetId: null,
-      mediaOverlayUrl: null,
-      mediaPanelUrl: null,
-      mediaKind: null,
-      mediaName: null,
-      minAmount: 0,
-      ttsEnabled: false
-    },
-    cheer: {
-      enabled: true,
+      soundPreset: 'fanfare'
+    }),
+    cheer: makeRuleDefaults({
       label: 'Cheer / Bits',
-      accentColor: '#f59e0b',
+      accentColor: '#eab308',
       headlineTemplate: '{user} cheered {bits} bits!',
       subtextTemplate: '',
       durationSec: 6,
-      soundPreset: 'coins',
-      soundAssetId: null,
-      soundOverlayUrl: null,
-      soundPanelUrl: null,
-      soundName: null,
-      mediaAssetId: null,
-      mediaOverlayUrl: null,
-      mediaPanelUrl: null,
-      mediaKind: null,
-      mediaName: null,
-      minAmount: 0,
-      ttsEnabled: false
-    },
-    follow: {
-      enabled: true,
+      soundPreset: 'coins'
+    }),
+    follow: makeRuleDefaults({
       label: 'New Follower',
       accentColor: '#22c55e',
       headlineTemplate: '{user} followed!',
       subtextTemplate: 'Welcome to the stream',
       durationSec: 5,
-      soundPreset: 'soft',
-      soundAssetId: null,
-      soundOverlayUrl: null,
-      soundPanelUrl: null,
-      soundName: null,
-      mediaAssetId: null,
-      mediaOverlayUrl: null,
-      mediaPanelUrl: null,
-      mediaKind: null,
-      mediaName: null,
-      minAmount: 0,
-      ttsEnabled: false
-    },
-    raid: {
-      enabled: true,
+      soundPreset: 'soft'
+    }),
+    raid: makeRuleDefaults({
       label: 'Raid',
-      accentColor: '#e53935',
+      accentColor: '#ef4444',
       headlineTemplate: '{user} raided with {viewers} viewers!',
       subtextTemplate: 'Welcome raiders!',
       durationSec: 8,
-      soundPreset: 'horn',
-      soundAssetId: null,
-      soundOverlayUrl: null,
-      soundPanelUrl: null,
-      soundName: null,
-      mediaAssetId: null,
-      mediaOverlayUrl: null,
-      mediaPanelUrl: null,
-      mediaKind: null,
-      mediaName: null,
-      minAmount: 0,
-      ttsEnabled: false
-    },
-    redemption: {
-      enabled: true,
+      soundPreset: 'horn'
+    }),
+    redemption: makeRuleDefaults({
       label: 'Channel Points',
-      accentColor: '#38bdf8',
+      accentColor: '#14b8a6',
       headlineTemplate: '{user} redeemed {reward}',
       subtextTemplate: '{amount} pts',
       durationSec: 5,
-      soundPreset: 'chime',
-      soundAssetId: null,
-      soundOverlayUrl: null,
-      soundPanelUrl: null,
-      soundName: null,
-      mediaAssetId: null,
-      mediaOverlayUrl: null,
-      mediaPanelUrl: null,
-      mediaKind: null,
-      mediaName: null,
-      minAmount: 0,
-      ttsEnabled: false
-    }
+      soundPreset: 'chime'
+    })
   }
 
   const DEFAULT_GOAL = {
     enabled: true,
     kind: 'subs',
+    mode: 'session',
     title: 'Sub Goal',
+    startValue: 0,
     current: 0,
     target: 50,
     accentColor: '#e53935',
@@ -187,6 +156,7 @@
   let seq = 0
   let overlayBaseUrl = ''
   let lastStreamInfo = null
+  let lastSyncedTwitchTotal = null
   let lastBadge = undefined
   let playTimer = null
   let gapTimer = null
@@ -285,7 +255,32 @@
       const g = sanitizeNumber(patch.gapMs, 0, 10000, true)
       if (g !== undefined) out.gapMs = g
     }
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsVoice')) {
+      const v = sanitizeNullableString(patch.ttsVoice, 200)
+      if (v !== undefined) out.ttsVoice = v
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsRate')) {
+      const r = sanitizeNumber(patch.ttsRate, 0.5, 2.0, false)
+      if (r !== undefined) out.ttsRate = r
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsPitch')) {
+      const p = sanitizeNumber(patch.ttsPitch, 0.5, 2.0, false)
+      if (p !== undefined) out.ttsPitch = p
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsVolume')) {
+      const v = sanitizeNumber(patch.ttsVolume, 0, 1, false)
+      if (v !== undefined) out.ttsVolume = v
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsMaxLength')) {
+      const m = sanitizeNumber(patch.ttsMaxLength, 40, 500, true)
+      if (m !== undefined) out.ttsMaxLength = m
+    }
     return out
+  }
+
+  function sanitizeNullableNumber(raw, min, max, integer) {
+    if (raw === null) return null
+    return sanitizeNumber(raw, min, max, integer)
   }
 
   function sanitizeRulePatch(patch) {
@@ -310,8 +305,19 @@
       const d = sanitizeNumber(patch.durationSec, 1, 30, false)
       if (d !== undefined) out.durationSec = d
     }
+    if (typeof patch.durationMode === 'string' && DURATION_MODES.indexOf(patch.durationMode) !== -1) {
+      out.durationMode = patch.durationMode
+    }
     if (typeof patch.soundPreset === 'string' && SOUND_PRESETS.indexOf(patch.soundPreset) !== -1) {
       out.soundPreset = patch.soundPreset
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'soundVolume')) {
+      const v = sanitizeNumber(patch.soundVolume, 0, 1, false)
+      if (v !== undefined) out.soundVolume = v
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'soundDurationSec')) {
+      const d = sanitizeNullableNumber(patch.soundDurationSec, 0, 60, false)
+      if (d !== undefined) out.soundDurationSec = d
     }
     if (Object.prototype.hasOwnProperty.call(patch, 'soundAssetId')) {
       const v = sanitizeNullableString(patch.soundAssetId, 200)
@@ -351,11 +357,38 @@
       const v = sanitizeNullableString(patch.mediaName, 200)
       if (v !== undefined) out.mediaName = v
     }
+    if (Object.prototype.hasOwnProperty.call(patch, 'mediaDurationSec')) {
+      const d = sanitizeNullableNumber(patch.mediaDurationSec, 0, 60, false)
+      if (d !== undefined) out.mediaDurationSec = d
+    }
+    if (typeof patch.videoAudioEnabled === 'boolean') {
+      out.videoAudioEnabled = patch.videoAudioEnabled
+    }
     if (Object.prototype.hasOwnProperty.call(patch, 'minAmount')) {
       const m = sanitizeNumber(patch.minAmount, 0, 10000000, true)
       if (m !== undefined) out.minAmount = m
     }
     if (typeof patch.ttsEnabled === 'boolean') out.ttsEnabled = patch.ttsEnabled
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsVoice')) {
+      const v = sanitizeNullableString(patch.ttsVoice, 200)
+      if (v !== undefined) out.ttsVoice = v
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsRate')) {
+      const r = sanitizeNullableNumber(patch.ttsRate, 0.5, 2.0, false)
+      if (r !== undefined) out.ttsRate = r
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsPitch')) {
+      const p = sanitizeNullableNumber(patch.ttsPitch, 0.5, 2.0, false)
+      if (p !== undefined) out.ttsPitch = p
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsVolume')) {
+      const v = sanitizeNullableNumber(patch.ttsVolume, 0, 1, false)
+      if (v !== undefined) out.ttsVolume = v
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'ttsMinAmount')) {
+      const m = sanitizeNumber(patch.ttsMinAmount, 0, 10000000, true)
+      if (m !== undefined) out.ttsMinAmount = m
+    }
     return out
   }
 
@@ -366,8 +399,15 @@
     if (typeof patch.kind === 'string' && GOAL_KINDS.indexOf(patch.kind) !== -1) {
       out.kind = patch.kind
     }
+    if (typeof patch.mode === 'string' && GOAL_MODES.indexOf(patch.mode) !== -1) {
+      out.mode = patch.mode
+    }
     if (typeof patch.title === 'string') {
       out.title = patch.title.trim().slice(0, 80)
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'startValue')) {
+      const s = sanitizeNumber(patch.startValue, 0, 100000000, true)
+      if (s !== undefined) out.startValue = s
     }
     if (Object.prototype.hasOwnProperty.call(patch, 'current')) {
       const c = sanitizeNumber(patch.current, 0, 100000000, true)
@@ -535,7 +575,70 @@
     return 1
   }
 
-  function buildAlertFromRule(type, rule, event) {
+  function cleanMessageForDisplay(raw, type) {
+    if (typeof raw !== 'string') return ''
+    let text = raw.trim()
+    if (type === 'cheer') {
+      text = text.replace(CHEER_PREFIX_RE, '')
+    }
+    return text.replace(/\s{2,}/g, ' ').trim().slice(0, 500)
+  }
+
+  function buildTtsText(rawMessage, type) {
+    if (typeof rawMessage !== 'string') return ''
+    let text = rawMessage.trim()
+    if (!text) return ''
+    text = text.replace(CHEER_PREFIX_RE, '')
+    text = text.replace(URL_RE, '')
+    text = text.replace(/\s{2,}/g, ' ').trim()
+    const maxLen = Math.max(40, Math.min(500, Number(config.global.ttsMaxLength) || 240))
+    if (text.length > maxLen) {
+      text = text.slice(0, maxLen).trim()
+    }
+    return text
+  }
+
+  function resolveTtsConfig(rule) {
+    const g = config.global
+    const r = rule || {}
+    return {
+      ttsVoice: r.ttsVoice != null ? r.ttsVoice : (g.ttsVoice || null),
+      ttsRate: r.ttsRate != null ? r.ttsRate : (Number(g.ttsRate) || 1.0),
+      ttsPitch: r.ttsPitch != null ? r.ttsPitch : (Number(g.ttsPitch) || 1.0),
+      ttsVolume: r.ttsVolume != null ? r.ttsVolume : (g.ttsVolume != null ? Number(g.ttsVolume) : 0.9)
+    }
+  }
+
+  function computeAlertDurationMs(opts) {
+    const baseSec = Math.max(1, Math.min(30, Number(opts.baseDurationSec) || 6))
+    let totalSec = baseSec
+
+    if (opts.durationMode === 'match_media' && opts.mediaKind === 'video' && Number(opts.mediaDurationSec) > 0) {
+      totalSec = Math.max(totalSec, Number(opts.mediaDurationSec) + 0.35)
+    }
+
+    const soundSec = opts.skipSound
+      ? 0
+      : opts.soundOverlayUrl
+        ? (Number(opts.soundDurationSec) > 0 ? Number(opts.soundDurationSec) : 2.0)
+        : (SOUND_PRESET_DURATIONS[opts.soundPreset] || 0)
+
+    if (soundSec > 0) {
+      totalSec = Math.max(totalSec, soundSec + 0.5)
+    }
+
+    if (opts.ttsEnabled && opts.ttsText) {
+      const rate = Math.max(0.5, Math.min(2.0, Number(opts.ttsRate) || 1.0))
+      const speechSec = opts.ttsText.length / (14 * rate) + 1.25
+      totalSec = Math.max(totalSec, soundSec + 0.35 + speechSec)
+    }
+
+    const clampedSec = Math.max(1, Math.min(30, totalSec))
+    return Math.round(clampedSec * 1000)
+  }
+
+  function buildAlertFromRule(type, rule, event, options) {
+    const opts = options && typeof options === 'object' ? options : {}
     const meta = event && event.meta && typeof event.meta === 'object' ? event.meta : {}
     const isSubType = type === 'sub' || type === 'resub' || type === 'gift_sub'
     const user =
@@ -546,7 +649,8 @@
     const bits = Math.max(0, Math.floor(Number(meta.bits) || 0))
     const viewers = Math.max(0, Math.floor(Number(meta.viewers) || 0))
     const reward = typeof meta.rewardTitle === 'string' ? meta.rewardTitle : ''
-    const message = typeof (event && event.message) === 'string' ? event.message.trim() : ''
+    const rawMessage = typeof (event && event.message) === 'string' ? event.message.trim() : ''
+    const message = cleanMessageForDisplay(rawMessage, type)
     const tier = formatTier(meta.tier, isSubType)
 
     const tokens = {
@@ -566,20 +670,55 @@
       user + ' — ' + rule.label
     const subtext = renderTemplate(rule.subtextTemplate, tokens)
 
+    const ttsMin = Math.max(0, Number(rule.ttsMinAmount) || 0)
+    const meetsTtsMin = opts.forceTts || ttsMin === 0 || amount >= ttsMin
+    const ttsEnabled = Boolean((opts.forceTts || rule.ttsEnabled) && meetsTtsMin)
+    const ttsText = ttsEnabled ? buildTtsText(rawMessage || message, type) : ''
+    const ttsCfg = resolveTtsConfig(rule)
+
+    const skipSound = Boolean(opts.ttsOnly)
+    const soundPreset = skipSound ? 'none' : (rule.soundPreset || 'none')
+    const soundOverlayUrl = skipSound ? null : (rule.soundOverlayUrl || null)
+    const durationMs = computeAlertDurationMs({
+      baseDurationSec: rule.durationSec,
+      durationMode: rule.durationMode,
+      mediaKind: rule.mediaKind,
+      mediaDurationSec: rule.mediaDurationSec,
+      soundOverlayUrl,
+      soundDurationSec: rule.soundDurationSec,
+      soundPreset,
+      skipSound,
+      ttsEnabled,
+      ttsText,
+      ttsRate: ttsCfg.ttsRate
+    })
+
     return {
       alertId: generateAlertId(),
       type,
+      label: rule.label || type,
+      isTest: Boolean(opts.isTest),
       headline,
       subtext,
       message,
       accentColor: rule.accentColor,
-      durationMs: Math.round((Number(rule.durationSec) || 6) * 1000),
+      durationMs,
       startedAt: null,
-      soundPreset: rule.soundPreset || 'none',
-      soundOverlayUrl: rule.soundOverlayUrl || null,
+      soundPreset,
+      soundVolume: rule.soundVolume != null ? rule.soundVolume : 1.0,
+      soundOverlayUrl,
+      soundName: skipSound ? null : (rule.soundName || null),
       mediaOverlayUrl: rule.mediaOverlayUrl || null,
+      mediaPanelUrl: rule.mediaPanelUrl || null,
       mediaKind: rule.mediaKind || null,
-      ttsEnabled: Boolean(rule.ttsEnabled),
+      mediaName: rule.mediaName || null,
+      videoAudioEnabled: Boolean(rule.videoAudioEnabled),
+      ttsEnabled: Boolean(ttsEnabled && ttsText),
+      ttsText,
+      ttsVoice: ttsCfg.ttsVoice,
+      ttsRate: ttsCfg.ttsRate,
+      ttsPitch: ttsCfg.ttsPitch,
+      ttsVolume: ttsCfg.ttsVolume,
       user: String(user),
       timestamp:
         event && typeof event.timestamp === 'number' && Number.isFinite(event.timestamp)
@@ -806,6 +945,17 @@
     emitUiState()
   }
 
+  function removeQueuedAlert(alertId) {
+    if (typeof alertId !== 'string' || !alertId.trim()) return false
+    const id = alertId.trim()
+    const idx = queue.findIndex((item) => item.alertId === id)
+    if (idx === -1) return false
+    queue.splice(idx, 1)
+    updateBadge()
+    emitUiState()
+    return true
+  }
+
   function replayAlert(alertId) {
     let source = null
     if (typeof alertId === 'string' && alertId.trim()) {
@@ -826,26 +976,33 @@
     return replayed
   }
 
-  function syncGoalFromStreamInfo(info) {
+  function extractTwitchTotal(info, kind) {
+    if (!info || typeof info !== 'object') return null
+    if (kind === 'followers') {
+      const followers = Number(info.followerCount)
+      if (Number.isFinite(followers) && followers > 0) return Math.floor(followers)
+    } else if (kind === 'subs') {
+      const subs = Number(info.subscriberCount)
+      if (Number.isFinite(subs) && subs > 0) return Math.floor(subs)
+    }
+    return null
+  }
+
+  function syncGoalFromStreamInfo(info, force) {
     if (!info || typeof info !== 'object') return false
     lastStreamInfo = info
-    if (!config.goal.autoTrack) return false
+    if (!config.goal.autoTrack || config.goal.mode !== 'total') return false
 
-    let nextCurrent = null
-    if (config.goal.kind === 'followers') {
-      const followers = Number(info.followerCount)
-      if (Number.isFinite(followers) && followers > 0) {
-        nextCurrent = Math.floor(followers)
-      }
-    } else if (config.goal.kind === 'subs') {
-      const subs = Number(info.subscriberCount)
-      if (Number.isFinite(subs) && subs > 0) {
-        nextCurrent = Math.floor(subs)
-      }
+    const nextTotal = extractTwitchTotal(info, config.goal.kind)
+    if (nextTotal === null) return false
+
+    // In 'total' mode, avoid overwriting manual tweaks unless Twitch's reported count actually changed
+    if (!force && lastSyncedTwitchTotal !== null && nextTotal === lastSyncedTwitchTotal) {
+      return false
     }
-
-    if (nextCurrent !== null && nextCurrent !== config.goal.current) {
-      config.goal.current = nextCurrent
+    lastSyncedTwitchTotal = nextTotal
+    if (nextTotal !== config.goal.current) {
+      config.goal.current = nextTotal
       return true
     }
     return false
@@ -857,8 +1014,11 @@
     let delta = 0
 
     if (config.goal.kind === 'subs') {
-      if (event.type === 'sub' || event.type === 'resub') {
+      if (event.type === 'sub') {
         delta = 1
+      } else if (event.type === 'resub') {
+        // Resubs count toward session goals, but don't increase total subscriber count
+        if (config.goal.mode === 'session') delta = 1
       } else if (event.type === 'gift_sub') {
         delta = Math.max(1, Math.floor(Number(meta.giftCount) || 1))
       }
@@ -886,6 +1046,24 @@
     }
     const step = Math.round(n)
     config.goal.current = Math.max(0, config.goal.current + step)
+    await persistConfig()
+    await syncOverlayAndUi(true)
+    return buildState()
+  }
+
+  async function setGoalCurrent(value) {
+    const next = sanitizeNumber(value, 0, 100000000, true)
+    if (next === undefined) {
+      throw new Error('Goal value must be a non-negative integer.')
+    }
+    config.goal.current = next
+    await persistConfig()
+    await syncOverlayAndUi(true)
+    return buildState()
+  }
+
+  async function resetGoalToStart() {
+    config.goal.current = Math.max(0, Math.floor(Number(config.goal.startValue) || 0))
     await persistConfig()
     await syncOverlayAndUi(true)
     return buildState()
@@ -1102,44 +1280,37 @@
             const rawType = typeof input.type === 'string' ? input.type.trim() : 'custom'
             const type = ALERT_TYPES.indexOf(rawType) !== -1 ? rawType : 'custom'
             const baseRule = RULE_TYPES.indexOf(type) !== -1 ? config.rules[type] : null
+            const rawMessage = typeof input.message === 'string' ? input.message.trim().slice(0, 500) : ''
+            const message = cleanMessageForDisplay(rawMessage, type)
+            const busTokens = {
+              user: input.user || (meta && meta.fromPluginName) || 'Someone',
+              amount: input.amount != null ? input.amount : '1',
+              months: input.months != null ? input.months : '1',
+              tier: formatTier(input.tier, type === 'sub' || type === 'resub' || type === 'gift_sub'),
+              bits: input.bits != null ? input.bits : '0',
+              viewers: input.viewers != null ? input.viewers : '0',
+              reward: input.reward || '',
+              message
+            }
 
             const headline =
               typeof input.headline === 'string' && input.headline.trim()
                 ? input.headline.trim().slice(0, 240)
                 : baseRule
-                  ? renderTemplate(baseRule.headlineTemplate, {
-                      user: input.user || (meta && meta.fromPluginName) || 'Someone',
-                      amount: input.amount != null ? input.amount : '1',
-                      months: input.months != null ? input.months : '1',
-                      tier: formatTier(input.tier, type === 'sub' || type === 'resub' || type === 'gift_sub'),
-                      bits: input.bits != null ? input.bits : '0',
-                      viewers: input.viewers != null ? input.viewers : '0',
-                      reward: input.reward || '',
-                      message: input.message || ''
-                    }) || baseRule.label
+                  ? renderTemplate(baseRule.headlineTemplate, busTokens) || baseRule.label
                   : 'Custom Alert'
 
             const subtext =
               typeof input.subtext === 'string'
                 ? input.subtext.trim().slice(0, 240)
                 : baseRule
-                  ? renderTemplate(baseRule.subtextTemplate, {
-                      user: input.user || (meta && meta.fromPluginName) || 'Someone',
-                      amount: input.amount != null ? input.amount : '1',
-                      months: input.months != null ? input.months : '1',
-                      tier: formatTier(input.tier, type === 'sub' || type === 'resub' || type === 'gift_sub'),
-                      bits: input.bits != null ? input.bits : '0',
-                      viewers: input.viewers != null ? input.viewers : '0',
-                      reward: input.reward || '',
-                      message: input.message || ''
-                    })
+                  ? renderTemplate(baseRule.subtextTemplate, busTokens)
                   : ''
 
-            const message = typeof input.message === 'string' ? input.message.trim().slice(0, 500) : ''
             const accentColor =
               sanitizeColor(input.accentColor) ||
               (baseRule ? baseRule.accentColor : '#e53935')
-            const durationSec =
+            const baseDurationSec =
               sanitizeNumber(input.durationSec, 1, 30, false) ??
               (baseRule ? baseRule.durationSec : 6)
             const soundPreset =
@@ -1148,41 +1319,77 @@
                 : baseRule
                   ? baseRule.soundPreset
                   : 'chime'
+            const soundOverlayUrl =
+              typeof input.soundOverlayUrl === 'string' && input.soundOverlayUrl.trim()
+                ? input.soundOverlayUrl.trim()
+                : baseRule
+                  ? baseRule.soundOverlayUrl
+                  : null
+            const mediaOverlayUrl =
+              typeof input.mediaOverlayUrl === 'string' && input.mediaOverlayUrl.trim()
+                ? input.mediaOverlayUrl.trim()
+                : baseRule
+                  ? baseRule.mediaOverlayUrl
+                  : null
+            const mediaKind =
+              input.mediaKind === 'image' || input.mediaKind === 'video'
+                ? input.mediaKind
+                : baseRule
+                  ? baseRule.mediaKind
+                  : null
+            const ttsEnabledRaw =
+              typeof input.ttsEnabled === 'boolean'
+                ? input.ttsEnabled
+                : baseRule
+                  ? Boolean(baseRule.ttsEnabled)
+                  : false
+            const ttsText = ttsEnabledRaw ? buildTtsText(rawMessage || message, type) : ''
+            const ttsCfg = resolveTtsConfig(baseRule)
+            const durationMs = computeAlertDurationMs({
+              baseDurationSec,
+              durationMode: baseRule ? baseRule.durationMode : 'fixed',
+              mediaKind,
+              mediaDurationSec: baseRule ? baseRule.mediaDurationSec : null,
+              soundOverlayUrl,
+              soundDurationSec: baseRule ? baseRule.soundDurationSec : null,
+              soundPreset,
+              skipSound: false,
+              ttsEnabled: Boolean(ttsEnabledRaw && ttsText),
+              ttsText,
+              ttsRate: ttsCfg.ttsRate
+            })
 
             const alert = {
               alertId: generateAlertId(),
               type,
+              label:
+                typeof input.label === 'string' && input.label.trim()
+                  ? input.label.trim().slice(0, 64)
+                  : baseRule
+                    ? baseRule.label
+                    : 'Alert',
+              isTest: false,
               headline,
               subtext,
               message,
               accentColor,
-              durationMs: Math.round(durationSec * 1000),
+              durationMs,
               startedAt: null,
               soundPreset,
-              soundOverlayUrl:
-                typeof input.soundOverlayUrl === 'string' && input.soundOverlayUrl.trim()
-                  ? input.soundOverlayUrl.trim()
-                  : baseRule
-                    ? baseRule.soundOverlayUrl
-                    : null,
-              mediaOverlayUrl:
-                typeof input.mediaOverlayUrl === 'string' && input.mediaOverlayUrl.trim()
-                  ? input.mediaOverlayUrl.trim()
-                  : baseRule
-                    ? baseRule.mediaOverlayUrl
-                    : null,
-              mediaKind:
-                input.mediaKind === 'image' || input.mediaKind === 'video'
-                  ? input.mediaKind
-                  : baseRule
-                    ? baseRule.mediaKind
-                    : null,
-              ttsEnabled:
-                typeof input.ttsEnabled === 'boolean'
-                  ? input.ttsEnabled
-                  : baseRule
-                    ? Boolean(baseRule.ttsEnabled)
-                    : false,
+              soundVolume: baseRule && baseRule.soundVolume != null ? baseRule.soundVolume : 1.0,
+              soundOverlayUrl,
+              soundName: baseRule ? baseRule.soundName : null,
+              mediaOverlayUrl,
+              mediaPanelUrl: baseRule ? baseRule.mediaPanelUrl : null,
+              mediaKind,
+              mediaName: baseRule ? baseRule.mediaName : null,
+              videoAudioEnabled: baseRule ? Boolean(baseRule.videoAudioEnabled) : false,
+              ttsEnabled: Boolean(ttsEnabledRaw && ttsText),
+              ttsText,
+              ttsVoice: ttsCfg.ttsVoice,
+              ttsRate: ttsCfg.ttsRate,
+              ttsPitch: ttsCfg.ttsPitch,
+              ttsVolume: ttsCfg.ttsVolume,
               user:
                 typeof input.user === 'string' && input.user.trim()
                   ? input.user.trim()
@@ -1351,12 +1558,14 @@
       rule.soundOverlayUrl = overlayUrl
       rule.soundPanelUrl = panelUrl
       rule.soundName = name
+      rule.soundDurationSec = null
     } else {
       rule.mediaAssetId = assetId
       rule.mediaOverlayUrl = overlayUrl
       rule.mediaPanelUrl = panelUrl
       rule.mediaKind = kind
       rule.mediaName = name
+      rule.mediaDurationSec = null
     }
 
     await persistConfig()
@@ -1379,12 +1588,14 @@
       rule.soundOverlayUrl = null
       rule.soundPanelUrl = null
       rule.soundName = null
+      rule.soundDurationSec = null
     } else {
       rule.mediaAssetId = null
       rule.mediaOverlayUrl = null
       rule.mediaPanelUrl = null
       rule.mediaKind = null
       rule.mediaName = null
+      rule.mediaDurationSec = null
     }
 
     await persistConfig()
@@ -1399,16 +1610,18 @@
   handle('updateGoal', async (patch) => {
     const clean = sanitizeGoalPatch(patch)
     const kindChanged = clean.kind !== undefined && clean.kind !== config.goal.kind
+    const modeChangedToTotal = clean.mode === 'total' && config.goal.mode !== 'total'
     const autoTrackTurnedOn = clean.autoTrack === true && !config.goal.autoTrack
     config.goal = { ...config.goal, ...clean }
 
     if (
-      (kindChanged || autoTrackTurnedOn) &&
+      (kindChanged || modeChangedToTotal || autoTrackTurnedOn) &&
       clean.current === undefined &&
       config.goal.autoTrack &&
+      config.goal.mode === 'total' &&
       lastStreamInfo
     ) {
-      syncGoalFromStreamInfo(lastStreamInfo)
+      syncGoalFromStreamInfo(lastStreamInfo, true)
     }
 
     await persistConfig()
@@ -1420,33 +1633,81 @@
     return adjustGoalBy(delta)
   })
 
-  handle('testAlert', async ({ type }) => {
+  handle('setGoal', async ({ current }) => {
+    return setGoalCurrent(current)
+  })
+
+  handle('resetGoal', async () => {
+    return resetGoalToStart()
+  })
+
+  handle('removeQueuedAlert', async ({ alertId }) => {
+    removeQueuedAlert(alertId)
+    return buildState()
+  })
+
+  handle('testAlert', async ({ type, message, ttsOnly, forceTts }) => {
     const rawType = typeof type === 'string' && type.trim() ? type.trim() : 'sub'
     const alertType = ALERT_TYPES.indexOf(rawType) !== -1 ? rawType : 'custom'
+    const customMsg = typeof message === 'string' ? message.trim().slice(0, 500) : null
 
     let alert
     if (alertType === 'custom') {
+      const msg = customMsg || 'Everything looks sharp on stream.'
+      const ttsEnabled = Boolean(forceTts || ttsOnly)
+      const ttsText = ttsEnabled ? buildTtsText(msg, 'custom') : ''
+      const ttsCfg = resolveTtsConfig(null)
+      const skipSound = Boolean(ttsOnly)
+      const soundPreset = skipSound ? 'none' : 'chime'
       alert = {
         alertId: generateAlertId(),
         type: 'custom',
+        label: 'Alert',
+        isTest: true,
         headline: 'Custom Alert Test!',
         subtext: 'Triggered from Stream Alerts',
-        message: 'Everything looks sharp on stream.',
+        message: msg,
         accentColor: '#e53935',
-        durationMs: 5000,
+        durationMs: computeAlertDurationMs({
+          baseDurationSec: 5,
+          soundPreset,
+          skipSound,
+          ttsEnabled: Boolean(ttsEnabled && ttsText),
+          ttsText,
+          ttsRate: ttsCfg.ttsRate
+        }),
         startedAt: null,
-        soundPreset: 'chime',
+        soundPreset,
+        soundVolume: 1.0,
         soundOverlayUrl: null,
+        soundName: null,
         mediaOverlayUrl: null,
+        mediaPanelUrl: null,
         mediaKind: null,
-        ttsEnabled: false,
+        mediaName: null,
+        videoAudioEnabled: false,
+        ttsEnabled: Boolean(ttsEnabled && ttsText),
+        ttsText,
+        ttsVoice: ttsCfg.ttsVoice,
+        ttsRate: ttsCfg.ttsRate,
+        ttsPitch: ttsCfg.ttsPitch,
+        ttsVolume: ttsCfg.ttsVolume,
         user: 'Stagehand',
         timestamp: Date.now()
       }
     } else {
       const rule = config.rules[alertType]
       const sample = createSampleEvent(alertType)
-      alert = buildAlertFromRule(alertType, rule, sample)
+      if (customMsg !== null) {
+        sample.message = customMsg
+      } else if ((forceTts || ttsOnly) && !sample.message) {
+        sample.message = 'Testing text to speech on stream!'
+      }
+      alert = buildAlertFromRule(alertType, rule, sample, {
+        isTest: true,
+        ttsOnly: Boolean(ttsOnly),
+        forceTts: Boolean(forceTts || ttsOnly)
+      })
     }
 
     enqueueAlert(alert)
@@ -1460,6 +1721,9 @@
         return buildState()
       case 'clearQueue':
         clearQueue()
+        return buildState()
+      case 'remove':
+        removeQueuedAlert(alertId)
         return buildState()
       case 'togglePause':
         return setPaused(!config.global.paused)

@@ -5,17 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Stream Alerts · OBS Goal Bar</title>
   <!--
-    OBS Browser Source — recommended 500 × 90.
+    OBS Browser Source — recommended 500 × 90 (any wide size works; the bar scales to fill it).
     Title, target, color and visibility come from the Stagehand Setup window (pushed live over SSE).
+    Rendering lives in assets/alert-renderer.js, shared with the Setup preview.
   -->
   <style>
-    :root {
-      --g: #e53935;
-      --ink: #faf9f5;
-      --ink-3: #a9a7a0;
-      --font: 'Figtree Variable', 'Figtree', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      --fs: clamp(12px, 3.1vw, 30px);
-    }
     html, body {
       margin: 0;
       padding: 0;
@@ -23,193 +17,87 @@
       height: 100%;
       background: transparent;
       overflow: hidden;
-      color: var(--ink);
-      font-family: var(--font);
-      -webkit-font-smoothing: antialiased;
-      font-variant-numeric: tabular-nums;
     }
-    #wrap {
+    #root {
       position: fixed;
       inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 6px;
-      box-sizing: border-box;
-    }
-    .goal {
-      box-sizing: border-box;
-      width: 100%;
-      padding: calc(var(--fs) * 0.72) calc(var(--fs) * 1.05) calc(var(--fs) * 0.86);
-      background: rgba(14, 14, 13, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 6px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      opacity: 0;
-      transform: translateY(6px);
-      transition: opacity 360ms ease, transform 360ms cubic-bezier(.16, 1, .3, 1);
-    }
-    .goal.show { opacity: 1; transform: none; }
-    .top {
-      display: flex;
-      align-items: baseline;
-      gap: calc(var(--fs) * 0.6);
-      margin-bottom: calc(var(--fs) * 0.5);
-      min-width: 0;
-    }
-    .title {
-      flex: 1;
-      min-width: 0;
-      font-size: var(--fs);
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
+      pointer-events: none;
     }
-    .num { font-size: var(--fs); font-weight: 800; white-space: nowrap; }
-    .num .t { color: var(--ink-3); font-weight: 700; }
-    .pct {
-      font-size: calc(var(--fs) * 0.92);
-      font-weight: 800;
-      color: var(--g);
-      white-space: nowrap;
-      min-width: 2.6em;
-      text-align: right;
-    }
-    .pct[hidden] { display: none; }
-    .track {
-      position: relative;
-      height: calc(var(--fs) * 0.8);
-      min-height: 8px;
-      border-radius: 3px;
-      background: rgba(255, 255, 255, 0.09);
-      overflow: hidden;
-    }
-    .fill {
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 0;
-      background: var(--g);
-      border-radius: 3px;
-      transition: width 900ms cubic-bezier(.16, 1, .3, 1), background-color 300ms ease;
-    }
-    .fill::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%);
-    }
-    .done .pct { color: var(--ink); }
   </style>
 </head>
 <body>
-  <div id="wrap">
-    <div class="goal" id="goal" role="progressbar" aria-valuemin="0">
-      <div class="top">
-        <span class="title" id="title"></span>
-        <span class="num"><span id="cur">0</span><span class="t" id="target"> / 0</span></span>
-        <span class="pct" id="pct"></span>
-      </div>
-      <div class="track"><div class="fill" id="fill"></div></div>
-    </div>
-  </div>
+  <div id="root"></div>
   <script>
     ;(function () {
       'use strict'
+      // "/p/<plugin-id>" — keeps state/event/asset URLs correct regardless of trailing slashes or port.
       var m = /^\/p\/[^/]+/.exec(location.pathname)
       var BASE = m ? m[0] : '.'
-      var root = document.getElementById('goal')
-      var titleEl = document.getElementById('title')
-      var curEl = document.getElementById('cur')
-      var targetEl = document.getElementById('target')
-      var pctEl = document.getElementById('pct')
-      var fillEl = document.getElementById('fill')
-      var shown = 0
-      var countRaf = 0
-      var first = true
+      var ASSETS = m ? m[0] + '/assets/' : '../assets/'
+      var VER = '1.1.0'
 
-      function safeColor(c) {
-        return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : '#e53935'
-      }
-      function fmt(n) {
-        return Math.round(n).toLocaleString('en-US')
+      function loadRenderer(done) {
+        var s = document.createElement('script')
+        s.src = ASSETS + 'alert-renderer.js?v=' + VER
+        s.addEventListener('load', done)
+        s.addEventListener('error', done)
+        document.head.appendChild(s)
       }
 
-      // Count the number up/down smoothly instead of snapping.
-      function countTo(value) {
-        cancelAnimationFrame(countRaf)
-        var from = shown
-        if (first || from === value) {
-          shown = value
-          curEl.textContent = fmt(value)
+      loadRenderer(function () {
+        var R = window.StagehandAlertRenderer
+        if (!R) {
+          console.warn('[stream-alerts] goal renderer failed to load')
           return
         }
-        var start = performance.now()
-        var dur = 700
-        function step(now) {
-          var t = Math.min(1, (now - start) / dur)
-          var e = 1 - Math.pow(1 - t, 3)
-          shown = from + (value - from) * e
-          curEl.textContent = fmt(shown)
-          if (t < 1) countRaf = requestAnimationFrame(step)
-          else shown = value
-        }
-        countRaf = requestAnimationFrame(step)
-      }
+        R.injectStyles(document, { fontUrl: ASSETS + 'figtree-latin.woff2' })
 
-      function render(state) {
-        if (!state || typeof state !== 'object') return
-        var g = state.goal
-        if (!g || typeof g !== 'object' || !g.enabled) {
-          root.classList.remove('show')
-          return
-        }
-        var target = Math.max(1, Math.floor(Number(g.target) || 1))
-        var cur = Math.max(0, Math.floor(Number(g.current) || 0))
-        var pct = Math.min(100, (cur / target) * 100)
+        var root = document.getElementById('root')
+        var lastGoal = { enabled: false }
 
-        root.style.setProperty('--g', safeColor(g.accentColor))
-        titleEl.textContent = g.title || 'Goal'
-        targetEl.textContent = ' / ' + fmt(target)
-        countTo(cur)
-        pctEl.hidden = !g.showPercent
-        pctEl.textContent = Math.floor(pct) + '%'
-        root.classList.toggle('done', cur >= target)
-        root.setAttribute('aria-valuemax', String(target))
-        root.setAttribute('aria-valuenow', String(cur))
-        root.setAttribute('aria-label', (g.title || 'Goal') + ': ' + cur + ' of ' + target)
-        fillEl.style.width = pct.toFixed(2) + '%'
-        root.classList.add('show')
-        first = false
-      }
-
-      var es = null
-      var retry = null
-      function connect() {
-        clearTimeout(retry)
-        fetch(BASE + '/state.json', { cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : null })
-          .then(render)
-          .catch(function () {})
-        try {
-          es = new EventSource(BASE + '/events')
-        } catch (e) {
-          retry = setTimeout(connect, 2500)
-          return
+        function render(state) {
+          if (!state || typeof state !== 'object') return
+          var g = state.goal && typeof state.goal === 'object' ? state.goal : { enabled: false }
+          lastGoal = g
+          R.renderGoal(root, g.enabled === false ? { enabled: false } : g)
         }
-        es.addEventListener('state', function (e) {
-          try { render(JSON.parse(e.data)) } catch (err) { /* ignore malformed */ }
-        })
-        es.onerror = function () {
-          if (es) es.close()
-          es = null
+
+        window.addEventListener('resize', function () { R.fitStage(root) })
+        R.renderGoal(root, lastGoal, { animate: false })
+
+        var es = null
+        var retry = null
+        var backoff = 1000
+        function scheduleReconnect() {
           clearTimeout(retry)
-          retry = setTimeout(connect, 2500)
+          retry = setTimeout(connect, backoff)
+          backoff = Math.min(15000, Math.round(backoff * 1.7))
         }
-      }
-      connect()
+        function connect() {
+          clearTimeout(retry)
+          fetch(BASE + '/state.json', { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null })
+            .then(render)
+            .catch(function () {})
+          try {
+            es = new EventSource(BASE + '/events')
+          } catch (e) {
+            scheduleReconnect()
+            return
+          }
+          es.addEventListener('open', function () { backoff = 1000 })
+          es.addEventListener('state', function (e) {
+            try { render(JSON.parse(e.data)) } catch (err) { /* ignore malformed */ }
+          })
+          es.onerror = function () {
+            if (es) es.close()
+            es = null
+            scheduleReconnect()
+          }
+        }
+        connect()
+      })
     })()
   </script>
 </body>

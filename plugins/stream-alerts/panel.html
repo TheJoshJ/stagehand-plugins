@@ -5,22 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stream Alerts</title>
   <style>
+    @font-face {
+      font-family: 'Figtree';
+      src: url('assets/figtree-latin.woff2') format('woff2');
+      font-weight: 300 900;
+      font-style: normal;
+      font-display: swap;
+    }
     :root {
-      --canvas: #0d0d0d;
-      --surface: #141413;
-      --hover: #1c1c1b;
+      color-scheme: dark;
+      --canvas: #0c0c0b;
+      --key: #151514;
+      --key-hi: #191918;
+      --key-hover: #1c1c1b;
       --hairline: #1f1f1e;
-      --border: #262624;
-      --fg: #faf9f5;
-      --muted: #8f8d87;
-      --faint: #5e5c57;
+      --border: #2a2a28;
+      --fg: #f5f4f0;
+      --fg-2: #d6d5d0;
+      --muted: #8c8b85;
+      --faint: #5c5b56;
       --accent: #e53935;
-      --accent-hover: #cc2f2c;
-      --accent-tint: #1e1312;
+      --accent-tint: #201212;
+      --accent-soft: #f4a5a3;
       --live: #34d399;
-      --amber: #d9a441;
-      --font: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
-      --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+      --amber: #eab308;
+      --amber-text: #e6c25a;
+      --bevel: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      --drop: 0 1px 0 rgba(0, 0, 0, 0.55);
+      --font: 'Figtree', system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -34,8 +46,8 @@
       font-variant-numeric: tabular-nums;
       -webkit-font-smoothing: antialiased;
       user-select: none;
-      overflow: hidden;
     }
+    body { display: flex; flex-direction: column; overflow: hidden; }
     ::-webkit-scrollbar { width: 8px; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; border: 2px solid var(--canvas); }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -45,187 +57,345 @@
     button {
       font: inherit;
       color: var(--fg);
-      background: var(--surface);
+      background: var(--key);
       border: 1px solid var(--border);
-      border-radius: 5px;
+      border-radius: 6px;
       cursor: pointer;
+      margin: 0;
+      padding: 0;
+    }
+    button:disabled { opacity: 0.38; cursor: default; }
+    button:focus-visible, input:focus-visible { outline: 1px solid var(--muted); outline-offset: 2px; }
+
+    #app { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+    .led { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--a, #2c2c2a); }
+    .sq { display: inline-block; width: 6px; height: 6px; border-radius: 1.5px; flex-shrink: 0; background: var(--a, var(--faint)); }
+
+    /* ---------- Tactile key primitive ---------- */
+    .key {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-      transition: background 0.1s, border-color 0.1s, color 0.1s;
-    }
-    button:hover:not(:disabled) { background: var(--hover); }
-    button:disabled { opacity: 0.4; cursor: default; }
-    button:focus-visible { outline: 1px solid var(--muted); outline-offset: 1px; }
-    .icon-btn {
-      width: 28px; height: 28px; padding: 0;
-      background: transparent; border-color: transparent; color: var(--muted);
-    }
-    .icon-btn:hover:not(:disabled) { color: var(--fg); }
-    .icon-btn.on { color: #f0a3a3; background: var(--accent-tint); border-color: #3a2020; }
-    .icon-btn.on:hover:not(:disabled) { background: #261818; color: #f5b8b8; }
-    .small-btn { height: 24px; padding: 0 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); background: transparent; }
-    .small-btn:hover:not(:disabled) { color: var(--fg); }
-
-    #app { height: 100%; display: flex; flex-direction: column; }
-
-    /* Utility bar */
-    .util {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 6px 0 14px;
-      border-bottom: 1px solid var(--hairline);
-      flex-shrink: 0;
-      min-width: 0;
-    }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
-    .dot.playing { background: var(--live); }
-    .dot.paused { background: var(--amber); }
-    .dot.queued { background: var(--accent); }
-    .status { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; }
-    .status .state { font-weight: 600; white-space: nowrap; }
-    .status .extra { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-
-    .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; }
-    .cols { display: block; }
-    .col { min-width: 0; }
-    section { padding: 12px 14px 14px; border-bottom: 1px solid var(--hairline); }
-    .head {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 24px;
-      margin-bottom: 8px;
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 600;
-    }
-    .head .title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .head .count { color: var(--faint); font-weight: 500; }
-    .none { color: var(--faint); font-size: 11.5px; padding: 2px 0; }
-
-    /* Now playing */
-    .now { display: flex; gap: 10px; min-width: 0; }
-    .now .bar { width: 2px; flex-shrink: 0; border-radius: 1px; background: var(--a, var(--accent)); }
-    .now .body { flex: 1; min-width: 0; padding: 1px 0 2px; }
-    .now .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-    .tag {
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--a, var(--muted));
-      white-space: nowrap;
-    }
-    .now .left { margin-left: auto; color: var(--faint); font-size: 11px; white-space: nowrap; }
-    .now .headline { font-size: 14px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-    .now .sub { color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
-    .now .msg { color: #c9c7c0; margin-top: 6px; font-style: italic; overflow-wrap: anywhere; }
-    .prog { height: 3px; margin-top: 10px; background: var(--hairline); border-radius: 2px; overflow: hidden; }
-    .prog i { display: block; height: 100%; width: 0; background: var(--a, var(--accent)); }
-    .empty-now {
-      display: flex; align-items: center; gap: 8px;
-      min-height: 28px;
-      color: var(--faint); font-size: 12px;
-    }
-    .empty-now span { min-width: 0; }
-    .empty-now.paused { color: var(--amber); }
-    .queue-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 11.5px; }
-    .queue-line .q { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* Test strip */
-    #rTest { container-type: inline-size; }
-    .tests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-    @container (min-width: 600px) {
-      .tests { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    }
-    .test {
+      gap: 7px;
       height: 30px;
-      padding: 0 8px;
-      justify-content: flex-start;
-      font-weight: 500;
-      color: #dcdad3;
-      border-color: var(--hairline);
+      padding: 0 11px 0 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg-2);
+      white-space: nowrap;
+      background: linear-gradient(180deg, var(--key-hi) 0%, var(--key) 100%);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      box-shadow: var(--bevel), var(--drop);
+      transition: background 0.1s, border-color 0.1s, color 0.1s, transform 0.06s, box-shadow 0.06s;
     }
-    .test .sw { width: 7px; height: 7px; border-radius: 1.5px; background: var(--a); flex-shrink: 0; }
-    .test span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .test.off { color: var(--faint); }
-    .test.off .sw { opacity: 0.35; }
+    .key svg.i { color: var(--muted); transition: color 0.1s; }
+    .key:hover:not(:disabled) { background: linear-gradient(180deg, #1f1f1e 0%, #1a1a19 100%); border-color: #333331; color: #fff; }
+    .key:hover:not(:disabled) svg.i { color: var(--fg-2); }
+    .key:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45); }
+    .key.sm { height: 26px; padding: 0 8px; font-size: 11.5px; border-radius: 6px; gap: 5px; }
+    .key.ic { width: 26px; padding: 0; }
 
-    /* Goal */
-    .goal { min-width: 0; }
-    .goal-top { display: flex; align-items: baseline; gap: 8px; }
-    .goal-title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .goal-num { white-space: nowrap; color: var(--muted); }
-    .goal-num b { color: var(--fg); font-weight: 700; font-size: 14px; }
-    .gbar { height: 6px; margin: 8px 0 9px; background: var(--hairline); border-radius: 3px; overflow: hidden; }
-    .gbar i { display: block; height: 100%; background: var(--g, var(--accent)); transition: width 0.4s cubic-bezier(.2,.8,.2,1); }
-    .goal-foot { display: flex; align-items: center; gap: 8px; }
-    .goal-foot .info { flex: 1; min-width: 0; color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .steps { display: flex; gap: 4px; flex-shrink: 0; }
-    .steps button { height: 26px; min-width: 34px; padding: 0 8px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
-    .goal.hidden-goal { opacity: 0.6; }
-    .flag { font-weight: 500; color: var(--faint); white-space: nowrap; }
+    .key.amber,
+    .key.amber:hover:not(:disabled) {
+      color: #fff;
+      background: linear-gradient(180deg, #241e0f 0%, #1c170c 100%);
+      border-color: rgba(234, 179, 8, 0.62);
+    }
+    .key.amber svg.i, .key.amber:hover:not(:disabled) svg.i { color: var(--amber-text); }
+    .key.crimson,
+    .key.crimson:hover:not(:disabled) {
+      color: #fff;
+      background: linear-gradient(180deg, #2a1514 0%, var(--accent-tint) 100%);
+      border-color: rgba(229, 57, 53, 0.72);
+    }
+    .key.crimson svg.i, .key.crimson:hover:not(:disabled) svg.i { color: var(--accent-soft); }
 
-    /* History */
-    .hist { margin: 0 -14px; }
-    .hrow {
+    /* Quiet flat icon button (row actions) */
+    .qb {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      color: var(--faint);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      transition: color 0.1s, background 0.1s, border-color 0.1s;
+    }
+    .qb svg.i { width: 13px; height: 13px; }
+    .qb:hover:not(:disabled) { color: var(--fg); background: var(--key); border-color: var(--border); }
+    .qb:active:not(:disabled) { transform: translateY(1px); }
+
+    .txtbtn {
+      height: 22px;
+      padding: 0 7px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+    .txtbtn:hover:not(:disabled) { color: var(--fg); background: var(--key-hover); }
+
+    /* ---------- Control strip ---------- */
+    .strip {
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       gap: 10px;
-      min-height: 40px;
-      padding: 5px 8px 5px 14px;
-      border-top: 1px solid var(--hairline);
+      min-width: 0;
+      height: 48px;
+      padding: 0 12px 0 14px;
+      border-bottom: 1px solid var(--hairline);
     }
-    .hrow:first-child { border-top: 0; }
-    .hrow:hover { background: #111110; }
-    .hrow .sw { width: 3px; align-self: stretch; border-radius: 2px; background: var(--a); flex-shrink: 0; }
-    .hrow .txt { flex: 1; min-width: 0; }
-    .hrow .line1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-    .hrow .line2 { display: flex; gap: 8px; color: var(--faint); font-size: 11px; white-space: nowrap; overflow: hidden; }
-    .hrow .line2 .tag { font-size: 9.5px; }
-    .replay { height: 26px; padding: 0 8px; background: transparent; border-color: transparent; color: var(--muted); font-size: 11.5px; flex-shrink: 0; }
-    .replay:hover:not(:disabled) { color: var(--fg); border-color: var(--border); }
+    .st { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; }
+    .st .led { --a: #2c2c2a; }
+    .st.playing .led { --a: var(--live); box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.12); }
+    .st.paused .led { --a: var(--amber); box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.12); }
+    .st b { font-weight: 650; color: var(--fg); }
+    .st.idle b { color: var(--muted); font-weight: 600; }
+    .st .qc { color: var(--faint); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+    .keys { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
-    /* Feedback */
+    /* ---------- Deck ---------- */
+    .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+    .cols { min-width: 0; }
+    .col { min-width: 0; }
+    section { position: relative; padding: 12px 14px 14px; border-bottom: 1px solid var(--hairline); }
+    section[hidden] { display: none; }
+    .col.side section { border-bottom: 0; }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 22px;
+      margin: -4px 0 6px;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      min-width: 0;
+    }
+    .head .count { color: var(--faint); font-weight: 600; letter-spacing: 0.02em; }
+    .head .ttl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .head .end { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .head .pct { color: var(--fg-2); font-weight: 650; letter-spacing: 0.02em; }
+
+    /* ---------- Now playing band ---------- */
+    #rNow { padding-top: 14px; padding-bottom: 15px; }
+    #rNow.is-idle { padding-top: 11px; padding-bottom: 11px; }
+    .np { display: flex; gap: 12px; min-width: 0; animation: np-in 0.18s ease-out; }
+    @keyframes np-in { from { opacity: 0; transform: translateY(2px); } }
+    .thumb {
+      flex-shrink: 0;
+      width: 56px;
+      height: 56px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--key);
+      border: 1px solid var(--border);
+    }
+    .thumb img, .thumb video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .np-body { flex: 1; min-width: 0; }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 14px;
+      margin-bottom: 5px;
+      min-width: 0;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .eyebrow .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
+    .inds { display: inline-flex; align-items: center; gap: 5px; color: var(--faint); }
+    .inds svg.i { width: 12px; height: 12px; }
+    body.muted .inds .snd { opacity: 0.35; }
+    .eyebrow .t-tag { margin-left: 1px; }
+    .left { margin-left: auto; flex-shrink: 0; color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .headline {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.005em;
+      color: #fff;
+    }
+    .subtext { margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      margin-top: 6px;
+      color: var(--fg-2);
+      font-size: 12px;
+      font-style: italic;
+    }
+    .prog { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--hairline); overflow: hidden; }
+    .prog i { display: block; height: 100%; background: var(--a, var(--accent)); transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
+    .np-idle { display: flex; align-items: center; gap: 9px; min-height: 24px; color: var(--faint); font-weight: 500; }
+    .np-idle svg.i { width: 13px; height: 13px; }
+
+    .t-tag {
+      flex-shrink: 0;
+      padding: 2px 4px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--faint);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+    }
+
+    /* ---------- Rows (queue + history) ---------- */
+    .rows { margin: 0 -6px; }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      height: 32px;
+      padding: 0 4px 0 8px;
+      border-radius: 6px;
+    }
+    .row + .row { box-shadow: 0 -1px 0 var(--hairline); border-top-left-radius: 0; border-top-right-radius: 0; }
+    .row:hover { background: #121211; }
+    .row .hl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg-2); font-weight: 500; }
+    .row:hover .hl { color: #fff; }
+    .row .when { flex-shrink: 0; min-width: 24px; text-align: right; color: var(--faint); font-size: 11px; font-weight: 600; }
+    .row .num { flex-shrink: 0; width: 12px; color: var(--faint); font-size: 10.5px; font-weight: 700; text-align: right; }
+    .more { padding: 7px 2px 0; color: var(--faint); font-size: 11px; font-weight: 600; }
+    .none { color: var(--faint); font-weight: 500; padding: 3px 0 1px; }
+
+    /* ---------- Goal ---------- */
+    .goal-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
+    .g-num { display: flex; align-items: baseline; gap: 5px; min-width: 0; margin-right: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .g-cur {
+      height: 26px;
+      padding: 0 5px;
+      margin-left: -5px;
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+      color: #fff;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      cursor: text;
+    }
+    .g-cur:hover { background: var(--key); border-color: var(--border); }
+    .g-in {
+      height: 26px;
+      width: 7ch;
+      margin-left: -5px;
+      padding: 0 5px;
+      font: inherit;
+      font-size: 19px;
+      font-weight: 750;
+      color: #fff;
+      background: #101010;
+      border: 1px solid var(--muted);
+      border-radius: 5px;
+      outline: none;
+      user-select: text;
+    }
+    .g-tgt { font-weight: 600; }
+    .steps { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .steps .key.sm { min-width: 36px; padding: 0 7px; font-size: 11.5px; }
+    .gbar { height: 4px; margin-top: 10px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
+    .gbar i { display: block; height: 100%; border-radius: 2px; background: var(--g, var(--accent)); transition: width 0.4s cubic-bezier(.2, .8, .2, 1); }
+
+    /* ---------- Test ---------- */
+    .head.tog { cursor: pointer; }
+    .tog-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      height: 22px;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      background: transparent;
+      border: 0;
+      border-radius: 4px;
+    }
+    .tog-btn:hover { color: var(--fg-2); }
+    .tog-btn .chev { margin-left: auto; color: var(--faint); transition: transform 0.15s; }
+    .tog-btn[aria-expanded='false'] .chev { transform: rotate(-90deg); }
+    #rTest.closed { padding-bottom: 9px; }
+    #rTest.closed .head { margin-bottom: 0; }
+    /* Balanced 4 + 3 on narrow panes, one row of 7 once there is room. */
+    #rTest { container-type: inline-size; }
+    .tests { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+    .tests .key { grid-column: span 3; min-width: 0; justify-content: flex-start; height: 28px; padding: 0 8px 0 9px; font-weight: 600; font-size: 11.5px; overflow: hidden; }
+    .tests .key:nth-child(n + 5) { grid-column: span 4; }
+    @container (min-width: 470px) {
+      .tests { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+      .tests .key, .tests .key:nth-child(n + 5) { grid-column: auto; }
+    }
+    .tests .key.off { color: var(--faint); }
+    .tests .key.off .sq { opacity: 0.35; }
+
+    /* ---------- Feedback line ---------- */
     .note {
       flex-shrink: 0;
       padding: 7px 14px;
       border-top: 1px solid var(--hairline);
       font-size: 11.5px;
-      color: var(--muted);
+      color: var(--accent-soft);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .note.err { color: #f0a3a3; }
     .note[hidden] { display: none; }
+    .fail { flex: 1; display: grid; place-items: center; padding: 24px; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 
-    .loading { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--faint); }
-
-    @media (max-width: 400px) {
-      .replay .lbl { display: none; }
-      .util { padding-left: 12px; }
+    /* ---------- Responsive ---------- */
+    @media (max-width: 379px) {
+      .strip { padding: 0 10px 0 12px; gap: 8px; }
+      .keys .key { width: 32px; padding: 0; }
+      .keys .key span { display: none; }
       section { padding-left: 12px; padding-right: 12px; }
-      .hist { margin: 0 -12px; }
-      .hrow { padding-left: 12px; }
+      .thumb { width: 46px; height: 46px; }
+      .np { gap: 10px; }
     }
     @media (min-width: 720px) {
-      .cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 100%; }
+      .scroll { overflow: hidden; }
+      .cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); height: 100%; }
+      .col { overflow-y: auto; overflow-x: hidden; }
       .col + .col { border-left: 1px solid var(--hairline); }
-      .col:last-child section { border-bottom: 0; }
+      .col.main section:last-child { border-bottom: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .np { animation: none; }
+      .key, .gbar i { transition: none; }
     }
   </style>
 </head>
 <body>
-  <div id="app"><div class="loading">Loading…</div></div>
-  <div id="note" class="note" hidden></div>
+  <div id="app"></div>
+  <div id="note" class="note" role="status" hidden></div>
 
   <script>
     ;(function () {
@@ -235,61 +405,46 @@
       const ICONS = {
         pause: '<path d="M9 5v14"/><path d="M15 5v14"/>',
         play: '<path d="M7 5v14l11-7z"/>',
-        skip: '<path d="M5 5v14l9-7z"/><path d="M18 5v14"/>',
+        skip: '<path d="M5 5v14l10-7z"/><path d="M19 5v14"/>',
         speaker: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
         speakerOff: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/>',
         replay: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+        undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
         x: '<path d="M18 6 6 18"/><path d="M6 6l12 12"/>',
-        bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'
+        chev: '<path d="m6 9 6 6 6-6"/>',
+        bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+        image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+        video: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+        music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+        tts: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8.5h8"/><path d="M8 12.5h5"/>'
+      }
+      function icon(name, cls) {
+        return '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'
+      }
+      function esc(v) {
+        return String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+      }
+      function color(c, fallback) {
+        return typeof c === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(c) ? c : (fallback || '#e53935')
+      }
+      function fmt(n) { return Number(n || 0).toLocaleString('en-US') }
+      function ago(ts) {
+        const s = Math.max(0, Math.round((Date.now() - Number(ts || 0)) / 1000))
+        if (s < 45) return 'now'
+        const m = Math.round(s / 60)
+        if (m < 60) return m + 'm'
+        const h = Math.floor(m / 60)
+        if (h < 24) return h + 'h'
+        return Math.floor(h / 24) + 'd'
       }
 
       const TYPES = ['sub', 'resub', 'gift_sub', 'cheer', 'follow', 'raid', 'redemption']
-      const SHORT = { sub: 'Sub', resub: 'Resub', gift_sub: 'Gift', cheer: 'Cheer', follow: 'Follow', raid: 'Raid', redemption: 'Redeem', custom: 'Custom' }
-      const KIND_LABEL = { subs: 'Subs', followers: 'Followers', bits: 'Bits', custom: 'Custom' }
-
-      let state = null
-      let noteTimer = null
-      let rafId = 0
-      const pending = new Set()
-      const sig = {}
-
-      // ---------- DOM helpers ----------
-      function h(tag, props, children) {
-        const el = document.createElement(tag)
-        if (props) {
-          for (const k in props) {
-            const v = props[k]
-            if (v == null || v === false) continue
-            if (k === 'class') el.className = v
-            else if (k === 'text') el.textContent = v
-            else if (k === 'style') { for (const s in v) el.style.setProperty(s, v[s]) }
-            else if (k === 'data') { for (const d in v) el.dataset[d] = v[d] }
-            else el.setAttribute(k, v === true ? '' : v)
-          }
-        }
-        if (children != null) {
-          const list = Array.isArray(children) ? children : [children]
-          for (const c of list) {
-            if (c == null || c === false) continue
-            el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c)
-          }
-        }
-        return el
-      }
-      function icon(name) {
-        const span = document.createElement('span')
-        span.style.display = 'inline-flex'
-        // ICONS are static constant markup — never user data.
-        span.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'
-        return span.firstChild
-      }
-      function safeColor(c, fallback) {
-        return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : (fallback || '#e53935')
-      }
-      function replaceKids(el, kids) {
-        el.textContent = ''
-        for (const k of kids) if (k) el.appendChild(k)
-      }
+      const SHORT = { sub: 'Sub', resub: 'Resub', gift_sub: 'Gift', cheer: 'Cheer', follow: 'Follow', raid: 'Raid', redemption: 'Redeem' }
 
       // ---------- IPC ----------
       function unwrap(res) {
@@ -302,155 +457,145 @@
       async function call(channel, payload) {
         return unwrap(await api.ipc.invoke(channel, payload))
       }
-      function note(msg, isErr) {
+
+      let state = null
+      let noteTimer = null
+      let goalEdit = false
+      let testOpen = true
+      try { testOpen = localStorage.getItem('sa.testOpen') !== '0' } catch (e) { /* storage unavailable */ }
+      const pending = new Set()
+      const cache = {}
+
+      function note(msg) {
         const el = document.getElementById('note')
         el.textContent = msg
-        el.className = 'note' + (isErr ? ' err' : '')
         el.hidden = false
         clearTimeout(noteTimer)
-        noteTimer = setTimeout(() => { el.hidden = true }, isErr ? 4500 : 2200)
+        noteTimer = setTimeout(() => { el.hidden = true }, 4500)
       }
-      async function run(key, fn, okMsg) {
+      async function run(key, fn) {
         if (pending.has(key)) return
         pending.add(key)
         try {
           const res = await fn()
           if (res && typeof res === 'object' && res.config) applyState(res)
-          if (okMsg) note(okMsg)
         } catch (e) {
-          note(e && e.message ? e.message : String(e), true)
+          note(e && e.message ? e.message : String(e))
         } finally {
           pending.delete(key)
         }
       }
 
-      // ---------- Formatting ----------
-      function ago(ts) {
-        const s = Math.max(0, Math.round((Date.now() - Number(ts || 0)) / 1000))
-        if (s < 10) return 'just now'
-        if (s < 60) return s + 's ago'
-        const m = Math.floor(s / 60)
-        if (m < 60) return m + 'm ago'
-        const hr = Math.floor(m / 60)
-        if (hr < 24) return hr + 'h ago'
-        return Math.floor(hr / 24) + 'd ago'
+      // Re-render a region only when its markup changes, keeping focus on the
+      // same control across rebuilds.
+      function focusSelector(a) {
+        if (!a || !a.dataset) return null
+        for (const k of ['act', 'test', 'delta', 'drop', 'replay']) {
+          if (a.dataset[k] != null) return '[data-' + k + '="' + CSS.escape(a.dataset[k]) + '"]'
+        }
+        return null
       }
-      function fmt(n) {
-        return Number(n || 0).toLocaleString('en-US')
+      function setRegion(el, key, html) {
+        if (!el || cache[key] === html) return false
+        cache[key] = html
+        const a = document.activeElement
+        const sel = a && a !== document.body && el.contains(a) ? focusSelector(a) : null
+        el.innerHTML = html
+        if (sel) {
+          const n = el.querySelector(sel)
+          if (n && !n.disabled) n.focus({ preventScroll: true })
+        }
+        return true
       }
 
       // ---------- Layout ----------
       function ensureLayout() {
         if (document.getElementById('rNow')) return
-        const app = document.getElementById('app')
-        replaceKids(app, [
-          h('div', { class: 'util' }, [
-            h('span', { class: 'dot', id: 'uDot' }),
-            h('span', { class: 'status' }, [
-              h('span', { class: 'state', id: 'uState', text: 'Idle' }),
-              h('span', { class: 'extra', id: 'uExtra' })
-            ]),
-            h('span', { class: 'tools' }, [
-              h('button', { class: 'icon-btn', id: 'bPause', data: { act: 'pause' } }),
-              h('button', { class: 'icon-btn', id: 'bSkip', data: { act: 'skip' }, title: 'Skip current alert', 'aria-label': 'Skip current alert' }, [icon('skip')]),
-              h('button', { class: 'icon-btn', id: 'bMute', data: { act: 'mute' } })
-            ])
-          ]),
-          h('div', { class: 'scroll' }, [
-            h('div', { class: 'cols' }, [
-              h('div', { class: 'col' }, [
-                h('section', { id: 'rNow' }),
-                h('section', { id: 'rTest' }),
-                h('section', { id: 'rGoal' })
-              ]),
-              h('div', { class: 'col' }, [
-                h('section', { id: 'rHist' })
-              ])
-            ])
-          ])
-        ])
+        document.getElementById('app').innerHTML = `
+          <div class="strip">
+            <div class="st" id="uSt"></div>
+            <div class="keys" id="uKeys"></div>
+          </div>
+          <div class="scroll">
+            <div class="cols">
+              <div class="col main">
+                <section id="rNow"></section>
+                <section id="rQueue" hidden></section>
+                <section id="rGoal" hidden></section>
+                <section id="rTest"></section>
+              </div>
+              <div class="col side">
+                <section id="rHist"></section>
+              </div>
+            </div>
+          </div>`
       }
 
-      function renderUtil() {
+      // ---------- Control strip ----------
+      function renderStrip() {
         const g = state.config.global
         const q = state.queue.length
-        const playing = Boolean(state.activeAlert)
-        let label = 'Idle'
-        let cls = ''
-        if (g.paused) { label = 'Paused'; cls = 'paused' }
-        else if (playing) { label = 'Playing'; cls = 'playing' }
-        else if (q > 0) { label = q + ' queued'; cls = 'queued' }
-        const extras = []
-        if ((g.paused || playing) && q > 0) extras.push(q + ' queued')
-        if (g.muted) extras.push('Muted')
-        document.getElementById('uDot').className = 'dot ' + cls
-        document.getElementById('uState').textContent = label
-        document.getElementById('uExtra').textContent = extras.join(' · ')
+        const playing = !!state.activeAlert || (q > 0 && !g.paused)
+        const mode = g.paused ? 'paused' : playing ? 'playing' : 'idle'
+        const label = g.paused ? 'Paused' : playing ? 'Playing' : 'Idle'
+        setRegion(document.getElementById('uSt'), 'st', `
+          <i class="led"></i><b>${label}</b>${q > 0 ? `<span class="qc">${q} queued</span>` : ''}`)
+        document.getElementById('uSt').className = 'st ' + mode
+        document.body.classList.toggle('muted', !!g.muted)
 
-        const bp = document.getElementById('bPause')
-        const pauseKey = g.paused ? 'p1' : 'p0'
-        if (sig.pause !== pauseKey) {
-          sig.pause = pauseKey
-          replaceKids(bp, [icon(g.paused ? 'play' : 'pause')])
-          bp.title = g.paused ? 'Resume alert queue' : 'Pause alert queue'
-          bp.setAttribute('aria-label', bp.title)
-          bp.setAttribute('aria-pressed', g.paused ? 'true' : 'false')
-          bp.classList.toggle('on', Boolean(g.paused))
-        }
-        const bm = document.getElementById('bMute')
-        const muteKey = g.muted ? 'm1' : 'm0'
-        if (sig.mute !== muteKey) {
-          sig.mute = muteKey
-          replaceKids(bm, [icon(g.muted ? 'speakerOff' : 'speaker')])
-          bm.title = g.muted ? 'Unmute alert audio' : 'Mute alert audio'
-          bm.setAttribute('aria-label', bm.title)
-          bm.setAttribute('aria-pressed', g.muted ? 'true' : 'false')
-          bm.classList.toggle('on', Boolean(g.muted))
-        }
-        document.getElementById('bSkip').disabled = !playing
+        const pauseT = g.paused ? 'Resume alerts' : 'Pause alerts'
+        const muteT = g.muted ? 'Unmute alert audio' : 'Mute alert audio'
+        setRegion(document.getElementById('uKeys'), 'keys', `
+          <button class="key ${g.paused ? 'amber' : ''}" data-act="pause" title="${pauseT}" aria-label="${pauseT}" aria-pressed="${g.paused ? 'true' : 'false'}">${icon(g.paused ? 'play' : 'pause')}<span>${g.paused ? 'Resume' : 'Pause'}</span></button>
+          <button class="key" data-act="skip" title="Skip current alert" aria-label="Skip current alert" ${state.activeAlert ? '' : 'disabled'}>${icon('skip')}<span>Skip</span></button>
+          <button class="key ${g.muted ? 'crimson' : ''}" data-act="mute" title="${muteT}" aria-label="${muteT}" aria-pressed="${g.muted ? 'true' : 'false'}">${icon(g.muted ? 'speakerOff' : 'speaker')}<span>${g.muted ? 'Unmute' : 'Mute'}</span></button>`)
       }
 
+      // ---------- Now playing ----------
+      let rafId = 0
       function renderNow() {
         const el = document.getElementById('rNow')
         const a = state.activeAlert
-        const g = state.config.global
-        const q = state.queue.length
-        const key = JSON.stringify([a && a.alertId, a && a.headline, a && a.subtext, g.paused, q])
-        if (sig.now === key) return
-        sig.now = key
-
-        const kids = [h('div', { class: 'head' }, [h('span', { class: 'title', text: 'Now Playing' })])]
-        if (a) {
-          const color = safeColor(a.accentColor)
-          kids.push(h('div', { class: 'now', style: { '--a': color } }, [
-            h('div', { class: 'bar' }),
-            h('div', { class: 'body' }, [
-              h('div', { class: 'meta' }, [
-                h('span', { class: 'tag', text: SHORT[a.type] || 'Alert' }),
-                h('span', { class: 'left', id: 'nowLeft' })
-              ]),
-              h('div', { class: 'headline', text: a.headline || '' }),
-              a.subtext ? h('div', { class: 'sub', text: a.subtext }) : null,
-              a.message ? h('div', { class: 'msg', text: '“' + a.message + '”' }) : null,
-              h('div', { class: 'prog' }, [h('i', { id: 'nowProg' })])
-            ])
-          ]))
-        } else if (g.paused) {
-          kids.push(h('div', { class: 'empty-now paused' }, [icon('pause'), h('span', { text: 'Queue paused — new alerts will hold until resumed' })]))
-        } else {
-          kids.push(h('div', { class: 'empty-now' }, [icon('bell'), h('span', { text: q > 0 ? 'Next alert starting…' : 'Waiting for alerts' })]))
+        if (!a) {
+          el.className = 'is-idle'
+          el.style.removeProperty('--a')
+          setRegion(el, 'now', `<div class="np-idle">${icon('bell')}<span>Nothing playing</span></div>`)
+          cancelAnimationFrame(rafId)
+          return
         }
-        if (q > 0) {
-          kids.push(h('div', { class: 'queue-line' }, [
-            h('span', { class: 'q', text: q + (q === 1 ? ' alert' : ' alerts') + ' waiting in queue' }),
-            h('button', { class: 'small-btn', data: { act: 'clearQueue' }, title: 'Remove all pending alerts' }, [icon('x'), h('span', { text: 'Clear Queue' })])
-          ]))
-        }
-        replaceKids(el, kids)
-        tickProgress()
+        el.className = ''
+        el.style.setProperty('--a', color(a.accentColor))
+        const media = a.mediaPanelUrl && (a.mediaKind === 'image' || a.mediaKind === 'video') ? a.mediaPanelUrl : null
+        const thumb = media
+          ? `<div class="thumb" title="${esc(a.mediaName || '')}">${a.mediaKind === 'video'
+              ? `<video src="${esc(media)}" muted loop autoplay playsinline disablepictureinpicture></video>`
+              : `<img src="${esc(media)}" alt="" draggable="false" />`}</div>`
+          : ''
+        const inds = []
+        if (a.mediaKind === 'video' && media) inds.push(`<span title="Video${a.videoAudioEnabled ? ' with audio' : ''}">${icon('video')}</span>`)
+        else if (a.mediaKind === 'image' && !media && a.mediaOverlayUrl) inds.push(`<span title="Image">${icon('image')}</span>`)
+        if (a.soundOverlayUrl) inds.push(`<span class="snd" title="${esc(a.soundName || 'Custom sound')}">${icon('music')}</span>`)
+        if (a.ttsEnabled) inds.push(`<span class="snd" title="Text-to-speech">${icon('tts')}</span>`)
+        const changed = setRegion(el, 'now', `
+          <div class="np" data-id="${esc(a.alertId)}">
+            ${thumb}
+            <div class="np-body">
+              <div class="eyebrow">
+                <i class="led"></i><span class="lbl">${esc(a.label || SHORT[a.type] || 'Alert')}</span>
+                ${inds.length ? `<span class="inds">${inds.join('')}</span>` : ''}
+                ${a.isTest ? '<span class="t-tag">test</span>' : ''}
+                <span class="left" id="nowLeft"></span>
+              </div>
+              <div class="headline">${esc(a.headline || '')}</div>
+              ${a.subtext ? `<div class="subtext">${esc(a.subtext)}</div>` : ''}
+              ${a.message ? `<div class="msg">“${esc(a.message)}”</div>` : ''}
+            </div>
+          </div>
+          <div class="prog" aria-hidden="true"><i id="nowProg"></i></div>`)
+        if (changed) tick()
       }
 
-      function tickProgress() {
+      function tick() {
         cancelAnimationFrame(rafId)
         const a = state && state.activeAlert
         const bar = document.getElementById('nowProg')
@@ -458,108 +603,156 @@
         if (!a || !bar) return
         const dur = Math.max(500, Number(a.durationMs) || 6000)
         const start = Number(a.startedAt) || Date.now()
+        let lastTxt = ''
         const frame = () => {
           const elapsed = Math.min(dur, Math.max(0, Date.now() - start))
-          bar.style.width = ((elapsed / dur) * 100).toFixed(2) + '%'
-          if (left) left.textContent = Math.max(0, (dur - elapsed) / 1000).toFixed(1) + 's left'
+          bar.style.transform = 'scaleX(' + (elapsed / dur).toFixed(4) + ')'
+          const txt = ((dur - elapsed) / 1000).toFixed(1) + 's'
+          if (txt !== lastTxt && left) { left.textContent = txt; lastTxt = txt }
           if (elapsed < dur) rafId = requestAnimationFrame(frame)
         }
         frame()
       }
 
-      function renderTests() {
-        const el = document.getElementById('rTest')
-        const rules = state.config.rules
-        const key = JSON.stringify(TYPES.map((t) => [rules[t].accentColor, rules[t].enabled]))
-        if (sig.test === key) return
-        sig.test = key
-        const grid = h('div', { class: 'tests' }, TYPES.map((t) => {
-          const r = rules[t]
-          return h('button', {
-            class: 'test' + (r.enabled ? '' : ' off'),
-            data: { test: t },
-            style: { '--a': safeColor(r.accentColor) },
-            title: 'Fire a test ' + (r.label || SHORT[t]) + ' alert' + (r.enabled ? '' : ' (rule disabled for live events)')
-          }, [h('i', { class: 'sw' }), h('span', { text: SHORT[t] })])
-        }))
-        replaceKids(el, [h('div', { class: 'head' }, [h('span', { class: 'title', text: 'Quick Test' })]), grid])
+      // ---------- Up next ----------
+      function renderQueue() {
+        const el = document.getElementById('rQueue')
+        const q = state.queue
+        el.hidden = q.length === 0
+        if (!q.length) { setRegion(el, 'queue', ''); return }
+        const rows = q.slice(0, 3).map((item) => `
+          <div class="row" style="--a:${color(item.accentColor)}">
+            <i class="sq"></i>
+            <span class="hl" title="${esc(item.headline || '')}">${esc(item.headline || item.label || 'Alert')}</span>
+            ${item.isTest ? '<span class="t-tag">test</span>' : ''}
+            <button class="qb" data-drop="${esc(item.alertId)}" title="Remove from queue" aria-label="Remove ${esc(item.headline || 'alert')} from queue">${icon('x')}</button>
+          </div>`).join('')
+        setRegion(el, 'queue', `
+          <div class="head">
+            <span>Up next</span><span class="count">${q.length}</span>
+            <span class="end"><button class="txtbtn" data-act="clear" title="Clear all queued alerts">Clear</button></span>
+          </div>
+          <div class="rows">${rows}</div>
+          ${q.length > 3 ? `<div class="more">+${q.length - 3} more</div>` : ''}`)
       }
 
+      // ---------- Goal ----------
       function renderGoal() {
         const el = document.getElementById('rGoal')
         const g = state.config.goal
-        const key = JSON.stringify(g)
-        if (sig.goal === key) return
-        sig.goal = key
+        el.hidden = !g.enabled
+        if (!g.enabled || goalEdit) return
         const target = Math.max(1, Number(g.target) || 1)
         const cur = Math.max(0, Number(g.current) || 0)
+        const start = Math.max(0, Number(g.startValue) || 0)
         const pct = Math.min(100, (cur / target) * 100)
-        const info = [Math.floor(pct) + '%', KIND_LABEL[g.kind] || 'Custom']
-        if (g.autoTrack && g.kind !== 'custom') info.push('Auto-track')
-        replaceKids(el, [
-          h('div', { class: 'head' }, [
-            h('span', { class: 'title', text: 'Goal' }),
-            g.enabled ? null : h('span', { class: 'flag', text: 'Hidden on stream' })
-          ]),
-          h('div', { class: 'goal' + (g.enabled ? '' : ' hidden-goal'), style: { '--g': safeColor(g.accentColor) } }, [
-            h('div', { class: 'goal-top' }, [
-              h('span', { class: 'goal-title', text: g.title || 'Goal' }),
-              h('span', { class: 'goal-num' }, [h('b', { text: fmt(cur) }), ' / ' + fmt(target)])
-            ]),
-            h('div', { class: 'gbar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(target), 'aria-valuenow': String(cur) }, [
-              h('i', { style: { width: pct.toFixed(2) + '%' } })
-            ]),
-            h('div', { class: 'goal-foot' }, [
-              h('span', { class: 'info', text: info.join(' · ') }),
-              h('span', { class: 'steps' }, [
-                h('button', { data: { delta: '-1' }, title: 'Decrease goal by 1', disabled: cur <= 0 }, ['−1']),
-                h('button', { data: { delta: '1' }, title: 'Increase goal by 1' }, ['+1']),
-                h('button', { data: { delta: '5' }, title: 'Increase goal by 5' }, ['+5'])
-              ])
-            ])
-          ])
-        ])
+        const canReset = g.mode === 'session' && cur !== start
+        setRegion(el, 'goal', `
+          <div class="head">
+            <span class="ttl">${esc(g.title || 'Goal')}</span>
+            ${g.showPercent ? `<span class="end pct">${Math.floor(pct)}%</span>` : ''}
+          </div>
+          <div class="goal-row">
+            <div class="g-num">
+              <button class="g-cur" data-act="goal-edit" title="Set exact value">${fmt(cur)}</button>
+              <span>/</span><span class="g-tgt">${fmt(target)}</span>
+            </div>
+            <div class="steps">
+              <button class="key sm" data-delta="-5" aria-label="Goal −5" ${cur <= 0 ? 'disabled' : ''}>−5</button>
+              <button class="key sm" data-delta="-1" aria-label="Goal −1" ${cur <= 0 ? 'disabled' : ''}>−1</button>
+              <button class="key sm" data-delta="1" aria-label="Goal +1">+1</button>
+              <button class="key sm" data-delta="5" aria-label="Goal +5">+5</button>
+              ${canReset ? `<button class="key sm ic" data-act="goal-reset" title="Reset to ${fmt(start)}" aria-label="Reset goal to ${fmt(start)}">${icon('undo')}</button>` : ''}
+            </div>
+          </div>
+          <div class="gbar" role="progressbar" aria-label="${esc(g.title || 'Goal')}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${cur}" style="--g:${color(g.accentColor)}">
+            <i style="width:${pct.toFixed(2)}%"></i>
+          </div>`)
       }
 
-      function renderHistory(force) {
-        const el = document.getElementById('rHist')
-        const hist = state.history || []
-        const key = JSON.stringify(hist.map((a) => a.alertId))
-        if (!force && sig.hist === key) return
-        sig.hist = key
-        const kids = [h('div', { class: 'head' }, [
-          h('span', { class: 'title', text: 'Recent' }),
-          h('span', { class: 'count', text: String(hist.length) })
-        ])]
-        if (!hist.length) {
-          kids.push(h('div', { class: 'none', text: 'No alerts yet — fire a Quick Test to preview your overlay.' }))
-        } else {
-          kids.push(h('div', { class: 'hist' }, hist.map((a) => {
-            const color = safeColor(a.accentColor)
-            return h('div', { class: 'hrow', style: { '--a': color } }, [
-              h('i', { class: 'sw' }),
-              h('div', { class: 'txt' }, [
-                h('div', { class: 'line1', text: a.headline || '', title: a.headline || '' }),
-                h('div', { class: 'line2' }, [
-                  h('span', { class: 'tag', text: SHORT[a.type] || 'Alert' }),
-                  h('span', { class: 'when', text: ago(a.timestamp), data: { ts: String(a.timestamp || 0) } })
-                ])
-              ]),
-              h('button', { class: 'replay', data: { replay: a.alertId }, title: 'Replay this alert', 'aria-label': 'Replay ' + (a.headline || 'alert') }, [icon('replay'), h('span', { class: 'lbl', text: 'Replay' })])
-            ])
-          })))
+      function startGoalEdit() {
+        const btn = document.querySelector('.g-cur')
+        if (!btn) return
+        goalEdit = true
+        const cur = Math.max(0, Number(state.config.goal.current) || 0)
+        const input = document.createElement('input')
+        input.className = 'g-in'
+        input.type = 'text'
+        input.inputMode = 'numeric'
+        input.setAttribute('aria-label', 'Goal current value')
+        input.value = String(cur)
+        input.style.width = Math.max(4, String(cur).length + 2) + 'ch'
+        btn.replaceWith(input)
+        input.focus()
+        input.select()
+      }
+      function endGoalEdit(commit) {
+        if (!goalEdit) return
+        const input = document.querySelector('.g-in')
+        const raw = input ? input.value.replace(/[,\s]/g, '') : ''
+        goalEdit = false
+        cache.goal = null
+        if (commit && /^\d+$/.test(raw)) {
+          const next = Number(raw)
+          if (next !== Number(state.config.goal.current)) {
+            state.config.goal = Object.assign({}, state.config.goal, { current: next })
+            renderGoal()
+            run('goal-set', () => call('setGoal', { current: next }))
+            return
+          }
+        } else if (commit && raw) {
+          note('Enter a whole number')
         }
-        replaceKids(el, kids)
+        renderGoal()
+        const b = document.querySelector('.g-cur')
+        if (b && commit) b.focus({ preventScroll: true })
+      }
+
+      // ---------- Test ----------
+      function renderTests() {
+        const el = document.getElementById('rTest')
+        const rules = state.config.rules || {}
+        el.classList.toggle('closed', !testOpen)
+        const keys = testOpen
+          ? `<div class="tests" id="testKeys">${TYPES.map((t) => {
+              const r = rules[t] || {}
+              const off = r.enabled === false
+              return `<button class="key ${off ? 'off' : ''}" data-test="${t}" style="--a:${color(r.accentColor)}" title="Test ${esc(r.label || SHORT[t])}${off ? ' (rule off)' : ''}"><i class="sq"></i>${SHORT[t]}</button>`
+            }).join('')}</div>`
+          : ''
+        setRegion(el, 'test', `
+          <div class="head">
+            <button class="tog-btn" data-act="test-toggle" aria-expanded="${testOpen}" aria-controls="testKeys">Test${icon('chev', 'chev')}</button>
+          </div>${keys}`)
+      }
+
+      // ---------- History ----------
+      function renderHistory() {
+        const el = document.getElementById('rHist')
+        const activeId = state.activeAlert && state.activeAlert.alertId
+        const hist = state.history.filter((h) => h.alertId !== activeId)
+        const body = hist.length
+          ? `<div class="rows">${hist.map((h) => `
+              <div class="row" style="--a:${color(h.accentColor)}">
+                <i class="sq"></i>
+                <span class="hl" title="${esc(h.headline || '')}">${esc(h.headline || h.label || 'Alert')}</span>
+                ${h.isTest ? '<span class="t-tag">test</span>' : ''}
+                <span class="when">${ago(h.timestamp)}</span>
+                <button class="qb" data-replay="${esc(h.alertId)}" title="Replay" aria-label="Replay ${esc(h.headline || 'alert')}">${icon('replay')}</button>
+              </div>`).join('')}</div>`
+          : '<div class="none">No alerts yet</div>'
+        setRegion(el, 'hist', `<div class="head"><span>Recent</span></div>${body}`)
       }
 
       function render() {
         if (!state) return
         ensureLayout()
-        renderUtil()
+        renderStrip()
         renderNow()
-        renderTests()
+        renderQueue()
         renderGoal()
-        renderHistory(false)
+        renderTests()
+        renderHistory()
       }
 
       function applyState(next) {
@@ -568,39 +761,56 @@
           config: next.config,
           activeAlert: next.activeAlert || null,
           queue: Array.isArray(next.queue) ? next.queue : [],
-          history: Array.isArray(next.history) ? next.history : [],
-          alertsOverlayUrl: next.alertsOverlayUrl,
-          goalOverlayUrl: next.goalOverlayUrl
+          history: Array.isArray(next.history) ? next.history : []
         }
         render()
       }
 
       // ---------- Events ----------
-      document.getElementById('app').addEventListener('click', (ev) => {
+      const app = document.getElementById('app')
+      app.addEventListener('click', (ev) => {
         const el = ev.target.closest('button')
         if (!el || el.disabled || !state) return
         const d = el.dataset
-        if (d.act === 'pause') return run('pause', () => call('queueAction', { action: 'togglePause' }))
-        if (d.act === 'mute') return run('mute', () => call('queueAction', { action: 'toggleMute' }))
-        if (d.act === 'skip') return run('skip', () => call('queueAction', { action: 'skip' }))
-        if (d.act === 'clearQueue') return run('clear', () => call('queueAction', { action: 'clearQueue' }), 'Queue cleared')
+        const qa = (action, extra) => call('queueAction', Object.assign({ action }, extra || {}))
+        if (d.act === 'pause') return run('pause', () => qa('togglePause'))
+        if (d.act === 'skip') return run('skip', () => qa('skip'))
+        if (d.act === 'mute') return run('mute', () => qa('toggleMute'))
+        if (d.act === 'clear') return run('clear', () => qa('clearQueue'))
+        if (d.act === 'goal-edit') return startGoalEdit()
+        if (d.act === 'goal-reset') return run('goal-reset', () => call('resetGoal'))
+        if (d.act === 'test-toggle') {
+          testOpen = !testOpen
+          try { localStorage.setItem('sa.testOpen', testOpen ? '1' : '0') } catch (e) { /* storage unavailable */ }
+          return renderTests()
+        }
+        if (d.drop) return run('drop:' + d.drop, () => qa('remove', { alertId: d.drop }))
+        if (d.delta) return run('delta:' + d.delta, () => call('adjustGoal', { delta: Number(d.delta) }))
         if (d.test) return run('test:' + d.test, () => call('testAlert', { type: d.test }))
-        if (d.delta) return run('goal:' + d.delta, () => call('adjustGoal', { delta: Number(d.delta) }))
-        if (d.replay) return run('replay:' + d.replay, () => call('queueAction', { action: 'replay', alertId: d.replay }), 'Replay queued')
+        if (d.replay) return run('replay:' + d.replay, () => qa('replay', { alertId: d.replay }))
+      })
+      app.addEventListener('keydown', (ev) => {
+        if (!ev.target.classList || !ev.target.classList.contains('g-in')) return
+        if (ev.key === 'Enter') { ev.preventDefault(); endGoalEdit(true) }
+        else if (ev.key === 'Escape') { ev.preventDefault(); endGoalEdit(false) }
+      })
+      app.addEventListener('input', (ev) => {
+        if (ev.target.classList && ev.target.classList.contains('g-in')) {
+          ev.target.style.width = Math.max(4, ev.target.value.length + 2) + 'ch'
+        }
+      })
+      app.addEventListener('focusout', (ev) => {
+        if (ev.target.classList && ev.target.classList.contains('g-in')) endGoalEdit(false)
       })
 
-      setInterval(() => {
-        for (const el of document.querySelectorAll('.when[data-ts]')) {
-          el.textContent = ago(Number(el.dataset.ts))
-        }
-      }, 15000)
+      // Keep relative times fresh.
+      setInterval(() => { if (state) renderHistory() }, 20000)
 
       api.ipc.on('state', applyState)
       call('getState')
         .then((s) => { if (!state) applyState(s) })
         .catch((e) => {
-          const app = document.getElementById('app')
-          replaceKids(app, [h('div', { class: 'loading', text: 'Could not load alerts: ' + (e && e.message ? e.message : String(e)) })])
+          app.innerHTML = '<div class="fail">' + esc('Could not load alerts: ' + (e && e.message ? e.message : String(e))) + '</div>'
         })
     })()
   </script>
