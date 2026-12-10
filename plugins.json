@@ -30,7 +30,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.2.zip",
-      "sha256": "b4c265fa58fcc5923e103293ce26b75c1efaa750fff961ab483e62600a9fa3bc"
+      "sha256": "d4d283abd8a01aef20f03a9e501f77fbf56a0bb1d28539e13aa4d974cf33b9e2"
     },
     {
       "id": "chat-commands",
@@ -57,7 +57,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.1.zip",
-      "sha256": "776735d1bf4dc0e91c9ee59ed88252b19c413ad1c4f5df4e9405301e43f5ff0e"
+      "sha256": "de7f41a46037c61dee6fd00c62ec8ff416e46a86766411ed3fd1168396b98d4f"
     },
     {
       "id": "chat-overlay",
@@ -84,7 +84,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.1.zip",
-      "sha256": "b3a5c94ad6513afa9f64042d6f63325f0bc36f9bc1564b8399825f188fbe8f63"
+      "sha256": "965d5bd0d7dac8fed1fd4d2b0faf30d47a5350b2145473fcbec4a8f7d6f1229c"
     },
     {
       "id": "chat-timers",
@@ -111,7 +111,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.1.zip",
-      "sha256": "d8750d15a0478efcfdceb09fbdc28795bae51a951323f005000e8900eba19d75"
+      "sha256": "9e6113c3b487d8a188b3ff20f86af499746ec5060a6f6d3f237d608f4820e776"
     },
     {
       "id": "govee-lights",
@@ -137,7 +137,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.1.zip",
-      "sha256": "0d3618d656f26cb84abd7e9789a9d12c7d8f69c5dda2b87697ba962af435a84b"
+      "sha256": "ff8f5f90f44dec6e81dcaacdc7d0e791949e636e57a2b074aba6c51135695073"
     },
     {
       "id": "now-playing",
@@ -169,13 +169,13 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.3.zip",
-      "sha256": "63eadc9992ab8a95e58a8da327c48bd0d53e016af3bca5d87176c1110d37142c"
+      "sha256": "c944962933cdc67b0d48ae83a7163ba8e492a36f1920afaaa5385c610619fd8b"
     },
     {
       "id": "obs-controls",
       "name": "OBS Studio",
-      "version": "2.0.1",
-      "description": "Control OBS Studio via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.",
+      "version": "2.1.0",
+      "description": "Control OBS Studio via WebSocket v5: tactile macro-pad scene switcher, stream/recording/replay controls, audio mute pads, live telemetry for Stagehand Stats, and Channel Point automations.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/obs-controls",
       "icon": {
@@ -189,15 +189,16 @@
         "Streaming",
         "Twitch"
       ],
-      "changelog": "v2.0.1\n- Removed the in-panel Refresh/Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv2.0.0\n- Panel is now a live broadcast deck: outputs, scenes and audio mixer only\n- Connection and Channel Point rules moved to a dedicated Setup window\n- Stopping the stream or a recording takes a confirm click; live timecodes tick every second\n- Fix: Channel Point redemptions now match the reward title Stagehand delivers\n- Fix: RPC errors and Twitch reward lists are unwrapped correctly\n\nv1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
+      "changelog": "v2.1.0\n- Redesigned the live panel as a tactile broadcast deck with bundled Figtree typography, full-width Stream hero pad, and uniform 1px borders\n- Flipped Replay pad to save clips on tap with instant saved filename confirmation (stop buffer tucked on an armed corner button)\n- Added aligned OBS-scale VU audio meters, cubic-taper volume faders (with scroll-wheel nudge & 0 dB reset), and a scene-scoped mixer (In scene / All, right-click Pin/Hide)\n- Upgraded the Go-Live modal with starting scene picker, Also record toggle, and a muted-mic guard with 1-click Unmute\n- Rebuilt Setup for narrow in-pane widths with a live Recent Activity log, Twitch reward picker with costs, missing-scene warnings, and 3 starter recipes\n- Added live OBS telemetry (bitrate, FPS, dropped frames, CPU, RAM) published over the plugin bus to Stagehand's Stats panel\n\nv2.0.1\n- Removed the in-panel Refresh/Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv2.0.0\n- Panel is now a live broadcast deck: outputs, scenes and audio mixer only\n- Connection and Channel Point rules moved to a dedicated Setup window\n- Stopping the stream or a recording takes a confirm click; live timecodes tick every second\n- Fix: Channel Point redemptions now match the reward title Stagehand delivers\n- Fix: RPC errors and Twitch reward lists are unwrapped correctly\n\nv1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
       "permissions": [
         "network:ws://127.0.0.1:4455/*",
         "network:ws://localhost:4455/*",
         "twitch:events:read",
+        "plugins:bus",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.0.1.zip",
-      "sha256": "be5e784ac65c96df0bd6a08043a43dcb6f84b3b1342af2611e13ad804a1f4a1d"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.1.0.zip",
+      "sha256": "ce5d5c11d133812d15425977cf5f39af4e62c6befaff1aeb7fc520c8bb349dc0"
     },
     {
       "id": "polls-giveaways",
@@ -226,7 +227,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.1.zip",
-      "sha256": "0d4582c6b3cbe004d1c6472123f4ccad7573407ce069067a853999d2ec7b32d7"
+      "sha256": "c3c9b3f7f943895619ac9c71a7c1aa3a6d3658440e6069e9b573867773918720"
     },
     {
       "id": "rs3-tracker",
@@ -251,7 +252,7 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
-      "sha256": "dbe0ec53a026e1dc4c861a203c447ba2cad43f6ab18acdc1e0de893a2873aca8"
+      "sha256": "60802fda1ad1a14fb2ceb06ee748347e8b32013307910ffcdc2e32e4bef677ee"
     },
     {
       "id": "soundboard-tts",
@@ -281,7 +282,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.1.zip",
-      "sha256": "9e7fdd3716f8266b0a7287a1128dbd8de2c40a1c56979a8a777a7d2989d60843"
+      "sha256": "d9667c49a23367102c0fa97442ee2d1ba75aeccab4017bf982970c642676f412"
     },
     {
       "id": "sponsor-slideshow",
@@ -310,7 +311,7 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.1.zip",
-      "sha256": "7ca983e6325f06ffb3d5e37e1ddb0e5be803fd6392a549fd14864a6f9231d059"
+      "sha256": "1f31eac59d9c13ae8a4a23c42502c079bc1891829e0596950367779b0404b657"
     },
     {
       "id": "stream-alerts",
@@ -339,7 +340,7 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.0.1.zip",
-      "sha256": "c135e96e8bc278cc4c40c192e446443368cf9a25dfe359b975702661afe16f8f"
+      "sha256": "6108a0a9d8e67843f625c6f88932dd59cc8033b4feb5f718882e5d31624ab31a"
     }
   ]
 }
