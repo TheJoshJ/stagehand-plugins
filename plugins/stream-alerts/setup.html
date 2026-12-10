@@ -488,9 +488,9 @@
       transition: color 100ms ease, background 100ms ease;
     }
     .tok:hover { color: var(--fg); background: var(--hover); }
-    .grid3 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-    .grid3.two { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-    @container ed (max-width: 379px) { .grid3, .grid3.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .grid3 > :first-child { grid-column: 1 / -1; } }
+    .grid3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .grid3.one { grid-template-columns: minmax(0, 180px); }
+    @container ed (max-width: 379px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
     .unit { position: relative; }
     .unit input { padding-right: 34px; }
     .unit span { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 11.5px; pointer-events: none; }
@@ -784,10 +784,6 @@
             <input type="text" id="fSub" maxlength="240" spellcheck="false" />
           </div>
           <div class="grid3" id="metaRow">
-            <div class="fld">
-              <label class="lbl" for="fLabel">Label</label>
-              <input type="text" id="fLabel" maxlength="64" spellcheck="false" />
-            </div>
             <div class="fld" id="durFld">
               <label class="lbl" for="fDur">Duration</label>
               <div class="unit"><input type="number" id="fDur" min="1" max="30" step="0.5" /><span>sec</span></div>
@@ -1556,15 +1552,13 @@
         syncTokens()
         setVal($('fHead'), r.headlineTemplate)
         setVal($('fSub'), r.subtextTemplate)
-        setVal($('fLabel'), r.label)
-        $('fLabel').placeholder = TITLE[sel]
         setVal($('fDur'), r.durationSec)
         const matching = r.durationMode === 'match_media' && r.mediaKind === 'video' && Boolean(r.mediaPanelUrl || r.mediaOverlayUrl)
         $('durFld').classList.toggle('dim', matching)
         $('durFld').title = matching ? 'Alert lasts at least as long as the video' : ''
         const hasMin = Boolean(MIN_LABEL[sel])
         $('minFld').hidden = !hasMin
-        $('metaRow').classList.toggle('two', !hasMin)
+        $('metaRow').classList.toggle('one', !hasMin)
         if (hasMin) {
           $('fMinLbl').textContent = MIN_LABEL[sel]
           setVal($('fMin'), r.minAmount)
@@ -1761,15 +1755,6 @@
         // Message & style
         $('fHead').addEventListener('input', () => { setRule({ headlineTemplate: $('fHead').value }, 450); renderPreview() })
         $('fSub').addEventListener('input', () => { setRule({ subtextTemplate: $('fSub').value }, 450); renderPreview() })
-        $('fLabel').addEventListener('input', () => {
-          const v = $('fLabel').value.trim()
-          if (v) setRule({ label: v }, 450)
-          else state.config.rules[sel].label = ''
-          renderPreview()
-        })
-        $('fLabel').addEventListener('blur', () => {
-          if (!$('fLabel').value.trim()) { setRule({ label: TITLE[sel] }, 0); syncRule(); renderPreview() }
-        })
         $('fDur').addEventListener('input', () => {
           const n = Number($('fDur').value)
           if ($('fDur').value !== '' && Number.isFinite(n) && n >= 1 && n <= 30) setRule({ durationSec: n }, 450)

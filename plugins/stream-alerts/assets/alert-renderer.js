@@ -985,10 +985,6 @@
       }
     }
     var body = el(doc, 'div', 'sar-body')
-    var eyebrow = el(doc, 'div', 'sar-eyebrow sar-reveal sar-r1')
-    eyebrow.appendChild(el(doc, 'span', 'sar-dot'))
-    eyebrow.appendChild(el(doc, 'span', 'sar-label', alertLabel(alert)))
-    body.appendChild(eyebrow)
     body.appendChild(buildHeadline(doc, alert))
     var sub = typeof alert.subtext === 'string' ? alert.subtext.trim() : ''
     if (sub) body.appendChild(el(doc, 'div', 'sar-sub sar-reveal sar-r3', sub))
