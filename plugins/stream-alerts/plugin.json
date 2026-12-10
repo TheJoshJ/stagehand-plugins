@@ -1,7 +1,7 @@
 {
   "id": "stream-alerts",
   "name": "Stream Alerts & Goals",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Local OBS Browser Source alert box and live goal bar for Twitch subs, gifts, cheers, follows, raids, and redemptions — zero cloud lag, custom media & sounds, and TTS.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/stream-alerts",
@@ -12,7 +12,7 @@
     "Alerts",
     "Twitch"
   ],
-  "changelog": "v1.1.1\n- Removed the redundant event eyebrow label from OBS alert overlays for a cleaner on-stream look\n\nv1.1.0\n- Shared WYSIWYG OBS renderer and bundled Figtree typography across Setup and both OBS overlays (Alerts + Goal Bar)\n- Rebuilt Setup around a live RS3-style OBS stage (checker/dark/light backdrop, animation replay, copy/open URL) with Custom Media & Sound front-and-center\n- Added Text-to-Speech voice picker (global default + per-rule override), rate/pitch/volume controls, Cheer/URL cleanup, sound-before-TTS sequencing, and instant Play here / Send to OBS testing\n- Streamlined the live panel with tactile Pause/Skip/Mute keys, real upcoming queue with per-item drop, Now Playing media thumbnail, and click-to-set Goal count\n- Fixed Goal tracking with Session vs Total modes so channel totals never overwrite session goals or manual edits, and auto-extended alert durations for speech and videos\n\nv1.0.1\n- Removed the panel's Setup… button: the pane header's Settings button opens Setup in place\n- Flatter live deck: Now Playing and Goal no longer sit in bordered cards\n\nv1.0.0\n- Real-time local OBS Alert Box with queue controls (pause, skip, replay, test)\n- Dedicated Setup window for per-event templates, colors, custom uploaded images/videos and sounds\n- Local OBS Goal Bar overlay for Sub, Follower, and Bits goals\n- Cross-plugin bus action triggerAlert for custom automations",
+  "changelog": "v1.1.2\n- Hardened cross-plugin bus alert media/sound URL validation to same-plugin local assets only\n\nv1.1.1\n- Removed the redundant event eyebrow label from OBS alert overlays for a cleaner on-stream look\n\nv1.1.0\n- Shared WYSIWYG OBS renderer and bundled Figtree typography across Setup and both OBS overlays (Alerts + Goal Bar)\n- Rebuilt Setup around a live RS3-style OBS stage (checker/dark/light backdrop, animation replay, copy/open URL) with Custom Media & Sound front-and-center\n- Added Text-to-Speech voice picker (global default + per-rule override), rate/pitch/volume controls, Cheer/URL cleanup, sound-before-TTS sequencing, and instant Play here / Send to OBS testing\n- Streamlined the live panel with tactile Pause/Skip/Mute keys, real upcoming queue with per-item drop, Now Playing media thumbnail, and click-to-set Goal count\n- Fixed Goal tracking with Session vs Total modes so channel totals never overwrite session goals or manual edits, and auto-extended alert durations for speech and videos\n\nv1.0.1\n- Removed the panel's Setup… button: the pane header's Settings button opens Setup in place\n- Flatter live deck: Now Playing and Goal no longer sit in bordered cards\n\nv1.0.0\n- Real-time local OBS Alert Box with queue controls (pause, skip, replay, test)\n- Dedicated Setup window for per-event templates, colors, custom uploaded images/videos and sounds\n- Local OBS Goal Bar overlay for Sub, Follower, and Bits goals\n- Cross-plugin bus action triggerAlert for custom automations",
   "icon": {
     "type": "heroicon",
     "name": "BellAlertIcon"

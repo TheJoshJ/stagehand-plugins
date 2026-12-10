@@ -108,20 +108,32 @@
 
   // Resolve a media URL for the current host. Overlay media lives at /p/<id>/media/<assetId>; when the
   // page itself is served from the overlay server we keep the request same-origin so it works over
-  // 127.0.0.1 and localhost alike. Only http(s), stagehand-plugin, data and blob URLs are accepted.
+  // 127.0.0.1 and localhost alike. Only local http (127.0.0.1/localhost), stagehand-plugin, and
+  // relative /p/... or media/... paths are accepted.
   function resolveMediaUrl(url) {
-    if (typeof url !== 'string' || !url) return null
+    if (typeof url !== 'string') return null
+    var raw = url.trim()
+    if (!raw || raw.indexOf('..') !== -1 || raw.indexOf('\\') !== -1) return null
+    var hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(raw)
+    var isRelPath = !hasScheme && (/^\/p\//.test(raw) || /^media\//.test(raw))
+    if (!hasScheme && !isRelPath) return null
     try {
-      var u = new URL(url, location.href)
+      var u = new URL(raw, location.href)
       var scheme = u.protocol
-      if (scheme !== 'http:' && scheme !== 'https:' && scheme !== 'stagehand-plugin:' && scheme !== 'data:' && scheme !== 'blob:') {
-        return null
+      if (scheme === 'stagehand-plugin:') {
+        return u.href
       }
-      var pageHttp = location.protocol === 'http:' || location.protocol === 'https:'
-      if (pageHttp && (scheme === 'http:' || scheme === 'https:') && /^\/p\/[^/]+\/media\//.test(u.pathname)) {
-        return u.pathname + u.search
+      if (scheme === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost')) {
+        var pageHttp = location.protocol === 'http:' || location.protocol === 'https:'
+        if (pageHttp && /^\/p\/[^/]+\/media\//.test(u.pathname)) {
+          return u.pathname + u.search
+        }
+        return u.href
       }
-      return u.href
+      if (isRelPath && scheme === location.protocol) {
+        return u.href
+      }
+      return null
     } catch (e) {
       return null
     }

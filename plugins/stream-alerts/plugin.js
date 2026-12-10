@@ -27,6 +27,8 @@
   const TEMPLATE_TOKEN_RE = /\{(user|amount|months|tier|bits|viewers|reward|message)\}/gi
   const CHEER_PREFIX_RE = /\b(?:cheer|doodlecheer|biblethump|cheerwhal|corgo|uni|showlove|party|seemsgood|pride|kappa|frankerz|heyguys|dansgame|elegiggle|trihard|kreygasm|4head|swiftrage|notlikethis|failfish|vohiyo|pjsalt|mrdestructoid|bday|ripcheer|shamrock|anon|bitboss|streamlabs|muxy)\d+\b/gi
   const URL_RE = /\bhttps?:\/\/\S+|\bwww\.\S+/gi
+  const OWN_OVERLAY_MEDIA_PATH_RE = /^\/p\/stream-alerts\/media\/m_[a-f0-9]+\.[a-z0-9]+$/i
+  const OWN_PLUGIN_MEDIA_URL_RE = /^stagehand-plugin:\/\/stream-alerts\/__media__\/m_[a-f0-9]+\.[a-z0-9]+$/i
 
   const DEFAULT_GLOBAL = {
     paused: false,
@@ -231,6 +233,31 @@
     if (typeof raw !== 'string') return undefined
     const trimmed = raw.trim()
     return trimmed ? trimmed.slice(0, maxLen) : null
+  }
+
+  function sanitizeOwnMediaUrl(raw) {
+    if (typeof raw !== 'string') return null
+    const trimmed = raw.trim()
+    if (!trimmed || trimmed.length > 1000) return null
+    if (OWN_OVERLAY_MEDIA_PATH_RE.test(trimmed)) return trimmed
+    if (OWN_PLUGIN_MEDIA_URL_RE.test(trimmed)) return trimmed
+    try {
+      const u = new URL(trimmed)
+      if (
+        u.protocol === 'http:' &&
+        (u.hostname === '127.0.0.1' || u.hostname === 'localhost') &&
+        !u.username &&
+        !u.password &&
+        !u.search &&
+        !u.hash &&
+        OWN_OVERLAY_MEDIA_PATH_RE.test(u.pathname)
+      ) {
+        return trimmed
+      }
+    } catch {
+      return null
+    }
+    return null
   }
 
   function sanitizeGlobalPatch(patch) {
@@ -1319,18 +1346,17 @@
                 : baseRule
                   ? baseRule.soundPreset
                   : 'chime'
-            const soundOverlayUrl =
-              typeof input.soundOverlayUrl === 'string' && input.soundOverlayUrl.trim()
-                ? input.soundOverlayUrl.trim()
-                : baseRule
-                  ? baseRule.soundOverlayUrl
-                  : null
-            const mediaOverlayUrl =
-              typeof input.mediaOverlayUrl === 'string' && input.mediaOverlayUrl.trim()
-                ? input.mediaOverlayUrl.trim()
-                : baseRule
-                  ? baseRule.mediaOverlayUrl
-                  : null
+            const busSoundUrl = sanitizeOwnMediaUrl(input.soundOverlayUrl)
+            if (typeof input.soundOverlayUrl === 'string' && input.soundOverlayUrl.trim() && !busSoundUrl) {
+              api.log.warn('Rejected disallowed bus soundOverlayUrl')
+            }
+            const soundOverlayUrl = busSoundUrl || (baseRule ? baseRule.soundOverlayUrl : null)
+
+            const busMediaUrl = sanitizeOwnMediaUrl(input.mediaOverlayUrl)
+            if (typeof input.mediaOverlayUrl === 'string' && input.mediaOverlayUrl.trim() && !busMediaUrl) {
+              api.log.warn('Rejected disallowed bus mediaOverlayUrl')
+            }
+            const mediaOverlayUrl = busMediaUrl || (baseRule ? baseRule.mediaOverlayUrl : null)
             const mediaKind =
               input.mediaKind === 'image' || input.mediaKind === 'video'
                 ? input.mediaKind

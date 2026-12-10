@@ -589,11 +589,23 @@
         [1500, 'Broadcaster', 'Broadcaster']
       ]
       const STATUS = { connected: 'Connected', connecting: 'Connecting', reconnecting: 'Reconnecting', error: 'Error', disconnected: 'Not connected' }
-      const ICON = {
-        alert: '<svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
-        check: '<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
-        edit: '<svg class="i" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
-        trash: '<svg class="i" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+      const SVG_NS = 'http://www.w3.org/2000/svg'
+      const ICON_PATHS = {
+        alert: ['M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9', 'M10.3 21a1.94 1.94 0 0 0 3.4 0'],
+        check: ['M20 6 9 17l-5-5'],
+        edit: ['M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'],
+        trash: ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2']
+      }
+      function svgIcon(name) {
+        const svg = document.createElementNS(SVG_NS, 'svg')
+        svg.setAttribute('class', 'i')
+        svg.setAttribute('viewBox', '0 0 24 24')
+        for (const d of (ICON_PATHS[name] || [])) {
+          const p = document.createElementNS(SVG_NS, 'path')
+          p.setAttribute('d', d)
+          svg.appendChild(p)
+        }
+        return svg
       }
 
       const store = {
@@ -677,13 +689,17 @@
         node.hidden = !msg
       }
       const flashTimers = new WeakMap()
+      const flashOriginals = new WeakMap()
       function flash(btn, label) {
-        if (!btn.dataset.label) btn.dataset.label = btn.innerHTML
-        btn.innerHTML = ICON.check + '<span>' + label + '</span>'
+        if (!flashOriginals.has(btn)) {
+          flashOriginals.set(btn, Array.from(btn.childNodes).map((n) => n.cloneNode(true)))
+        }
+        btn.replaceChildren(svgIcon('check'), el('span', '', String(label)))
         btn.classList.add('done')
         clearTimeout(flashTimers.get(btn))
         flashTimers.set(btn, setTimeout(() => {
-          btn.innerHTML = btn.dataset.label
+          const orig = flashOriginals.get(btn) || []
+          btn.replaceChildren(...orig.map((n) => n.cloneNode(true)))
           btn.classList.remove('done')
         }, 1400))
       }
@@ -864,7 +880,7 @@
           rb.dataset.replay = t.id
           rb.title = 'Send to Stream Alerts'
           rb.setAttribute('aria-label', 'Send ' + t.username + "'s tip to Stream Alerts")
-          rb.innerHTML = okIds.has(t.id) ? ICON.check : ICON.alert
+          rb.replaceChildren(svgIcon(okIds.has(t.id) ? 'check' : 'alert'))
           r1.appendChild(rb)
           li.appendChild(r1)
           if (t.message) li.appendChild(el('div', 'msg', t.message))
@@ -880,8 +896,8 @@
           try {
             await call('replayTipToAlerts', { tipId: btn.dataset.replay })
             btn.classList.add('ok')
-            btn.innerHTML = ICON.check
-            setTimeout(() => { btn.classList.remove('ok'); btn.innerHTML = ICON.alert }, 1600)
+            btn.replaceChildren(svgIcon('check'))
+            setTimeout(() => { btn.classList.remove('ok'); btn.replaceChildren(svgIcon('alert')) }, 1600)
           } catch (err) { toast(errText(err), true) }
         })
       })
@@ -903,7 +919,7 @@
         edit.dataset.edit = id
         edit.title = 'Edit'
         edit.setAttribute('aria-label', 'Edit ' + name)
-        edit.innerHTML = ICON.edit
+        edit.replaceChildren(svgIcon('edit'))
         const del = el('button', 'ib del')
         del.type = 'button'
         del.dataset.del = id
@@ -915,7 +931,7 @@
         } else {
           del.title = 'Delete'
           del.setAttribute('aria-label', 'Delete ' + name)
-          del.innerHTML = ICON.trash
+          del.replaceChildren(svgIcon('trash'))
         }
         acts.appendChild(edit)
         acts.appendChild(del)

@@ -12,6 +12,7 @@ Community plugin authors can host their own plugin collections using this same l
 
 - **Sponsor Slideshow** (`plugins/sponsor-slideshow`) — Upload PNG, JPG, WebP, GIF, WebM, or MP4 sponsor banners locally and cycle them in an OBS Browser Source on a continuous or periodic schedule with live deck controls and `!sponsors`.
 - **Stream Alerts & Goals** (`plugins/stream-alerts`) — Real-time local OBS Browser Source alert box and live Sub/Follower/Bits Goal Bar with queue controls, per-event custom media/audio, and built-in Web Audio synth chimes.
+- **StreamElements** (`plugins/streamelements`) — Manage StreamElements live tips (pushed directly into Stagehand's Activity Feed), chatbot commands, timers, loyalty points leaderboard, and Bot Say, with optional forwarding to Stream Alerts & Automations.
 - **Automations** (`plugins/automations`) — Visual "When → Do" rule engine connecting Twitch events, chat commands, global hotkeys, stream status, and every plugin's cross-plugin bus actions.
 - **Chat Commands** (`plugins/chat-commands`) — Searchable table of every `!command` across Stagehand (custom responses + commands registered by other plugins) with an instant quick-add bar, template variables, role gating, cooldowns, and usage counters.
 - **Chat Timers** (`plugins/chat-timers`) — Scheduled recurring Twitch chat messages gated by interval, minimum chat activity, and live status so you never spam a quiet chat.

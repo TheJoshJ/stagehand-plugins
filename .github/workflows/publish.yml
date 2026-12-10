@@ -16,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'plugins/**'
+      - 'scripts/package-plugins.mjs'
       - '.github/workflows/publish.yml'
   workflow_dispatch:
 
@@ -35,66 +36,7 @@ jobs:
       - name: Package plugins and generate plugins.json
         env:
           REPO: ${{ github.repository }}
-        run: |
-          mkdir -p dist-zips
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
-            const crypto = require("crypto");
-            const { execSync } = require("child_process");
-
-            const repo = process.env.REPO;
-            const pluginsRoot = path.resolve("plugins");
-            const dirs = fs.readdirSync(pluginsRoot, { withFileTypes: true })
-              .filter((d) => d.isDirectory())
-              .sort((a, b) => a.name.localeCompare(b.name));
-            const entries = [];
-
-            for (const dir of dirs) {
-              const pluginDir = path.join(pluginsRoot, dir.name);
-              const manifestPath = path.join(pluginDir, "plugin.json");
-              if (!fs.existsSync(manifestPath)) continue;
-              const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-              const zipName = `${manifest.id}-v${manifest.version}.zip`;
-              const zipPath = path.resolve("dist-zips", zipName);
-              execSync(`cd "${pluginDir}" && zip -r "${zipPath}" .`, { stdio: "inherit" });
-              const sha256 = crypto.createHash("sha256").update(fs.readFileSync(zipPath)).digest("hex");
-
-              let bannerUrl = manifest.bannerUrl;
-              if (!bannerUrl) {
-                for (const candidate of ["banner.png", "banner.webp", "banner.jpg"]) {
-                  if (fs.existsSync(path.join(pluginDir, candidate))) {
-                    bannerUrl = `https://raw.githubusercontent.com/${repo}/main/plugins/${dir.name}/${candidate}`;
-                    break;
-                  }
-                }
-              }
-
-              const entry = {
-                id: manifest.id,
-                name: manifest.name,
-                version: manifest.version,
-                description: manifest.description,
-                author: manifest.author,
-                homepage: manifest.homepage,
-                icon: manifest.icon,
-                bannerUrl,
-                tags: Array.isArray(manifest.tags) && manifest.tags.length > 0 ? manifest.tags : undefined,
-                screenshots: Array.isArray(manifest.screenshots) && manifest.screenshots.length > 0 ? manifest.screenshots : undefined,
-                changelog: typeof manifest.changelog === "string" && manifest.changelog.trim() ? manifest.changelog.trim() : undefined,
-                permissions: manifest.permissions || [],
-                downloadUrl: `https://github.com/${repo}/releases/download/plugins-latest/${zipName}`,
-                sha256
-              };
-              for (const k of Object.keys(entry)) {
-                if (entry[k] === undefined) delete entry[k];
-              }
-              entries.push(entry);
-            }
-
-            const feed = { name: repo.split("/")[1] || "Plugins", plugins: entries };
-            fs.writeFileSync("plugins.json", JSON.stringify(feed, null, 2) + "\n");
-          '
+        run: node scripts/package-plugins.mjs
 
       - name: Upload plugin zips to GitHub Release
         env:
