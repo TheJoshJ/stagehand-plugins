@@ -7,16 +7,16 @@
   <style>
     :root {
       color-scheme: dark;
-      --canvas: #0c0c0b;
-      --surface: #151514;
-      --hover: #1e1e1d;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --surface: var(--sh-surface, #151514);
+      --hover: var(--sh-hover, #1e1e1d);
       --hairline: #1f1f1e;
-      --border: #2a2a28;
+      --border: var(--sh-line, #2a2a28);
       --border-hi: #3a3a37;
-      --fg: #f5f4f0;
+      --fg: var(--sh-ink, #f5f4f0);
       --muted: #8c8b85;
       --faint: #5c5b56;
-      --accent: #c83232;
+      --accent: var(--sh-primary, #c83232);
       --accent-hi: #d63c3c;
       --danger-fg: #e07a72;
     }
@@ -363,9 +363,18 @@
     .status .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .status.err { color: var(--danger-fg); }
     .status svg.i { width: 13px; height: 13px; }
+    @media (max-width: 680px) {
+      .cols { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; overflow-y: auto; }
+      .col { min-height: 0; }
+      .col + .col { border-left: 0; border-top: 1px solid var(--hairline); }
+      .col .scroll { flex: auto; max-height: 55vh; }
+      .sec-head { height: auto; min-height: 44px; flex-wrap: wrap; }
+      .frow { flex-wrap: wrap; }
+    }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 7.5A5 5 0 0 0 4.2 4.6L3 6" /><path d="M3 2.8V6h3.2" /><path d="M3 8.5a5 5 0 0 0 8.8 2.9L13 10" /><path d="M13 13.2V10H9.8" /></symbol>
     <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" /></symbol>

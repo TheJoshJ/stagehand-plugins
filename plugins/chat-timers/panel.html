@@ -7,18 +7,18 @@
   <style>
     :root {
       color-scheme: dark;
-      --canvas: #0c0c0b;
-      --surface: #151514;
-      --hover: #1e1e1d;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --surface: var(--sh-surface, #151514);
+      --hover: var(--sh-hover, #1e1e1d);
       --row: #111110;
-      --line: #1f1f1e;
-      --ctl: #2a2a28;
+      --line: var(--sh-line, #1f1f1e);
+      --ctl: var(--sh-line, #2a2a28);
       --ctl-hi: #383835;
-      --fg: #f5f4f0;
+      --fg: var(--sh-ink, #f5f4f0);
       --fg-2: #d6d5d0;
       --muted: #8c8b85;
       --faint: #5c5b56;
-      --accent: #c83232;
+      --accent: var(--sh-primary, #c83232);
       --accent-hi: #b02b2b;
       --accent-tint: #1d1414;
       --amber: #e0a33a;
@@ -220,7 +220,7 @@
     .list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
     .grid {
       display: grid;
-      grid-template-columns: 26px minmax(0, 1fr) 128px 76px 40px 146px;
+      grid-template-columns: 32px minmax(0, 1fr) 128px 76px 40px 146px;
       grid-template-areas: 'sw name sched due uses act';
       column-gap: 12px;
       align-items: center;
@@ -268,7 +268,7 @@
     }
     .msg .v { color: var(--var); font-family: var(--mono); font-size: 11.5px; }
     .meta { display: none; margin-top: 2px; color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .off .nm, .off .msg, .off .c-sched, .off .c-uses, .off .meta { opacity: 0.45; }
+    .off .nm, .off .msg, .off .c-sched, .off .c-uses, .off .meta { color: var(--muted); opacity: 0.85; }
 
     .cd { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
     .cd.lines, .cd.offline { color: var(--muted); }
@@ -338,7 +338,7 @@
 
     /* ---------- Responsive ---------- */
     @media (max-width: 859px) {
-      .grid { grid-template-columns: 26px minmax(0, 1fr) 112px 72px 36px 84px; }
+      .grid { grid-template-columns: 32px minmax(0, 1fr) 112px 72px 36px 84px; }
       .act-btn { width: 26px; height: 24px; padding: 0; }
       .act-btn svg.i { display: block; }
       .act-btn .t { display: none; }
@@ -348,7 +348,7 @@
       .c-act.arming .act-btn:not(.armed) { display: none; }
     }
     @media (max-width: 679px) {
-      .grid { grid-template-columns: 26px minmax(0, 1fr) 68px 84px; grid-template-areas: 'sw name due act'; }
+      .grid { grid-template-columns: 32px minmax(0, 1fr) 68px 84px; grid-template-areas: 'sw name due act'; }
       .c-sched, .c-uses { display: none; }
       .meta { display: block; }
       .d-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -364,7 +364,7 @@
       }
       .qa-opt { width: 28px; padding: 0; }
       .qa-opt .t { display: none; }
-      .grid { grid-template-columns: 22px minmax(0, 1fr) auto 84px; column-gap: 8px; }
+      .grid { grid-template-columns: 32px minmax(0, 1fr) auto 84px; column-gap: 8px; }
       .thead { display: none; }
       .tab { padding: 0 6px; }
       .strip { gap: 8px; }
@@ -377,8 +377,9 @@
       .top { gap: 8px; }
     }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <div id="app">
     <div class="top" id="top">
       <div class="live" id="live" role="status" aria-live="polite">

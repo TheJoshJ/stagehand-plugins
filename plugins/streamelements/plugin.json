@@ -1,7 +1,7 @@
 {
   "id": "streamelements",
   "name": "StreamElements",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Manage StreamElements live tips, chatbot commands, timers, loyalty points, and bot messages from Stagehand — with real-time donations pushed straight into Stagehand's Activity Feed.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/streamelements",
@@ -12,7 +12,7 @@
     "Donations",
     "Chat"
   ],
-  "changelog": "v1.0.1\n- Replaced innerHTML in panel.html with safe DOM node construction\n\nv1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
+  "changelog": "v1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Replaced innerHTML in panel.html with safe DOM node construction\n\nv1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
   "icon": {
     "type": "heroicon",
     "name": "CurrencyDollarIcon"

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'plugins/**'
+      - 'sdk/__ui__/**'
       - 'scripts/**'
 
 permissions:

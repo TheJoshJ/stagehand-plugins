@@ -6,19 +6,19 @@
   <title>Stream Alerts &amp; Goals</title>
   <style>
     :root {
-      --canvas: #0c0c0b;
-      --surface: #151514;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --surface: var(--sh-surface, #151514);
       --sunk: #0f0f0e;
-      --hover: #1c1c1b;
+      --hover: var(--sh-hover, #1c1c1b);
       --sel: #222220;
       --hairline: #1f1f1e;
-      --border: #2a2a28;
+      --border: var(--sh-line, #2a2a28);
       --border-hi: #3a3936;
-      --fg: #f5f4f0;
+      --fg: var(--sh-ink, #f5f4f0);
       --fg-2: #d6d5d0;
       --muted: #8c8b85;
       --faint: #5c5b56;
-      --accent: #e53935;
+      --accent: var(--sh-primary, #e53935);
       --accent-hover: #c9302c;
       --accent-soft: #f2a09d;
       --font: 'StagehandAlertsFigtree', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -586,8 +586,9 @@
       @keyframes rise { from { opacity: 0; transform: translateY(3px); } }
     }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <header class="top">
     <div class="tabs" role="tablist" aria-label="Sections">
       <button class="tab" id="tab-alerts" role="tab" type="button" data-tab="alerts" aria-selected="true" aria-controls="pane-alerts">Alerts</button>

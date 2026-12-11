@@ -1,0 +1,43 @@
+@import url("./stagehand.css");
+
+/* Existing panels keep their dimensions, shortcut targets and state selectors. */
+body.sh-plugin {
+  --font: var(--sh-font);
+  font-family: var(--sh-font);
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--sh-primary);
+}
+.sh-plugin label:is(.tog,.switch) input + .track,
+.sh-plugin button:is(.sw,.switch,.sw-t)[role=switch] {
+  position: relative;
+  border: 0;
+  min-width: 32px;
+  box-shadow: none;
+}
+.sh-plugin label:is(.tog,.switch) input + .track::after,
+.sh-plugin button:is(.sw,.switch,.sw-t)[role=switch]::after {
+  position: absolute;
+  inset: 2px auto auto 2px;
+  transform: none;
+}
+.sh-plugin button:is(.btn, .icon-btn, .ghost-btn, .btn-sm, .txtbtn):enabled:hover {
+  filter: brightness(1.15);
+}
+.sh-plugin button:is(.icon-btn,.ghost-btn,.ghost,.quiet):enabled:hover {
+  color: var(--sh-ink);
+  background-color: var(--sh-hover);
+}
+.sh-plugin button[role=tab] {
+  font: 550 12px var(--sh-font);
+  color: var(--sh-muted);
+}
+.sh-plugin button[role=tab][aria-selected=true] { color: var(--sh-ink) }
+.sh-plugin :is(button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--sh-ring);
+  outline-offset: 1px;
+}
+.sh-plugin :is(input,textarea,select):is([aria-invalid=true],.bad) { border-color: var(--sh-danger) }
+.sh-plugin :is(input,textarea)::placeholder { color: #96958d }
+@media (prefers-reduced-motion: reduce) {
+  .sh-plugin button, .sh-plugin button::after { transition: none }
+}

@@ -8,13 +8,21 @@ Stagehand automatically includes `TheJoshJ/stagehand-plugins` as its built-in pl
 
 Community plugin authors can host their own plugin collections using this same layout (or publish standalone single-plugin repositories) and share `owner/repo` for anyone to add under **Plugins → Sources**.
 
+## Stagehand UI
+
+New panels can load the host library from `/__ui__/v1/stagehand.css` and use native elements with `sh-btn`, `sh-input` and `sh-switch` inside a `sh` container. The starter panel shows a minimal example.
+
+Existing official panels load `/__ui__/v1/plugins.css` after their local styles with `class="sh-plugin"` on the body. This maps existing controls to the shared styles while keeping the original layouts and local fallbacks for older hosts. Browser-source overlays are independently themed.
+
+The publisher includes the CSS, Figtree font and license from `sdk/__ui__/v1` in every ZIP for Stagehand 0.3.2. Refresh this snapshot from Core’s `plugin-ui/v1` when updating the fallback.
+
 ## Official Plugins
 
 - **Sponsor Slideshow** (`plugins/sponsor-slideshow`) — Upload PNG, JPG, WebP, GIF, WebM, or MP4 sponsor banners locally and cycle them in an OBS Browser Source on a continuous or periodic schedule with live deck controls and `!sponsors`.
 - **Stream Alerts & Goals** (`plugins/stream-alerts`) — Real-time local OBS Browser Source alert box and live Sub/Follower/Bits Goal Bar with queue controls, per-event custom media/audio, and built-in Web Audio synth chimes.
 - **StreamElements** (`plugins/streamelements`) — Manage StreamElements live tips (pushed directly into Stagehand's Activity Feed), chatbot commands, timers, loyalty points leaderboard, and Bot Say, with optional forwarding to Stream Alerts & Automations.
 - **Automations** (`plugins/automations`) — Visual "When → Do" rule engine connecting Twitch events, chat commands, global hotkeys, stream status, and every plugin's cross-plugin bus actions.
-- **Chat Commands** (`plugins/chat-commands`) — Searchable table of every `!command` across Stagehand (custom responses + commands registered by other plugins) with an instant quick-add bar, template variables, role gating, cooldowns, and usage counters.
+- **Chat Commands** (`plugins/chat-commands`) — Searchable list of every `!command` across Stagehand (custom responses + commands registered by other plugins) with an expandable Add command form, template variables, role gating, cooldowns, and usage counters.
 - **Chat Timers** (`plugins/chat-timers`) — Scheduled recurring Twitch chat messages gated by interval, minimum chat activity, and live status so you never spam a quiet chat.
 - **Polls & Giveaways** (`plugins/polls-giveaways`) — Saved Twitch Poll and Prediction presets with 1-click launch, plus a weighted Chat Giveaway / Raffle manager (`!enter`) and animated OBS winner overlay.
 - **Soundboard & TTS** (`plugins/soundboard-tts`) — Tactile soundboard pads (built-in SFX + custom uploaded audio), 4 global hotkey slots, Channel Point audio triggers, and a live TTS queue routed through one OBS Browser Source.

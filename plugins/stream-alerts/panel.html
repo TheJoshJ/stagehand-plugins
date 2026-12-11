@@ -14,17 +14,17 @@
     }
     :root {
       color-scheme: dark;
-      --canvas: #0c0c0b;
-      --key: #151514;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --key: var(--sh-surface, #151514);
       --key-hi: #191918;
       --key-hover: #1c1c1b;
       --hairline: #1f1f1e;
-      --border: #2a2a28;
-      --fg: #f5f4f0;
+      --border: var(--sh-line, #2a2a28);
+      --fg: var(--sh-ink, #f5f4f0);
       --fg-2: #d6d5d0;
       --muted: #8c8b85;
       --faint: #5c5b56;
-      --accent: #e53935;
+      --accent: var(--sh-primary, #e53935);
       --accent-tint: #201212;
       --accent-soft: #f4a5a3;
       --live: #34d399;
@@ -392,8 +392,9 @@
       .key, .gbar i { transition: none; }
     }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <div id="app"></div>
   <div id="note" class="note" role="status" hidden></div>
 

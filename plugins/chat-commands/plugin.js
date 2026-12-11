@@ -17,6 +17,7 @@
 
   const VARIABLES = [
     { token: '{user}', label: 'Chatter name', example: 'TheJoshJ' },
+    { token: '{channel}', label: 'Channel name', example: 'TheRSGuy' },
     { token: '{target}', label: 'First @target', example: 'Alex' },
     { token: '{args}', label: 'Everything after trigger', example: 'hello world' },
     { token: '{count}', label: 'Times used', example: '42' },
@@ -439,6 +440,7 @@
     return {
       custom: customList,
       all,
+      defaultCooldown: getDefaultCooldown(),
       variables: VARIABLES.slice()
     }
   }
@@ -957,32 +959,11 @@
       }
 
       const streamInfo = await getStreamInfo(true)
-      const sampleUser = lastKnownChannel || 'TheJoshJ'
-      const sampleInvocation = {
-        trigger: cmd.trigger,
-        matchedAlias: cmd.trigger,
-        args: ['Alex'],
-        rawArgs: 'hello world',
-        target: 'Alex',
-        message: {
-          id: '',
-          timestamp: Date.now(),
-          userId: '0',
-          userName: sampleUser.toLowerCase(),
-          userDisplayName: sampleUser,
-          color: '#9146FF',
-          text: cmd.trigger + ' hello world',
-          isBroadcaster: true,
-          isMod: true,
-          isVip: false,
-          isSubscriber: true
-        }
-      }
-
+      const name = lastKnownChannel || streamInfo?.userDisplayName || streamInfo?.userName || ''
       const preview = renderResponse(cmd.response, {
-        invocation: sampleInvocation,
+        invocation: { trigger: cmd.trigger, message: { userDisplayName: name, userName: name } },
         streamInfo,
-        cmd
+        cmd: { ...cmd, usageCount: cmd.usageCount + 1 }
       })
 
       if (input.sendToChat) {

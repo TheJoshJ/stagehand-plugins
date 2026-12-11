@@ -14,19 +14,19 @@
     }
     :root {
       color-scheme: dark;
-      --canvas: #0c0c0b;
-      --key: #141413;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --key: var(--sh-surface, #141413);
       --key-hi: #181817;
       --key-hover: #1c1c1b;
       --hairline: #1f1f1e;
-      --border: #2a2a28;
+      --border: var(--sh-line, #2a2a28);
       --key-edge: #252523;
-      --fg: #f5f4f0;
+      --fg: var(--sh-ink, #f5f4f0);
       --fg-2: #d6d5d0;
       --fg-70: rgba(245, 244, 240, 0.7);
       --muted: #8c8b85;
       --faint: #5c5b56;
-      --accent: #c83232;
+      --accent: var(--sh-primary, #c83232);
       --accent-hover: #b02b2b;
       --accent-tint: #1f1212;
       --accent-soft: #f0a3a3;
@@ -560,7 +560,7 @@
     /* Fader: the input overhangs 4.5px each side so the thumb's centre travels
        exactly 0..100% of the pad — the same span as the VU meter above it. */
     .a-fader { height: 18px; margin-top: 5px; min-width: 0; }
-    input.fader {
+    input.fader:not([aria-orientation=vertical]) {
       --t: 1;
       --fill: var(--muted);
       display: block;
@@ -572,9 +572,9 @@
       -webkit-appearance: none;
       appearance: none;
     }
-    .amp.muted input.fader { --fill: var(--faint); }
-    input.fader:focus { outline: none; }
-    input.fader::-webkit-slider-runnable-track {
+    .amp.muted input.fader:not([aria-orientation=vertical]) { --fill: var(--faint); }
+    input.fader:not([aria-orientation=vertical]):focus { outline: none; }
+    input.fader:not([aria-orientation=vertical])::-webkit-slider-runnable-track {
       height: 4px;
       border-radius: 2px;
       background: linear-gradient(90deg,
@@ -585,7 +585,7 @@
         #262624 calc(100% - 4.5px),
         transparent calc(100% - 4.5px));
     }
-    input.fader::-webkit-slider-thumb {
+    input.fader:not([aria-orientation=vertical])::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
       width: 9px;
@@ -596,10 +596,10 @@
       border: 0;
       box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 1px 1px rgba(0, 0, 0, 0.5);
     }
-    input.fader:hover::-webkit-slider-thumb { background: #fff; }
-    input.fader:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 0 3px var(--muted); }
-    input.fader:active::-webkit-slider-thumb { background: #e8e7e2; }
-    .amp.muted input.fader::-webkit-slider-thumb { background: #bdbcb6; }
+    input.fader:not([aria-orientation=vertical]):hover::-webkit-slider-thumb { background: #fff; }
+    input.fader:not([aria-orientation=vertical]):focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 0 3px var(--muted); }
+    input.fader:not([aria-orientation=vertical]):active::-webkit-slider-thumb { background: #e8e7e2; }
+    .amp.muted input.fader:not([aria-orientation=vertical])::-webkit-slider-thumb { background: #bdbcb6; }
 
     /* ---------- Audio context menu ---------- */
     .ctx {
@@ -813,9 +813,40 @@
       .gl, .gl-card, .ctx, .out.saved .out-main::before { animation: none; }
       .out.saved .out-main::before { opacity: 0; }
     }
+    .head:has(.layout-toggle), .head .tools { flex-wrap: wrap; }
+    .head .layout-toggle { cursor: pointer; }
+    .audio.vertical {
+      --sh-fader-height: 160px;
+      grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+    }
+    .vertical .amp {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) 26px minmax(0,1fr);
+      grid-template-rows: auto var(--sh-fader-height) auto;
+      align-items: center;
+    }
+    .vertical .a-hit { grid-column: 1 / -1; }
+    .vertical .a-badge { display: none; }
+    .vertical .a-fader { grid-area: 2 / 2; height: 100%; margin: 0; }
+    .vertical .vu {
+      grid-area: 2 / 1;
+      width: var(--sh-fader-height);
+      justify-self: end;
+      transform: translateX(50%) translateX(-6px) rotate(-90deg);
+    }
+    .vertical .sh-slider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 26px;
+      height: 100%;
+      margin: 0;
+      accent-color: var(--sh-primary, var(--accent));
+    }
+    .vertical .a-unhide { position: static; grid-area: 3 / 1 / 4 / -1; margin-top: 5px; }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <div id="app"></div>
   <div id="note" class="note" hidden></div>
   <div id="ctx" class="ctx" role="menu" hidden></div>
@@ -1095,6 +1126,7 @@
     // place, so state pushes and meter frames never tear down an active drag.
     const chans = new Map()
     let audioSig = null
+    let vertical = readPref('obs.verticalMixer', false)
     let dragName = null
     const volQ = new Map() // inputName -> { db, sent, last, timer }
     const volHold = new Map() // inputName -> timestamp until which incoming volume is ignored
@@ -1173,7 +1205,7 @@
           <button data-scope="scene" aria-pressed="${v.scope === 'scene'}" title="Only sources in the current scene">In scene</button>
           <button data-scope="all" aria-pressed="${v.scope === 'all'}" title="Every audio source in OBS">All</button>
         </span>`
-      return `<span>Audio</span><span class="count">${v.list.length}</span>${warn}<span class="tools">${chip}${seg}</span>`
+      return `<span>Audio</span><span class="count">${v.list.length}</span>${warn}<span class="tools">${chip}${seg}<button class="chip layout-toggle" data-act="mixer-layout" aria-pressed="${vertical}" aria-label="Vertical mixer" title="Toggle vertical faders">${vertical ? "Vertical" : "Horizontal"}</button></span>`
     }
 
     function audioBodyHtml(v) {
@@ -1183,7 +1215,7 @@
         }
         return '<div class="none">No audio sources</div>'
       }
-      return '<div class="audio">' + v.list.map(({ inp, pin, hid }) => `
+      return '<div class="audio' + (vertical ? ' vertical' : '') + '">' + v.list.map(({ inp, pin, hid }) => `
         <div class="amp ${pin ? 'pinned' : ''} ${hid ? 'hid' : ''}" data-name="${esc(inp.name)}">
           <button class="a-hit" data-mute="${esc(inp.name)}">
             <span class="a-ico"></span><span class="a-pin" ${pin ? 'title="Pinned"' : ''}>${pin ? icon('pin') : ''}</span><span class="a-badge"></span><span class="a-db"></span>
@@ -1192,7 +1224,7 @@
           ${hid ? `<button class="a-unhide" data-unhide="${esc(inp.name)}" title="Unhide ${esc(inp.name)}">Unhide</button>` : ''}
           <div class="vu" aria-hidden="true"><div class="vu-ramp"></div><div class="vu-pk"><i></i></div></div>
           <div class="a-fader">
-            <input type="range" class="fader" min="0" max="${T_STEPS}" step="1" value="${T_STEPS}" aria-label="${esc(inp.name)} volume" title="Double-click or Alt+click to reset to 0 dB · scroll to nudge (Shift for 0.1 dB)" />
+            <input type="range" class="fader sh-slider" aria-orientation="${vertical ? 'vertical' : 'horizontal'}" min="0" max="${T_STEPS}" step="1" value="${T_STEPS}" aria-label="${esc(inp.name)} volume" title="Double-click or Alt+click to reset to 0 dB · scroll to nudge (Shift for 0.1 dB)" />
           </div>
         </div>`).join('') + '</div>'
     }
@@ -1286,7 +1318,7 @@
     }
 
     function syncAudio(v) {
-      const sig = v.list.map((x) => x.inp.name + '\u0001' + audioKind(x.inp.kind) + (x.pin ? 'p' : '') + (x.hid ? 'h' : '')).join('\u0002') + '|' + v.scope + v.total
+      const sig = String(vertical) + v.list.map((x) => x.inp.name + '\u0001' + audioKind(x.inp.kind) + (x.pin ? 'p' : '') + (x.hid ? 'h' : '')).join('\u0002') + '|' + v.scope + v.total
       const body = document.getElementById('rAudioBody')
       if (sig !== audioSig || !body.firstElementChild) {
         // Defer a structural rebuild while a fader is held so the drag survives.
@@ -1828,6 +1860,11 @@
             return run('toggle-replay', () => call('obs:toggle-replay'))
           }
           return arm('replay')
+        case 'mixer-layout':
+          vertical = !vertical
+          writePref('obs.verticalMixer', vertical)
+          render()
+          return
         case 'show-hidden':
           return setScope('all')
       }

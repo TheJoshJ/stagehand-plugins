@@ -6,17 +6,17 @@
   <title>Soundboard &amp; TTS</title>
   <style>
     :root {
-      --canvas: #0c0c0b;
-      --surface: #141413;
-      --raised: #191918;
-      --hover: #1c1c1b;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --surface: var(--sh-surface, #141413);
+      --raised: var(--sh-surface, #191918);
+      --hover: var(--sh-hover, #1c1c1b);
       --hairline: #1f1f1e;
-      --border: #262624;
+      --border: var(--sh-line, #262624);
       --border-strong: #33322f;
-      --fg: #faf9f5;
+      --fg: var(--sh-ink, #faf9f5);
       --muted: #8f8d87;
       --faint: #5e5c57;
-      --accent: #e53935;
+      --accent: var(--sh-primary, #e53935);
       --accent-hover: #cc2f2c;
       --accent-press: #b52a27;
       --accent-tint: #1e1312;
@@ -216,16 +216,14 @@
       min-height: 108px;
       border: 1px solid var(--border);
       border-radius: 5px;
-      background: linear-gradient(180deg, color-mix(in srgb, var(--c) 7%, transparent), transparent 55%), var(--surface);
+      background: color-mix(in srgb, var(--c) 5%, var(--sh-surface, var(--surface)));
+      border-color: color-mix(in srgb, var(--c) 22%, var(--border));
       overflow: hidden;
       transition: border-color 0.12s, transform 0.07s;
     }
-    .pad::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--c); z-index: 2; pointer-events: none; transition: height 0.07s; }
-    .pad::after { content: ''; position: absolute; left: 0; top: 0; width: 2px; height: 22px; background: var(--c); z-index: 2; pointer-events: none; }
     .pad:hover { border-color: var(--border-strong); }
     .pad.editing { border-color: color-mix(in srgb, var(--c) 70%, var(--border)); }
     .pad.pressing { transform: translateY(1px) scale(0.985); }
-    .pad.pressing::before { height: 3px; }
     .pad.fired .pad-play { animation: fire 480ms ease-out; }
     @keyframes fire {
       0% { background: color-mix(in srgb, var(--c) 26%, transparent); }
@@ -384,8 +382,9 @@
       *, *::before, *::after { animation-duration: 0.001ms !important; transition: none !important; }
     }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <div id="app">
     <!-- ===== Audio deck bar ===== -->
     <header class="deck">

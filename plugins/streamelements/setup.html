@@ -14,17 +14,17 @@
     }
     :root {
       color-scheme: dark;
-      --canvas: #0c0c0b;
-      --raised: #151514;
-      --hover: #1c1c1b;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --raised: var(--sh-surface, #151514);
+      --hover: var(--sh-hover, #1c1c1b);
       --hairline: #1f1f1e;
-      --border: #2a2a28;
+      --border: var(--sh-line, #2a2a28);
       --border-hi: #3a3936;
-      --fg: #faf9f5;
+      --fg: var(--sh-ink, #faf9f5);
       --fg-2: #d6d5d0;
       --sec: #a3a29e;
       --muted: #6f6e6a;
-      --accent: #e53935;
+      --accent: var(--sh-primary, #e53935);
       --accent-hover: #cc2f2c;
       --accent-soft: #f2a09d;
       --money: #10b981;
@@ -203,8 +203,9 @@
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
     .toast.err { color: var(--accent-soft); }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <main class="wrap" id="wrap">
     <section aria-label="Connection">
       <div class="conn">

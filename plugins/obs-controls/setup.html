@@ -13,20 +13,20 @@
       font-display: swap;
     }
     :root {
-      --canvas: #0c0c0b;
-      --key: #141413;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --key: var(--sh-surface, #141413);
       --key-hi: #181817;
       --key-hover: #1c1c1b;
       --sunk: #0f0f0e;
       --hairline: #1f1f1e;
       --edge: #262624;
-      --border: #2a2a28;
+      --border: var(--sh-line, #2a2a28);
       --border-hi: #3a3936;
-      --fg: #f5f4f0;
+      --fg: var(--sh-ink, #f5f4f0);
       --fg-2: #d6d5d0;
       --muted: #8c8b85;
       --faint: #5c5b56;
-      --accent: #c83232;
+      --accent: var(--sh-primary, #c83232);
       --accent-hover: #b02b2b;
       --accent-soft: #f0a3a3;
       --live: #34d399;
@@ -472,8 +472,9 @@
       border-radius: 8px;
     }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <header id="strip" class="strip" aria-live="polite"></header>
 
   <div class="main">

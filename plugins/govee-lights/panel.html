@@ -7,16 +7,16 @@
   <style>
     :root {
       color-scheme: dark;
-      --canvas: #0c0c0b;
-      --surface: #151514;
-      --hover: #1e1e1d;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --surface: var(--sh-surface, #151514);
+      --hover: var(--sh-hover, #1e1e1d);
       --hairline: #1f1f1e;
-      --border: #2a2a28;
+      --border: var(--sh-line, #2a2a28);
       --border-hi: #3a3a37;
-      --fg: #f5f4f0;
+      --fg: var(--sh-ink, #f5f4f0);
       --muted: #8c8b85;
       --faint: #5c5b56;
-      --accent: #c83232;
+      --accent: var(--sh-primary, #c83232);
       --accent-hi: #d63c3c;
       --danger-fg: #e07a72;
     }
@@ -241,8 +241,9 @@
     .status.err { color: var(--danger-fg); }
     .status svg.i { width: 13px; height: 13px; }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 2.2v5.3" /><path d="M4.7 4.3a5 5 0 1 0 6.6 0" /></symbol>
     <symbol id="i-sliders" viewBox="0 0 16 16"><path d="M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7" /><rect x="9.5" y="3" width="3" height="3" rx="0.8" /><rect x="3.5" y="10" width="3" height="3" rx="0.8" /></symbol>

@@ -1,7 +1,7 @@
 {
   "id": "sponsor-slideshow",
   "name": "Sponsor Slideshow",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Upload sponsor logos, promo cards, GIFs, or videos and cycle them cleanly in an OBS Browser Source on a continuous or periodic schedule.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/sponsor-slideshow",
@@ -12,7 +12,7 @@
     "Sponsors",
     "Media"
   ],
-  "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Upload PNG, JPG, WebP, GIF, WebM, and MP4 sponsor slides locally\n- Continuous rotation or periodic cadence (e.g. show for 15s every 10 minutes)\n- Live Next/Prev/Pause/Show-Now deck, optional chat promo post, and OBS Browser Source",
+  "changelog": "v1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Upload PNG, JPG, WebP, GIF, WebM, and MP4 sponsor slides locally\n- Continuous rotation or periodic cadence (e.g. show for 15s every 10 minutes)\n- Live Next/Prev/Pause/Show-Now deck, optional chat promo post, and OBS Browser Source",
   "icon": {
     "type": "heroicon",
     "name": "PhotoIcon"

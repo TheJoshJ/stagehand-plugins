@@ -39,12 +39,13 @@
     }
     button:hover { background: #b42a2a; }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/stagehand.css">
 </head>
-<body>
+<body class="sh">
   <div class="card">
     <div id="greeting" style="color:#8a8a85;font-size:12px">Loading…</div>
     <div id="count" class="count">0</div>
-    <button id="incBtn">+1 Click</button>
+    <button class="sh-btn" id="incBtn">+1 Click</button>
   </div>
   <script>
     const api = window.stagehandPlugin
@@ -53,7 +54,7 @@
       document.getElementById('count').textContent = String(s.count)
     }
     api.ipc.on('state', render)
-    api.ipc.invoke('get-state').then(render)
+    api.ipc.invoke('get-state').then(result => { if (result.ok) render(result.data) })
     document.getElementById('incBtn').addEventListener('click', () => {
       api.ipc.invoke('increment')
     })

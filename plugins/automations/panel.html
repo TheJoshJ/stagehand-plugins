@@ -7,17 +7,17 @@
   <style>
     :root {
       color-scheme: dark;
-      --canvas: #0c0c0b;
-      --surface: #151514;
-      --hover: #1e1e1d;
-      --line: #1f1f1e;
-      --ctl: #2a2a28;
+      --canvas: var(--sh-canvas, #0c0c0b);
+      --surface: var(--sh-surface, #151514);
+      --hover: var(--sh-hover, #1e1e1d);
+      --line: var(--sh-line, #1f1f1e);
+      --ctl: var(--sh-line, #2a2a28);
       --ctl-strong: #383835;
-      --fg: #f5f4f0;
+      --fg: var(--sh-ink, #f5f4f0);
       --body: #d6d5d0;
       --muted: #8c8b85;
       --faint: #5c5b56;
-      --accent: #c83232;
+      --accent: var(--sh-primary, #c83232);
       --accent-hi: #b02b2b;
       --accent-text: #e46a6a;
       --accent-tint: #1d1414;
@@ -350,8 +350,9 @@
       .lg-detail { padding-left: calc(var(--pad) + 58px); }
     }
   </style>
+  <link rel="stylesheet" href="/__ui__/v1/plugins.css">
 </head>
-<body>
+<body class="sh-plugin">
   <div id="app">
     <!-- Main tabbed view -->
     <div class="view" id="mainView">

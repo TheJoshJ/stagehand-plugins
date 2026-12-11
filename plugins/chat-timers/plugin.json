@@ -1,7 +1,7 @@
 {
   "id": "chat-timers",
   "name": "Chat Timers",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Schedule recurring Twitch chat messages gated by interval, minimum chat activity, and live status so you never spam a quiet chat.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-timers",
@@ -11,7 +11,7 @@
     "Timers",
     "Automation"
   ],
-  "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Scheduled chat messages with interval (minutes) and minimum chat-line gating\n- Automatic pause when stream is offline (with per-timer override)\n- Quick-add bar, live next-fire countdown, Send Now, and template variables",
+  "changelog": "v1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Scheduled chat messages with interval (minutes) and minimum chat-line gating\n- Automatic pause when stream is offline (with per-timer override)\n- Quick-add bar, live next-fire countdown, Send Now, and template variables",
   "icon": {
     "type": "heroicon",
     "name": "ClockIcon"
