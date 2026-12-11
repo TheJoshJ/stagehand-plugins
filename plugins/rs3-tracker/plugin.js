@@ -147,9 +147,22 @@
     state.accountLabel = typeof settings.accountLabel === 'string' ? settings.accountLabel.trim() : ''
   }
 
+  const sessions = new Map()
+  function recordChange(payload, before, after, dropId = null) {
+    if (before === after) return
+    const id = payload.bossId
+    const session = sessions.get(id) || { kills: 0, history: [] }
+    const delta = !dropId && payload.delta != null ? Math.max(-session.kills, after - before) : 0
+    session.kills += delta
+    session.history.unshift({ dropId, before, after, delta })
+    session.history.splice(50)
+    sessions.set(id, session)
+  }
+
   function buildPayload() {
     return {
       ...state,
+      session: sessions.get(state.selectedBossId),
       overlayBaseUrl,
       updatedAt: Date.now()
     }
@@ -253,7 +266,9 @@
 
   handle('updateKc', async (payload) => {
     const entry = ensureBoss(requireId(payload.bossId, 'bossId'))
-    entry.kc = Math.max(0, nextValue(toCount(entry.kc), payload))
+    const before = toCount(entry.kc)
+    entry.kc = Math.max(0, nextValue(before, payload))
+    recordChange(payload, before, entry.kc)
     return persistAndBroadcast()
   })
 
@@ -261,6 +276,7 @@
     const entry = ensureBoss(requireId(payload.bossId, 'bossId'))
     const key = requireId(payload.dropId, 'dropId')
     const next = Math.max(0, nextValue(toCount(entry.drops[key]), payload))
+    recordChange(payload, toCount(entry.drops[key]), next, key)
     if (next === 0) {
       delete entry.drops[key]
     } else {
@@ -269,7 +285,21 @@
     return persistAndBroadcast()
   })
 
+  handle('undo', async ({ bossId }) => {
+    const session = sessions.get(bossId)
+    const change = session?.history.shift()
+    if (!change) throw new Error('Nothing to undo.')
+    const entry = ensureBoss(bossId)
+    if (change.dropId) {
+      if (change.before) entry.drops[change.dropId] = change.before
+      else delete entry.drops[change.dropId]
+    } else entry.kc = change.before
+    session.kills -= change.delta
+    return persistAndBroadcast()
+  })
+
   handle('resetBoss', async ({ bossId }) => {
+    sessions.delete(bossId)
     delete state.bosses[requireId(bossId, 'bossId')]
     return persistAndBroadcast()
   })

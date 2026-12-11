@@ -154,6 +154,7 @@
   let config = createDefaultConfig()
   let activeAlert = null
   let queue = []
+  let extraGoals = []
   let history = []
   let seq = 0
   let overlayBaseUrl = ''
@@ -500,6 +501,7 @@
       config: cloneConfig(config),
       activeAlert: cloneAlert(activeAlert),
       queue: queue.map(cloneAlert),
+      extraGoals: extraGoals.map(g => ({...g})),
       history: history.map(cloneAlert),
       alertsOverlayUrl: base + '/alerts',
       goalOverlayUrl: base + '/goal'
@@ -537,6 +539,7 @@
       global: { ...config.global },
       activeAlert: cloneAlert(activeAlert),
       goal: { ...config.goal },
+      extraGoals,
       seq
     }
     try {
@@ -550,7 +553,7 @@
   }
 
   function persistConfig() {
-    const snapshot = cloneConfig(config)
+    const snapshot = { ...cloneConfig(config), extraGoals: extraGoals.map(g=>({...g})) }
     persistChain = persistChain
       .then(() => api.storage.set(STORAGE_KEY, snapshot))
       .catch((err) => {
@@ -869,7 +872,9 @@
     if (config.global.paused || activeAlert || inGap || queue.length === 0) {
       return false
     }
-    const next = queue.shift()
+    const index = queue.findIndex(item => !item.held)
+    if (index < 0) return false
+    const [next] = queue.splice(index,1)
     next.startedAt = Date.now()
     activeAlert = next
     recordHistory(next)
@@ -923,8 +928,7 @@
     activeAlert = null
 
     if (!config.global.paused && queue.length > 0) {
-      pumpQueue()
-      return
+      if (pumpQueue()) return
     }
     if (hadActive || wasInGap) {
       syncOverlayAndUi(true)
@@ -947,7 +951,7 @@
     }
     await persistConfig()
     if (!nextPaused && !activeAlert && !inGap && queue.length > 0) {
-      pumpQueue()
+      if (!pumpQueue()) await syncOverlayAndUi(true)
     } else {
       await syncOverlayAndUi(true)
     }
@@ -1223,6 +1227,7 @@
     try {
       const saved = await api.storage.get(STORAGE_KEY)
       config = mergeStoredConfig(saved)
+      if (Array.isArray(saved?.extraGoals)) extraGoals = saved.extraGoals.slice(0,8).filter(g=>g && typeof g.id==='string')
     } catch (err) {
       api.log.error('Failed to load saved config:', getErrorMessage(err))
       config = createDefaultConfig()
@@ -1740,8 +1745,44 @@
     return buildState()
   })
 
-  handle('queueAction', async ({ action, alertId }) => {
+  handle('manualGoal', async ({id,title,target,delta,remove}) => {
+    if (id) {
+      const goal = extraGoals.find(g=>g.id === id)
+      if (!goal) throw new Error('Goal no longer exists')
+      if (remove) extraGoals = extraGoals.filter(g=>g.id!==id)
+      else if (delta === 1 || delta === -1) goal.current = Math.max(0,goal.current+delta)
+    } else {
+      if (extraGoals.length >= 8 || !String(title || '').trim() || !Number.isSafeInteger(target) || target < 1) throw new Error('Enter a name and positive target. Maximum 8 manual goals.')
+      extraGoals.push({...DEFAULT_GOAL, id:crypto.randomUUID(), kind:'custom', title:String(title).trim().slice(0,60), target, autoTrack:false})
+    }
+    await persistConfig()
+    await syncOverlayAndUi(false)
+    return buildState()
+  })
+  handle('queueAction', async ({ action, alertId, before }) => {
     switch (action) {
+      case 'hold':
+      case 'move':
+      case 'play': {
+        const index = queue.findIndex(q=>q.alertId===alertId)
+        if (index < 0) throw new Error('Alert already left the queue')
+        const item = queue[index]
+        if (action === 'hold') item.held = !item.held
+        else {
+          if (action === 'play' && config.global.paused) throw new Error('Resume alerts first')
+          if (action === 'move' && !queue.some(q=>q.alertId===before)) return buildState()
+          const destination = action === 'play' ? 0 : queue.findIndex(q=>q.alertId===before)
+          queue.splice(index,1)
+          queue.splice(destination,0,item)
+          if (action === 'play') {
+            item.held = false
+            skipActiveAlert()
+            return buildState()
+          }
+        }
+        if (!pumpQueue()) emitUiState()
+        return buildState()
+      }
       case 'skip':
         skipActiveAlert()
         return buildState()

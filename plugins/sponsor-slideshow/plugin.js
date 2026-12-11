@@ -290,10 +290,29 @@
     }
   }
 
+  // Count scheduled display time, including a paused slide that stays visible.
+  const totals = new Map()
+  let showing = null
+  let reportStart = Date.now()
+  function updateReport() {
+    const id = runtime.visible ? runtime.activeSlideId : null
+    if (showing && showing.id === id && showing.runtime === runtime) return
+    const now = Date.now()
+    if (showing) totals.get(showing.id).ms += Math.max(0, now - showing.at)
+    const slide = id && findSlideById(id)
+    if (slide) {
+      if (!totals.has(id)) totals.set(id, {id, name:slide.name, count:0, ms:0})
+      if (showing?.id !== id || runtime.phase === 'showing' && showing.runtime.phase !== 'paused') totals.get(id).count++
+      showing = {id, at:now, runtime}
+    } else showing = null
+  }
   function buildFullState() {
     return {
       config: cloneConfig(config),
       runtime: { ...runtime },
+      reportStart,
+      nextId: getPlayableSlides()[nextCursor]?.id || getPlayableSlides()[0]?.id,
+      report: Array.from(totals.values(), item=>({...item, since:showing?.id === item.id ? showing.at : null})),
       overlayUrl: getOverlayUrl()
     }
   }
@@ -334,6 +353,7 @@
   }
 
   async function broadcastState() {
+    updateReport()
     await pushOverlayState()
     emitPanelState()
     return buildFullState()
@@ -1015,6 +1035,14 @@
 
   // ---- RPC Handlers for panel.html ----
 
+  handle('resetReport', async () => {
+    totals.clear()
+    showing = null
+    reportStart = Date.now()
+    updateReport()
+    emitPanelState()
+    return buildFullState()
+  })
   handle('getState', async () => {
     if (!overlayBaseUrl && api.overlay && typeof api.overlay.getBaseUrl === 'function') {
       try {

@@ -1688,6 +1688,13 @@
     return state
   })
 
+  api.ipc.handle('previewRule', async ({ id }) => {
+    await initPromise
+    const rule = rules.find(r => r.id === id)
+    if (!rule) throw new Error('Rule no longer exists.')
+    return renderJsonDeep(rule.actions, buildSampleContextForRule(rule, cachedStreamInfo, {}))
+  })
+
   api.ipc.handle('runRule', async (payload) => {
     await initPromise
     const input = payload && typeof payload === 'object' ? payload : {}

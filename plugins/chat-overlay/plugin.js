@@ -29,6 +29,7 @@
     highlightFirstMessage: true,
     backgroundOpacity: 0.72,
     accentColor: '#e53935',
+    hidden: false,
     paused: false
   }
 
@@ -213,6 +214,7 @@
       highlightFirstMessage: cfg.highlightFirstMessage,
       backgroundOpacity: cfg.backgroundOpacity,
       accentColor: cfg.accentColor,
+      hidden: !!cfg.hidden,
       paused: cfg.paused
     }
   }
@@ -355,6 +357,7 @@
       const accentColor = sanitizeColor(patch.accentColor)
       if (accentColor !== undefined) out.accentColor = accentColor
     }
+    if (typeof patch.hidden === 'boolean') out.hidden = patch.hidden
     if (typeof patch.paused === 'boolean') {
       out.paused = patch.paused
     }
@@ -391,7 +394,7 @@
   function buildOverlayPayload() {
     return {
       config: cloneConfig(config),
-      messages: messages.map(cloneMessage),
+      messages: config.hidden ? [] : messages.map(cloneMessage),
       seq
     }
   }

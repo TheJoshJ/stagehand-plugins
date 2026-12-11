@@ -393,8 +393,13 @@
       .pv { height: 260px; }
       .pv.ticker { height: 112px; }
     }
+    .cols {display:block}
+    #bCopy {margin:8px 12px}
+    .sh-tools select {background:var(--surface);color:var(--fg);border:1px solid var(--line)}
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <div id="app"><div class="loading">Loading…</div></div>
@@ -603,6 +608,39 @@
             ])
           ])
         ])
+        const ui = StagehandUI
+        const presets = ui.get('looks', [])
+        const bar = ui.node('div',null,'sh-tools')
+        const visibility = ui.button('Hide overlay',()=>setOpt('hidden', !cfg().hidden, true))
+        visibility.id = 'visibility'
+        const choose = ui.node('select')
+        choose.setAttribute('aria-label','Apply appearance preset')
+        const refresh = () => choose.replaceChildren(new Option('Apply preset',''), ...presets.map((p,i)=>new Option(p.name,i)))
+        refresh()
+        choose.onchange = () => {
+          if (!choose.value) return
+          for (const [k,v] of Object.entries(presets[Number(choose.value)].look)) setOpt(k,v,true)
+          choose.value = ''
+        }
+        const name = ui.node('input')
+        name.placeholder = 'Preset name'
+        name.maxLength = 32
+        const fields = ui.node('div',null,'sh-tools')
+        fields.append(name, ui.button('Save preset',()=>{
+          if (!name.value.trim()) return name.focus()
+          const {paused, hidden, ignoredUsers, ...look} = cfg()
+          const i = presets.findIndex(p=>p.name===name.value.trim())
+          presets.splice(i<0?presets.length:i,1,{name:name.value.trim(),look})
+          ui.set('looks',presets)
+          refresh()
+          name.value=''
+        }))
+        bar.append(visibility,choose)
+        $('rPrev').before(bar)
+        $('rLook').after(fields)
+        const setup = ui.fold('Appearance and filters',[$('rLook'),fields,$('rFilt'),$('rIgn')],'look.open')
+        const url = document.querySelector('.src')
+        setup.append(url,$('bCopy'))
       }
 
       function head(title, countId, extra) {
@@ -669,7 +707,8 @@
         const c = cfg()
         const n = visibleMessages().length
         $('uDot').className = 'dot' + (c.paused ? ' paused' : '')
-        $('uState').textContent = c.paused ? 'Paused' : 'Live'
+        $('visibility').textContent = c.hidden ? 'Show overlay' : 'Hide overlay'
+        $('uState').textContent = c.hidden ? 'Hidden' : c.paused ? 'Paused' : 'Live'
         $('uCount').textContent = ' · ' + n
 
         const bp = $('bPause')

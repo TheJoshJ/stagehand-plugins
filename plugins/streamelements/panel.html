@@ -392,6 +392,8 @@
     }
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <header class="top">
@@ -424,13 +426,7 @@
         <div class="total" id="total"></div>
         <button class="btn" id="testTip" type="button">Test Tip</button>
       </div>
-      <form class="band" id="sayForm" autocomplete="off">
-        <div class="bar">
-          <input type="text" id="sayInput" maxlength="450" placeholder="Send as StreamElements bot…" aria-label="Bot message" spellcheck="true" />
-          <button class="btn" id="sayBtn" type="submit">Send</button>
-        </div>
-        <p class="note err" id="sayErr" hidden></p>
-      </form>
+
       <ul class="list" id="tipList" aria-label="Recent tips"></ul>
       <div class="empty" id="tipEmpty" hidden>No tips yet</div>
     </section>
@@ -570,7 +566,12 @@
       <div id="lbList" role="list" aria-label="Leaderboard"></div>
       <div class="empty" id="lbEmpty" hidden></div>
     </section>
+    <details class="sh-fold" id="pointsLog"><summary>Recent point adjustments</summary><div class="sh-history" id="adjustments"></div></details>
   </main>
+  <form class="band" id="sayForm" autocomplete="off" hidden>
+    <div class="bar"><input type="text" id="sayInput" maxlength="450" placeholder="Send as StreamElements bot…" aria-label="Bot message"><button class="btn" id="sayBtn" type="submit">Send</button></div>
+    <p class="note err" id="sayErr" hidden></p>
+  </form>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -712,6 +713,7 @@
 
       // ---------- Tabs ----------
       function setTab(next, focus) {
+        if (next === 'commands') checkConflicts()
         if (TABS.indexOf(next) === -1) return
         tab = next
         store.set('tab', next)
@@ -934,8 +936,13 @@
           del.setAttribute('aria-label', 'Delete ' + name)
           del.replaceChildren(svgIcon('trash'))
         }
-        acts.appendChild(edit)
-        acts.appendChild(del)
+        edit.textContent = 'Edit'
+        del.textContent = confirming ? 'Confirm delete' : 'Delete'
+        edit.className = del.className = 'sh-btn'
+        del.dataset.variant = 'danger'
+        edit.dataset.variant = 'ghost'
+        if (confirming) acts.append(del)
+        else acts.append(...StagehandUI.overflow('Actions for ' + name, [edit,del]))
         return acts
       }
       let confirmTimer = 0
@@ -960,6 +967,23 @@
         accessSel.appendChild(o)
       }
 
+      const registered = new Set()
+      async function checkConflicts() {
+        try {
+          const result = await api.bus.invoke('chat-commands','listCommands',{})
+          const commands = result?.data ?? result
+          registered.clear()
+          memo.cmd = null
+          if (!Array.isArray(commands)) {
+            if (tab === 'commands' && connected()) renderCommands()
+            return
+          }
+          for (const cmd of commands) if (cmd.enabled !== false) {
+            for (const name of [cmd.trigger,...(cmd.aliases || [])]) registered.add(String(name).replace(/^!/, '').toLowerCase())
+          }
+          if (tab === 'commands' && connected()) renderCommands()
+        } catch { /* Chat Commands is optional */ }
+      }
       function renderCommands() {
         const all = state.commands || []
         const q = ui.cmdQ.trim().toLowerCase().replace(/^!+/, '')
@@ -976,6 +1000,7 @@
           const main = el('div', 'main')
           const r1 = el('div', 'r1')
           r1.appendChild(el('span', 'nm', '!' + c.command))
+          if (c.enabled && [c.command,...c.aliases].some(name => registered.has(name.replace(/^!/, '').toLowerCase()))) main.appendChild(el('small','note err','Also active in Stagehand'))
           const meta = [accessShort(c.accessLevel), c.cooldownGlobal + 's']
           if (c.cost > 0) meta.push(int(c.cost) + ' pts')
           const m = el('span', 'meta', meta.join(' · '))
@@ -985,6 +1010,8 @@
           const r2 = el('div', 'r2', c.reply)
           r2.title = c.reply
           main.appendChild(r2)
+          main.style.cursor = 'pointer'
+          main.onclick = () => row.querySelector('[data-edit]')?.click()
           row.appendChild(main)
           row.appendChild(rowActs('cmd', c.id, '!' + c.command))
           box.appendChild(row)
@@ -1123,6 +1150,8 @@
           const r2 = el('div', 'r2', t.message)
           r2.title = t.message
           main.appendChild(r2)
+          main.style.cursor = 'pointer'
+          main.onclick = () => row.querySelector('[data-edit]')?.click()
           row.appendChild(main)
           row.appendChild(rowActs('tm', t.id, t.name))
           box.appendChild(row)
@@ -1325,6 +1354,9 @@
             }
             if (res && res.state) applyState(res.state)
             else render()
+            const line = new Date().toLocaleString() + ' · ' + v.username + ' ' + (step > 0 ? '+' : '') + step
+            StagehandUI.set('adjustments', [line, ...StagehandUI.get('adjustments', [])].slice(0, 25))
+            showLog()
             const d = $('vDelta')
             d.textContent = (step > 0 ? '+' : '−') + int(Math.abs(step))
             d.className = 'vdelta show ' + (step > 0 ? 'up' : 'down')
@@ -1341,7 +1373,14 @@
       })
 
       // ---------- State ----------
+      function showLog() {
+        const log = StagehandUI.get('adjustments', [])
+        $('pointsLog').hidden = tab !== 'points' || !log.length
+        $('adjustments').replaceChildren(...log.map(line => el('div','',line)))
+      }
       function render() {
+        $('sayForm').hidden = !connected()
+        showLog()
         renderTop()
         renderIdle()
         if (!connected()) return

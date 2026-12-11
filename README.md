@@ -14,7 +14,11 @@ New panels can load the host library from `/__ui__/v1/stagehand.css` and use nat
 
 Existing official panels load `/__ui__/v1/plugins.css` after their local styles with `class="sh-plugin"` on the body. This maps existing controls to the shared styles while keeping the original layouts and local fallbacks for older hosts. Browser-source overlays are independently themed.
 
-The publisher includes the CSS, Figtree font and license from `sdk/__ui__/v1` in every ZIP for Stagehand 0.3.2. Refresh this snapshot from Core’s `plugin-ui/v1` when updating the fallback.
+Load `/__ui__/v1/icons.js` followed by `/__ui__/v1/stagehand.js` for the shared controls. Use `window.StagehandUI` for collapsible sections, overflow menus, drag ordering and local panel preferences. Preferences belong to the plugin origin. Keep credentials in the secrets API.
+
+Run `node --test scripts/worker.test.mjs` for simulated plugin interactions and `node scripts/package-plugins.mjs --check` to validate the manifests.
+
+The publisher includes the CSS, scripts, Figtree font and licenses from `sdk/__ui__/v1` in every ZIP for Stagehand 0.3.2. Refresh this snapshot from Core’s `plugin-ui/v1` when updating the fallback.
 
 ## Official Plugins
 

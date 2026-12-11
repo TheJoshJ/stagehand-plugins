@@ -173,6 +173,7 @@
       cooldownSec: normalizeCooldown(raw.cooldownSec, getDefaultCooldown()),
       userCooldownSec: normalizeCooldown(raw.userCooldownSec, 0),
       enabled: raw.enabled !== false,
+      counter: Number.isSafeInteger(raw.counter) ? raw.counter : null,
       usageCount:
         typeof raw.usageCount === 'number' && Number.isFinite(raw.usageCount) && raw.usageCount >= 0
           ? Math.floor(raw.usageCount)
@@ -199,6 +200,7 @@
       cooldownSec: cmd.cooldownSec,
       userCooldownSec: cmd.userCooldownSec,
       enabled: cmd.enabled,
+      counter: cmd.counter,
       usageCount: cmd.usageCount,
       lastUsedAt: cmd.lastUsedAt,
       createdAt: cmd.createdAt
@@ -329,9 +331,9 @@
         : 0
     )
     const uptime = formatUptime(streamInfo)
-    const count = String(
+    const count = String(cmd.counter ?? (
       cmd && cmd.usageCount !== undefined && cmd.usageCount !== null ? cmd.usageCount : 0
-    )
+    ))
 
     const values = {
       user: String(user),
@@ -796,6 +798,7 @@
         cooldownSec,
         userCooldownSec,
         enabled,
+        counter: input.manualCounter ? 0 : null,
         usageCount: 0,
         lastUsedAt: null,
         createdAt: Date.now()
@@ -855,6 +858,8 @@
 
       const updated = {
         ...existing,
+        counter: input.manualCounter === undefined ? existing.counter
+          : input.manualCounter ? (existing.counter ?? existing.usageCount) : null,
         trigger,
         aliases,
         response,
@@ -991,7 +996,12 @@
       if (idx === -1) {
         return { ok: false, error: 'Command not found.' }
       }
-      customCommands[idx] = { ...customCommands[idx], usageCount: 0 }
+      const cmd = customCommands[idx]
+      const change = input.delta ?? 0
+      if (![0, 1, -1].includes(change)) throw new Error('Invalid counter adjustment')
+      const value = change ? (cmd.counter ?? cmd.usageCount) + change : 0
+      if (!Number.isSafeInteger(value)) throw new Error('Counter out of range')
+      customCommands[idx] = { ...cmd, counter: Math.max(0, value) }
       await persistCommandsNow()
       await refreshRegistryList()
 

@@ -596,3 +596,26 @@ window.stagehandPlugin.ipc.handle('getTwitchRewards', async () => {
 void ensureInitialized().then(() => {
   window.stagehandPlugin.log.info('Govee Lights v2.0.0 worker ready')
 })
+
+window.stagehandPlugin.ipc.handle('applyScene', async ({ color, brightness, group, powerOn = true }) => {
+  const rgb = hexToRgbInt(color)
+  if (rgb === null || !Number.isInteger(brightness) || brightness < 1 || brightness > 100 || !Array.isArray(group)) throw new Error('Invalid scene')
+  const selected = await resolveTargetDevices()
+  const targets = selected.filter(d => !group.length || group.includes(d.device))
+  if (!targets.length) throw new Error('Select the lights for this scene in Setup')
+  const results = await Promise.allSettled(targets.map(async d => {
+    await sendCapabilityToDevice(d, { type: 'devices.capabilities.on_off', instance: 'powerSwitch', value: powerOn ? 1 : 0 })
+    if (!powerOn) return
+    await sendCapabilityToDevice(d, { type: 'devices.capabilities.color_setting', instance: 'colorRgb', value: rgb })
+    await sendCapabilityToDevice(d, { type: 'devices.capabilities.range', instance: 'brightness', value: brightness })
+  }))
+  const failed = results.filter(r => r.status === 'rejected').length
+  if (failed) throw new Error(failed + ' of ' + targets.length + ' lights failed to respond')
+  if (targets.length === selected.length) {
+    lastColor = normalizeHex(color)
+    liveBrightness = brightness
+    livePower = Boolean(powerOn)
+  }
+  await emitState()
+  return targets.length
+})

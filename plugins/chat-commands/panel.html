@@ -332,7 +332,10 @@
     .sh-plugin .row button.act-btn:not(.armed):hover { background: var(--hover); color: var(--fg); }
     .sh-plugin .row button.act-btn.danger:not(.armed):hover { color: var(--sh-danger, #ff837a); }
     .row .sub, .row .c-resp { grid-column: 1/-1; }
-    .row .sub { order: 3; }
+    .row .sub { display: none }
+    .row .resp { white-space:nowrap; text-overflow:ellipsis }
+    .drawer .d-resp label.sh-inline { flex-direction:row; align-items:center; margin-top:8px }
+    .row { gap: 1px 8px; padding-block:8px }
     @media (max-width: 639px) {
       .d-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
       .d-grid .w2 { grid-column: span 2; }
@@ -341,6 +344,8 @@
     }
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <div id="app">
@@ -849,6 +854,7 @@
         refs.resp = h('textarea', { class: 'field', rows: '2', maxlength: '450', spellcheck: 'true' })
         refs.resp.value = c.response || ''
         refs.err = h('span', { class: 'derr', hidden: true })
+        refs.manual = h('input', { type:'checkbox', checked:Number.isSafeInteger(c.counter) })
         refs.stat = h('span', { class: 'stat' })
         refs.reset = h('button', { class: 'btn sm ghost', type: 'button', onclick: () => resetCounter(rowFor(c.id)) })
         refs.save = h('button', { class: 'btn sm primary', type: 'submit', text: 'Save' })
@@ -872,10 +878,11 @@
           ),
           h('div', { class: 'd-resp' },
             L('Response', refs.resp),
-            chipRow(() => refs.resp)
+            chipRow(() => refs.resp),
+            h('label', {class:'sh-inline'}, refs.manual, 'Manual {count} · change with − and + only')
           ),
           h('div', { class: 'd-foot' },
-            refs.stat, refs.reset,
+            h('span', { class: 'stat', text: [ROLE_LABEL[c.minRole], c.cooldownSec + 's'].join(' · ') }), refs.stat, refs.reset,
             h('span', { class: 'grow' }),
             h('div', { class: 'sh-actions save-actions' },
               h('button', { class: 'btn sm ghost', type: 'button', text: 'Cancel', onclick: closeEdit }),
@@ -892,7 +899,8 @@
         const isArmed = armed === 'reset:' + r.id
         refs.reset.textContent = isArmed ? 'Confirm reset?' : 'Reset counter'
         refs.reset.className = 'btn sm ' + (isArmed ? 'armed' : 'ghost')
-        refs.reset.disabled = !r.usageCount && !isArmed
+        refs.reset.hidden = !Number.isSafeInteger(r.cmd.counter)
+        refs.reset.disabled = !r.cmd.counter && !isArmed
       }
       async function saveEdit(id, refs) {
         const r = rowFor(id)
@@ -918,6 +926,7 @@
             response: response.trim(),
             aliases,
             description: r.cmd.description || '',
+            manualCounter: refs.manual.checked,
             minRole: refs.role.value,
             cooldownSec: parseSecs(refs.cd.value),
             userCooldownSec: parseSecs(refs.ucd.value),
@@ -988,14 +997,45 @@
           act.append(h('span', { class: 'managed', title: 'Managed by ' + r.pluginName }, icon('lock'), h('span', { text: r.pluginName })))
         }
 
+        const pins = StagehandUI.get('pins', [])
+        const pinned = pins.includes(r.key)
+        if (r.isCustom) {
+          const [sw, preview, edit, del] = act.children
+          const pin = StagehandUI.button(pinned ? 'Unpin' : 'Pin to top', () => {
+            StagehandUI.set('pins', pinned ? pins.filter(k => k !== r.key) : [r.key, ...pins])
+            render()
+          })
+          for (const b of [preview, edit, del]) {
+            b.className = 'sh-btn'
+            b.dataset.variant = b === del ? 'danger' : 'ghost'
+            b.textContent = b === preview ? 'Preview' : b === edit ? 'Edit' : armed === 'del:' + r.id ? 'Confirm delete' : 'Delete'
+          }
+          act.replaceChildren(sw, ...StagehandUI.overflow('Actions for ' + r.trigger, [preview, edit, pin, del]))
+          if (armed === 'del:' + r.id) act.replaceChildren(del)
+        }
         const row = h('div', {
           class: 'row' + (r.enabled ? '' : ' off') + (editing && editing.id === r.id ? ' editing' : ''),
           role: 'listitem', dataset: { key: r.key }
         },
           h('div', { class: 'c-cmd' },
-            h('div', { class: 'trig', text: r.trigger, title: r.trigger })),
+            h('div', { class: 'trig', text: (pinned ? '★ ' : '') + r.trigger, title: r.trigger })),
           act, h('div', { class: 'c-resp' }, respNode(r)), sub
         )
+        if (r.isCustom) {
+          const trigger = row.querySelector('.trig')
+          trigger.setAttribute('role', 'button')
+          trigger.tabIndex = 0
+          trigger.setAttribute('aria-expanded', String(editing?.id === r.id))
+          trigger.onkeydown = e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); openEdit(r) } }
+          row.style.cursor = 'pointer'
+          row.onclick = e => { if (!e.target.closest('button,.sh-overflow') && !getSelection().toString()) openEdit(r) }
+          if (Number.isSafeInteger(r.cmd.counter)) {
+            const step = delta => call('resetCounter', { id: r.id, delta }).then(afterMutation).catch(e => note(errMsg(e), {err:true}))
+            const counter = h('div',{class:'sh-actions'},StagehandUI.button('−',()=>step(-1)),h('strong',{text:String(r.cmd.counter)}),StagehandUI.button('+',()=>step(1)))
+            counter.style.gap = '8px'
+            act.prepend(counter)
+          }
+        }
         return row
       }
 
@@ -1017,7 +1057,7 @@
 
       function render() {
         const loading = !S
-        const rows = buildRows()
+        const rows = StagehandUI.ordered(buildRows(), 'pins', r => r.key)
         const q = query.trim().toLowerCase()
         const hit = rows.filter((r) => matches(r, q))
         const counts = {

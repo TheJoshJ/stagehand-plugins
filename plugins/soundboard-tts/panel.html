@@ -381,8 +381,17 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.001ms !important; transition: none !important; }
     }
+    .perform .toolbar,.perform .pad-edit {display:none}
+    .perform .pad-foot {padding-right:0}
+    .pad progress {position:absolute;bottom:0;left:0;pointer-events:none}
+    .pad .keycap {font-size:11px;color:var(--fg)}
+    #mode {margin-left:auto}
+    #columns { width:auto;max-width:38% }
+    .sh-tools select {color:var(--fg);background:var(--surface)}
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <div id="app">
@@ -427,6 +436,11 @@
 
       <!-- ===== Soundboard tab ===== -->
       <section class="page" id="pageBoard" role="tabpanel" aria-labelledby="tabBoard" hidden>
+        <div class="sh-tools">
+          <select aria-label="Sound bank" id="bank"></select>
+          <select aria-label="Columns" id="columns"><option value="0">Auto</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select>
+          <button id="mode" class="sh-btn" data-size="sm" data-variant="outline">Edit pads</button>
+        </div>
         <div class="toolbar">
           <button id="uploadBtn" class="primary-btn" type="button"><i data-icon="upload"></i>Upload Audio</button>
           <button id="synthBtn" class="secondary-btn" type="button" aria-expanded="false" aria-controls="synthMenu"><i data-icon="plus"></i>Add Synth Pad</button>
@@ -1090,7 +1104,7 @@
         play.addEventListener('pointerup', release)
         play.addEventListener('pointerleave', release)
         play.addEventListener('pointercancel', release)
-        play.addEventListener('click', () => firePad(id))
+        play.addEventListener('click', () => editMode ? openEditor(id) : firePad(id))
         edit.addEventListener('click', (e) => {
           e.stopPropagation()
           openEditor(editingId === id ? null : id)
@@ -1140,6 +1154,70 @@
         rec.playsTxt.parentNode.title = pc + ' play' + (pc === 1 ? '' : 's')
       }
 
+      const kit = StagehandUI
+      let editMode = false
+      let bank = ''
+      const banks = kit.get('banks', {})
+      $('columns').value = String(kit.get('columns',0))
+      $('columns').onchange = () => { kit.set('columns', Number($('columns').value)); renderBoard() }
+      $('bank').onchange = () => { bank = $('bank').value; openEditor(null); renderBoard() }
+      $('mode').onclick = () => {
+        editMode = !editMode
+        bank = ''
+        if (!editMode) { openEditor(null); $('synthMenu').hidden = true }
+        renderBoard()
+      }
+      const bankName = kit.node('input')
+      bankName.placeholder = 'Bank name'
+      bankName.maxLength = 28
+      bankName.setAttribute('aria-label','Sound bank name')
+      const assign = kit.button('Assign bank', () => {
+        if (!editingId) return
+        banks[editingId] = bankName.value.trim()
+        kit.set('banks', banks)
+        bank = ''
+        renderBoard()
+      })
+      const bankBar = kit.node('div',null,'sh-tools')
+      bankBar.append(bankName,assign)
+      $('drawer').append(bankBar)
+      function visiblePads() {
+        return kit.ordered(S.config.pads.filter(p=>!bank || banks[p.id] === bank),'padOrder',p=>p.id)
+      }
+      let played, stopped
+      function padProgress() {
+        if (stopped !== S.stopSeq) {
+          stopped = S.stopSeq
+          for (const bar of document.querySelectorAll('.pad progress')) bar.remove()
+        }
+        const p = S.playback
+        if (!p || played === p.id) return
+        played = p.id
+        const pad = findPad(p.padId)
+        const rec = padEls.get(p.padId)
+        if (!rec || !pad || S.config.muted) return
+        const show = duration => {
+          if (stopped !== S.stopSeq || !Number.isFinite(duration) || duration <= 0) return
+          const bar = kit.node('progress',null,'sh-progress')
+          bar.max = duration * 1000
+          bar.setAttribute('aria-label','Estimated playback')
+          rec.root.querySelector('progress')?.remove()
+          rec.root.append(bar)
+          function tick() {
+            bar.value = Date.now() - p.at
+            if (bar.value >= bar.max) bar.remove()
+            else if (bar.isConnected) requestAnimationFrame(tick)
+          }
+          tick()
+        }
+        if (pad.sourceType === 'media' && pad.panelUrl) {
+          const audio = new Audio()
+          audio.preload = 'metadata'
+          audio.onloadedmetadata = () => show(audio.duration)
+          audio.src = pad.panelUrl
+        } else show(({airhorn:1.5,rimshot:1.95,ding:1.8,fail:2.7,applause:2.4,laser:1.3})[pad.synthPreset])
+      }
+
       function gridColumns() {
         const cols = getComputedStyle($('grid')).gridTemplateColumns
         if (!cols || cols === 'none') return 1
@@ -1153,7 +1231,7 @@
           if (drawer.parentNode !== $('drawerHome')) $('drawerHome').appendChild(drawer)
           return
         }
-        const order = S.config.pads.map((p) => p.id)
+        const order = visiblePads().map((p) => p.id)
         const idx = order.indexOf(editingId)
         if (idx === -1) return
         const cols = gridColumns()
@@ -1167,7 +1245,16 @@
 
       function renderBoard() {
         const grid = $('grid')
-        const pads = S.config.pads
+        if (bank && !S.config.pads.some(p=>banks[p.id]===bank)) bank=''
+        const pads = visiblePads()
+        const options = [...new Set(S.config.pads.map(p=>banks[p.id]).filter(Boolean))]
+        $('bank').replaceChildren(new Option('All sounds',''), ...options.map(v=>new Option(v,v)))
+        $('bank').value = bank
+        $('bank').hidden = !options.length
+        $('mode').textContent = editMode ? 'Done' : 'Edit pads'
+        $('pageBoard').classList.toggle('perform', !editMode && S.config.pads.length > 0)
+        document.querySelector('.obs-row').hidden = !editMode
+        grid.style.gridTemplateColumns = Number($('columns').value) ? 'repeat('+$('columns').value+', minmax(0,1fr))' : ''
         const seen = new Set()
         let prev = null
         for (const pad of pads) {
@@ -1186,6 +1273,9 @@
         for (const [id, rec] of padEls) {
           if (!seen.has(id)) { rec.root.remove(); padEls.delete(id) }
         }
+        if (editMode && !bank) kit.reorder(grid,'.pad','padOrder', el=>el.dataset.id,renderBoard)
+        else for (const item of grid.querySelectorAll('.pad')) item.draggable = false
+        padProgress()
         $('emptyBoard').hidden = pads.length > 0
         placeDrawer()
         if (editingId) syncDrawer()
@@ -1348,6 +1438,7 @@
       }
 
       function openEditor(id) {
+        bankName.value = banks[id] || ''
         const wasEditing = editingId
         editingId = id
         armDelete(false)

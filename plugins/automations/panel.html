@@ -351,6 +351,8 @@
     }
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <div id="app">
@@ -768,6 +770,29 @@
         }
       }
 
+      function unavailable(a) {
+        return a.type === 'bus_invoke' && a.targetPluginId && !busActions().some(b => b.pluginId === a.targetPluginId && b.action === a.action)
+      }
+      async function previewRule(r) {
+        try {
+          const steps = await call('previewRule', { id: r.id })
+          const dialog = h('dialog', { style: 'background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:16px;width:min(420px,90vw);overflow-wrap:anywhere' })
+          const history = runLog().filter(e => e.ruleId === r.id)
+          dialog.append(h('b', { text: r.name }), h('p', { text: 'Sample values · No actions sent' }),
+            h('div', { text: 'When ' + whenText(r.trigger) }),
+            h('ol', {}, steps.map(a => h('li', { text: stepText(a) + (unavailable(a) ? ' · Action unavailable' : '') },
+              h('div', { style: 'white-space:pre-wrap;color:var(--muted);margin:4px 0 12px', text: [a.title, a.message, a.description, a.target, a.payloadJson].filter(Boolean).map(v => typeof v === 'object' ? JSON.stringify(v) : v).join(' · ') }),
+              h('details', {}, h('summary', { text: 'Parameters' }), h('pre', { style: 'white-space:pre-wrap;color:var(--muted)', text: JSON.stringify(a, null, 2) }))))),
+            h('details', {}, h('summary', { text: 'Recent runs (' + history.length + ')' }), history.map(e => h('p', { text: new Date(e.timestamp).toLocaleString() + ' · ' + (e.ok ? 'OK' : e.error || 'Failed') + ' ' + (e.stepResults || []).filter(x => !x.ok).map(x => x.detail).join(', ') }))),
+            h('p', { text: 'Run live sends these actions even if disabled or on cooldown.' }),
+            h('div', { style: 'display:flex;gap:8px;justify-content:flex-end' },
+              StagehandUI.button('Close', () => dialog.close()),
+              StagehandUI.button('Run live', () => { dialog.close(); runRule(r) })))
+          dialog.onclose = () => dialog.remove()
+          document.body.append(dialog)
+          dialog.showModal()
+        } catch (e) { note(e.message, { err: true }) }
+      }
       async function runRule(r) {
         const key = 'run:' + r.id
         if (busy.has(key)) return
@@ -922,14 +947,14 @@
           }),
           h('div', { class: 'r-main', onclick: () => openEditor(r) },
             h('div', { class: 'r-name', text: r.name, title: r.name }),
-            h('div', { class: 'r-sum', text: sum, title: full })
+            h('div', { class: 'r-sum', text: (r.actions.some(unavailable) ? 'Action unavailable · ' : '') + 'When ' + sum, title: full })
           ),
           h('div', { class: 'r-act' + (delArmed || running ? ' hot' : '') },
             h('button', {
               class: 'btn sm ghost' + (running ? ' busy' : ''), type: 'button', disabled: running, dataset: { fk: 'run:' + r.id },
-              title: 'Run now with sample values', 'aria-label': 'Run ' + r.name,
-              onclick: () => runRule(r)
-            }, icon(running ? 'refresh' : 'play', running ? 'spin' : ''), h('span', { class: 'lbl', text: running ? 'Running…' : 'Run' })),
+              title: 'Preview with sample values', 'aria-label': 'Preview ' + r.name,
+              onclick: () => previewRule(r)
+            }, icon(running ? 'refresh' : 'play', running ? 'spin' : ''), h('span', { class: 'lbl', text: running ? 'Running…' : 'Preview' })),
             h('button', {
               class: 'btn sm ghost', type: 'button', dataset: { fk: 'edit:' + r.id },
               title: 'Edit', 'aria-label': 'Edit ' + r.name,
@@ -989,7 +1014,7 @@
         const box = $('recipeGrid')
         const f = captureFocus()
         const names = new Set(rulesArr().map((r) => String(r.name).toLowerCase()))
-        const recipes = recipeList()
+        const recipes = recipeList().slice().sort((a,b) => a.trigger.type.localeCompare(b.trigger.type))
         if (!recipes.length) {
           box.replaceChildren(h('div', { class: 'quiet', text: S ? 'No recipes' : 'Loading…' }))
         } else {
@@ -999,7 +1024,7 @@
             const cd = fmtSecs(rc.cooldownSec)
             return h('div', { class: 'rc', title: rc.description || null },
               h('div', { class: 'rc-main' },
-                h('div', { class: 'rc-name', text: rc.name }),
+                h('div', { class: 'rc-name', text: rc.trigger.type.replaceAll('_', ' ') + ' · ' + rc.name }),
                 h('div', { class: 'rc-sum', text: flowText(rc.trigger, rc.actions) + (cd ? ' · ' + cd + ' cooldown' : '') })
               ),
               h('div', { class: 'rc-side' },
@@ -1312,6 +1337,13 @@
         })
         return bindInput(el, obj, key, opts)
       }
+      function searchable(select) {
+        const search = h('input', { type: 'search', class: 'field', placeholder: 'Filter ' + select.getAttribute('aria-label').toLowerCase() + '…' })
+        search.oninput = () => {
+          for (const option of select.options) option.hidden = !option.text.toLowerCase().includes(search.value.trim().toLowerCase())
+        }
+        return h('div', { style: 'min-width:0;display:grid;gap:4px;flex:1' }, search, select)
+      }
       function sel(fk, options, value, onChange, opts) {
         opts = opts || {}
         const el = h('select', { class: 'field', 'aria-label': opts.label || null, dataset: { fk: fk } })
@@ -1326,7 +1358,7 @@
           onChange(el.value)
           renderEditor()
         })
-        return el
+        return fk === "t.type" || fk === "t.event" ? searchable(el) : el
       }
       // Inspector-style row: label column + control column (+ optional sub lines).
       function prop(label, ctl, opts) {
@@ -1602,13 +1634,14 @@
           steps.push(h('div', { class: 'step' + (bad ? ' bad' : ''), dataset: { k: a._k } },
             h('div', { class: 'step-h' },
               h('span', { class: 'no', text: String(i + 1) }),
-              h('span', { class: 'ty', text: def.label }),
+              h('span', { class: 'ty', text: (i ? 'Then ' : '') + def.label }),
               h('div', { class: 'tools' },
                 h('button', { class: 'icon-btn sm', type: 'button', title: 'Move up', 'aria-label': 'Move step ' + (i + 1) + ' up', disabled: i === 0, dataset: { fk: 'mv:' + a._k + ':up' }, onclick: () => moveStep(i, -1) }, icon('up')),
                 h('button', { class: 'icon-btn sm', type: 'button', title: 'Move down', 'aria-label': 'Move step ' + (i + 1) + ' down', disabled: i === d.actions.length - 1, dataset: { fk: 'mv:' + a._k + ':down' }, onclick: () => moveStep(i, 1) }, icon('down')),
                 h('button', { class: 'icon-btn sm danger', type: 'button', title: 'Remove', 'aria-label': 'Remove step ' + (i + 1), dataset: { fk: 'rm:' + a._k }, onclick: () => { d.actions.splice(i, 1); if (ED) { ED.error = null; ED.errFk = null } renderEditor() } }, icon('x'))
               )
             ),
+            unavailable(a) ? h('div', { class: 'sub', text: 'Check ' + a.targetPluginId + ' · action unavailable' }) : null,
             stepBody(a)
           ))
         })
@@ -1637,7 +1670,7 @@
           h('div', { class: 'sh' }, 'Do', d.actions.length ? h('span', { class: 'cnt', text: String(d.actions.length) }) : null, h('span', { class: 'sum', id: 'doSummary' })),
           tokbar,
           steps,
-          h('div', { class: 'add-row' }, addSel)
+          h('div', { class: 'add-row' }, searchable(addSel))
         )
       }
 

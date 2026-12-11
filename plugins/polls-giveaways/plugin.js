@@ -854,6 +854,37 @@
     return buildState()
   }
 
+  api.twitch?.onChat?.((msg) => {
+    if (winner && giveawayStatus === 'drawn' && !winner.acknowledgedAt && msg.userId && msg.userId === winner.userId) {
+      winner.acknowledgedAt = Date.now()
+      emitUiState()
+    }
+  })
+
+  function watchResults(kind, vote) {
+    if (!api.twitch?.getVotingResults || !vote.id) return
+    const current = () => (kind === 'poll' ? lastPoll : lastPrediction) === vote
+    const end = vote.launchedAt + vote.durationSeconds * 1000
+    async function refresh() {
+      if (!current()) return
+      try {
+        const res = await api.twitch.getVotingResults(kind, vote.id)
+        if (!current()) return
+        if (res.ok) {
+          vote.results = res.data
+          vote.stale = false
+          emitUiState()
+          if (res.data.status !== 'ACTIVE') return
+        } else throw new Error(res.error)
+      } catch {
+        vote.stale = true
+        emitUiState()
+      }
+      if (Date.now() < end + 30000) setTimeout(refresh, vote.stale ? 15000 : 5000)
+    }
+    setTimeout(refresh, 1500)
+  }
+
   async function launchPoll(payload) {
     const input = payload && typeof payload === 'object' ? payload : {}
     let source = input
@@ -895,6 +926,7 @@
         channelPointsPerVote: normalized.channelPointsPerVote,
         launchedAt: Date.now()
       }
+      watchResults('poll', lastPoll)
       showToast('success', 'Poll launched', lastPoll.title)
       emitUiState()
       await tryBusEmit('poll-launched', { ...lastPoll, choices: lastPoll.choices.slice() })
@@ -946,6 +978,7 @@
         durationSeconds: normalized.durationSeconds,
         launchedAt: Date.now()
       }
+      watchResults('prediction', lastPrediction)
       showToast('success', 'Prediction launched', lastPrediction.title)
       emitUiState()
       await tryBusEmit('prediction-launched', {

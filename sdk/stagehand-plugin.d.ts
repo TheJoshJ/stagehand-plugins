@@ -355,6 +355,10 @@ export interface StagehandPluginApi {
       patch: StagehandTwitchRewardPatch
     ) => Promise<StagehandActionResult>
     createClip: () => Promise<StagehandActionResult<StagehandTwitchClipResult>>
+    getVotingResults?: (kind: 'poll' | 'prediction', id: string) => Promise<StagehandActionResult<{
+      status: string
+      options: { title: string; count: number }[]
+    }>>
     createPoll: (
       input: StagehandTwitchPollInput
     ) => Promise<StagehandActionResult<{ id: string; title: string }>>

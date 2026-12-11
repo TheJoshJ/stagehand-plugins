@@ -1,0 +1,122 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import vm from 'node:vm'
+import { readFileSync } from 'node:fs'
+import { webcrypto } from 'node:crypto'
+
+async function worker(id) {
+  const handlers = new Map(), storage = new Map(), timers = []
+  const events = { sent: [] }
+  const stub = new Proxy({}, { get: (_, k) => async () => ['list','listActions','getRewards'].includes(k) ? [] : null })
+  const api = new Proxy({
+    ipc: { handle: (name, fn) => handlers.set(name, fn), emit() {} },
+    log: console,
+    storage: { get: async k => storage.get(k), set: async (k,v) => storage.set(k, structuredClone(v)) },
+    settings: { getAll: async () => ({}), onChange() {} },
+    twitch: Object.assign(Object.create(stub), {
+      onChat: fn => { events.chat = fn },
+      sendChat: async msg => { events.sent.push(msg); return { ok: true } },
+      createPoll: async () => ({ ok: true, data: { id: '123' } }),
+      getVotingResults: async () => ({ ok: true, data: { status: 'COMPLETED', options: [{title:'Zuk',count:4}] } })
+    }),
+    overlay: Object.assign(Object.create(stub), { setState: async state => { events.overlay = state } })
+  }, { get: (o, k) => o[k] ?? stub })
+  const context = { window: { stagehandPlugin: api }, console, crypto: webcrypto, URL, structuredClone,
+    setTimeout: (fn, ms) => timers.push({fn, ms}), clearTimeout() {}, setInterval() {}, clearInterval() {} }
+  await vm.runInNewContext(readFileSync(new URL('../plugins/' + id + '/plugin.js', import.meta.url), 'utf8'), context, { filename: id })
+  const call = (name, data) => handlers.get(name)(data)
+  await call('getState')
+  return { call, timers, events }
+}
+
+test('KC and drop undo respect the session baseline', async () => {
+  const { call } = await worker('rs3-tracker')
+  const bossId = 'rasial'
+  await call('updateKc', {bossId, value: 50})
+  await call('updateKc', {bossId, delta: 1})
+  await call('updateDrop', {bossId, dropId:'crown', delta:1})
+  const first = await call('undo', {bossId})
+  assert.equal(first.bosses.rasial.drops.crown, undefined)
+  assert.equal(first.session.kills, 1)
+  const second = await call('undo', {bossId})
+  assert.equal(second.session.kills, 0)
+  assert.equal(second.bosses.rasial.kc, 50)
+})
+
+test('preview renders the recipe without logging a run', async () => {
+  const { call, events } = await worker('automations')
+  const recipe = (await call('getState')).recipes[0]
+  await call('addRecipe', recipe.id)
+  const rule = (await call('getState')).rules[0]
+  const steps = await call('previewRule', {id:rule.id})
+  assert.equal(steps.length, rule.actions.length)
+  assert.equal((await call('getState')).runLog.length, 0)
+  assert.equal(events.sent.length, 0)
+})
+
+test('only the winner can acknowledge a draw', async () => {
+  const { call, events } = await worker('polls-giveaways')
+  for (const action of ['addTestEntrants','draw']) await call('giveawayAction', {action})
+  const winner = async () => (await call('getState')).giveaway.winner
+  events.chat({userId:'other'})
+  assert.equal((await winner()).acknowledgedAt, undefined)
+  events.chat({userId:(await winner()).userId})
+  assert.ok((await winner()).acknowledgedAt)
+})
+
+test('poll reads final results and stops refreshing', async () => {
+  const { call, timers } = await worker('polls-giveaways')
+  await call('launchPoll', {title:'Next?', choices:['Zuk','Rasial'], durationSeconds:60})
+  await timers.find(t => t.ms === 1500).fn()
+  assert.equal((await call('getState')).lastPoll.results.options[0].count, 4)
+  assert.equal(timers.some(t => t.ms === 5000), false)
+})
+
+test('a held alert stays queued on resume and plays when released', async () => {
+  const { call } = await worker('stream-alerts')
+  const action = (action, alertId) => call('queueAction',{action, alertId})
+  await action('togglePause')
+  await call('testAlert', {type:'sub'})
+  const id = (await call('getState')).queue[0].alertId
+  await action('hold', id)
+  await action('togglePause')
+  assert.equal((await call('getState')).activeAlert, null)
+  await action('hold', id)
+  assert.equal((await call('getState')).activeAlert.alertId, id)
+  await call('manualGoal',{title:'Kills', target:100})
+  const goal = (await call('getState')).extraGoals[0]
+  await call('manualGoal',{id:goal.id,delta:1})
+  assert.equal((await call('getState')).extraGoals[0].current,1)
+})
+
+test('hiding OBS chat keeps local messages', async () => {
+  const { call, events } = await worker('chat-overlay')
+  await call('sendTestMessage', {})
+  await call('updateConfig', { hidden:true })
+  assert.equal(events.overlay.messages.length, 0)
+  assert.equal((await call('getState')).messages.length, 1)
+  await call('updateConfig', { hidden:false })
+  assert.equal(events.overlay.messages.length, 1)
+})
+
+test('manual command counters do not change usage', async () => {
+  const { call } = await worker('chat-commands')
+  await call('addCommand', {trigger:'!kills',response:'Kills {count}',manualCounter:true})
+  const cmd = async () => (await call('getState')).custom.find(c => c.trigger === '!kills')
+  const {id} = await cmd()
+  await call('resetCounter',{id,delta:1})
+  assert.equal((await call('testCommand',{id})).data.preview,'Kills 1')
+  assert.equal((await cmd()).usageCount,0)
+  await call('resetCounter',{id})
+  assert.equal((await cmd()).counter,0)
+})
+
+test('recent tracks are only shared on request', async () => {
+  const { call, events } = await worker('now-playing')
+  for (const title of ['First','Second']) await call('setManualTrack',{title,artist:'Test',isPlaying:true})
+  assert.equal((await call('getState')).recent[0].title,'First')
+  assert.equal(events.sent.length,0)
+  await call('shareTrack')
+  assert.match(events.sent[0], /Second/)
+  await assert.rejects(call('playback',{action:'next'}))
+})

@@ -278,6 +278,8 @@
     }
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <div id="app">
@@ -712,7 +714,10 @@
           }
         })
 
+        const again = StagehandUI.button('Run again', () => doLaunch(S[kind.lastKey]))
+        const resultBox = h('div', { hidden: true })
         function renderStatus() {
+          again.hidden = resultBox.hidden = true
           if (!S) { statusEl.hidden = true; return }
           const last = S[kind.lastKey]
           const err = launchErr[kind.key]
@@ -728,14 +733,29 @@
           if (!last) { statusEl.hidden = true; return }
           const endsAt = last.launchedAt + last.durationSeconds * 1000
           const left = (endsAt - Date.now()) / 1000
-          if (left > 0) {
+          if (left > 0 && (!last.results || last.results.status === "ACTIVE")) {
             statusEl.append(h('span', { class: 'sq accent' }), h('span', { class: 'txt' },
               'Live · ', h('b', { text: last.title }), ' · ' + fmtClock(left) + ' left'))
           } else {
+            again.hidden = Boolean(last.results && last.results.status === 'ACTIVE' && !last.stale)
             statusEl.append(h('span', { class: 'sq' }), h('span', { class: 'txt' },
               'Last · ', h('b', { text: last.title }), ' · ' + fmtAgo(last.launchedAt)))
           }
           statusEl.hidden = false
+          const results = last.results
+          if (results || last.stale) {
+            resultBox.hidden = false
+            const options = results?.options || []
+            const total = options.reduce((n, o) => n + o.count, 0)
+            resultBox.replaceChildren(h('b', { text: (last.stale ? 'Update unavailable · ' : '') + (results ? results.status.toLowerCase() + ' · ' + total + (kind.points ? ' votes' : ' participants') : 'Results unavailable') }))
+            for (const o of options) {
+              const bar = document.createElement('progress')
+              bar.max = total || 1
+              bar.value = o.count
+              bar.style.cssText = 'display:block;width:100%;height:6px;margin:4px 0 8px;accent-color:var(--accent)'
+              resultBox.append(h('div', { text: o.title + ' · ' + o.count + ' (' + Math.round(o.count * 100 / (total || 1)) + '%)' }), bar)
+            }
+          }
         }
 
         const el = h('section', { class: 'sec' },
@@ -756,7 +776,7 @@
           statusEl)
 
         reset()
-        return { el, load, reset, renderMode, renderStatus, launch: doLaunch, get id() { return f.id }, clearIfDeleted(id) { if (f.id === id) reset() } }
+        return { el, statusEl, again, resultBox, load, reset, renderMode, renderStatus, launch: doLaunch, get id() { return f.id }, clearIfDeleted(id) { if (f.id === id) reset() } }
       }
 
       // ---------- Preset lists ----------
@@ -832,8 +852,11 @@
       const pollList = presetList(KINDS.poll, pollComposer)
       const predComposer = makeComposer(KINDS.pred)
       const predList = presetList(KINDS.pred, predComposer)
-      $('view-polls').append(h('div', { class: 'col' }, pollComposer.el), h('div', { class: 'col' }, pollList.el))
-      $('view-preds').append(h('div', { class: 'col' }, predComposer.el), h('div', { class: 'col' }, predList.el))
+      for (const [view, composer, list] of [['polls', pollComposer, pollList], ['preds', predComposer, predList]]) {
+        composer.statusEl.style.cssText = 'margin:0;padding:8px 0;border:0'
+        const live = h('div', { style: 'padding:0 var(--pad);font-size:12px;line-height:1.6' }, composer.statusEl, composer.resultBox, composer.again)
+        $('view-' + view).append(h('div', { class: 'col' }, live, list.el), h('div', { class: 'col' }, composer.el))
+      }
 
       // ---------- Giveaway ----------
       const G = {}
@@ -1023,9 +1046,9 @@
         const st = STATUS[status] || { word: String(status), sq: '' }
         G.statusSq.className = 'sq ' + st.sq
         G.statusTxt.textContent = ''
-        const rest = [c.trigger, plural(n, 'entrant')]
+        const rest = [c.trigger, c.subscribersOnly ? 'Subs, VIPs & mods' : 'Everyone']
         if (n) rest.push(plural(tickets, 'ticket'))
-        G.statusTxt.append(h('b', { text: st.word }), ' · ' + rest.join(' · '))
+        G.statusTxt.append(h('b', { text: plural(n, 'entrant'), style: 'font-size:17px' }), ' · ' + st.word, ' · ' + rest.join(' · '))
         G.statusTxt.title = st.word + ' · ' + rest.join(' · ')
         G.copyBtn.title = g.overlayUrl
 
@@ -1071,6 +1094,7 @@
           W.textContent = ''
           W.append(
             h('div', { class: 'w-label', text: 'Winner' }),
+            h('div', { id: 'replyTimer', class: 'w-meta', text: replyText(w) }),
             h('div', { class: 'w-name' }, sw, h('span', { class: 'nm sel', text: w.userDisplayName, title: w.userDisplayName })),
             h('div', { class: 'w-meta', text: meta.join(' · ') }))
           W.hidden = false
@@ -1172,7 +1196,12 @@
       }
 
       // Tick live countdowns / relative times
+      function replyText(w) {
+        const left = Math.ceil((w.drawnAt + 60000 - Date.now()) / 1000)
+        return w.acknowledgedAt ? 'Replied in chat' : left > 0 ? 'Waiting for chat · ' + left + 's' : 'No reply after 60s · Reroll manually'
+      }
       setInterval(() => {
+        if ($('replyTimer') && S?.giveaway?.winner) $('replyTimer').textContent = replyText(S.giveaway.winner)
         if (!S) return
         if (tab === 'polls') pollComposer.renderStatus()
         else if (tab === 'preds') predComposer.renderStatus()

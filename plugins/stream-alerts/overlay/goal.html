@@ -59,6 +59,8 @@
         function render(state) {
           if (!state || typeof state !== 'object') return
           var g = state.goal && typeof state.goal === 'object' ? state.goal : { enabled: false }
+          const id = new URLSearchParams(location.search).get('goal')
+          if (id) g = (state.extraGoals || []).find(goal => goal.id === id) || { enabled:false }
           lastGoal = g
           R.renderGoal(root, g.enabled === false ? { enabled: false } : g)
         }

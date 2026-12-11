@@ -1,7 +1,7 @@
 {
   "id": "automations",
   "name": "Automations",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Connect Twitch events, chat commands, global hotkeys, and every Stagehand plugin together with visual When → Do automation rules.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/automations",
@@ -12,7 +12,7 @@
     "Hotkeys",
     "Bus"
   ],
-  "changelog": "v1.0.3\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.2\n- Removed the panel's Refresh buttons: the pane header owns Reload\n- Plugin actions, hotkeys and rewards now refresh automatically when you open New rule or Edit\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
+  "changelog": "v1.1.0\n- Preview sample actions, review rule history, filter steps and flag unavailable plugin actions.\n\nv1.0.3\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.2\n- Removed the panel's Refresh buttons: the pane header owns Reload\n- Plugin actions, hotkeys and rewards now refresh automatically when you open New rule or Edit\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
   "icon": {
     "type": "heroicon",
     "name": "BoltIcon"

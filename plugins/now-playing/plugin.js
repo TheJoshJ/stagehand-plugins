@@ -40,6 +40,8 @@
   // ---- Runtime State ----
   let config = cloneConfig(DEFAULT_CONFIG)
   let track = null
+  let canControl = false
+  const recent = []
   let manualTrack = null
   let manualArt = null // { assetId, panelUrl, overlayUrl }
   let status = 'ready' // 'ready' | 'connecting' | 'connected' | 'needs_setup' | 'error'
@@ -396,6 +398,7 @@
   function invalidateSpotifyToken() {
     spotifyAccessToken = null
     spotifyTokenExpiresAt = 0
+    canControl = false
     spotifyTokenClientId = ''
   }
 
@@ -405,6 +408,8 @@
     return {
       config: cloneConfig(config),
       track: cloneTrack(track),
+      canControl: canControl && config.provider === 'spotify' && !demoOverride,
+      recent: recent.slice(),
       status,
       lastError,
       hasLastfmKey,
@@ -471,6 +476,10 @@
     const opts = options || {}
     const prev = track
     const changed = hasTrackMeaningfullyChanged(prev, nextTrack)
+    if (prev && (!nextTrack || prev.title !== nextTrack.title || prev.artist !== nextTrack.artist)) {
+      recent.unshift({ title: prev.title, artist: prev.artist })
+      recent.splice(8)
+    }
     track = cloneTrack(nextTrack)
 
     if (changed && opts.emitBus !== false) {
@@ -803,6 +812,7 @@
     }
 
     const expiresInSec = Math.max(60, Number(parsed.expires_in) || 3600)
+    canControl = String(parsed.scope || '').split(/\s+/).includes('user-modify-playback-state')
     spotifyAccessToken = String(parsed.access_token)
     spotifyTokenExpiresAt = Date.now() + expiresInSec * 1000
     spotifyTokenClientId = clientId
@@ -1500,6 +1510,26 @@
     }
 
     return broadcastState()
+  })
+
+  handle('shareTrack', async () => {
+    if (!track) throw new Error('No current track.')
+    const res = await api.twitch.sendChat(formatSongChatReply())
+    if (!res.ok) throw new Error(res.error || 'Unable to send to chat.')
+  })
+
+  handle('playback', async ({ action }) => {
+    if (!canControl || demoOverride || config.provider !== 'spotify' || track?.provider !== 'spotify' ||
+        !['play', 'pause', 'previous', 'next'].includes(action)) throw new Error('Playback control unavailable.')
+    const token = await getSpotifyAccessToken(config.spotifyClientId.trim(),
+      await api.secrets.get('spotifyClientSecret'), await api.secrets.get('spotifyRefreshToken'), false)
+    const res = await api.http.fetch('https://api.spotify.com/v1/me/player/' + action, {
+      method: action === 'play' || action === 'pause' ? 'PUT' : 'POST',
+      headers: { Authorization: 'Bearer ' + token }
+    })
+    if (!res.ok) throw new Error('Spotify ' + res.status + ' · Check Premium, playback scope and active device.')
+    await triggerImmediatePoll(true)
+    return buildState()
   })
 
   handle('pollNow', async function () {

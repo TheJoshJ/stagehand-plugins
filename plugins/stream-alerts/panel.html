@@ -391,8 +391,15 @@
       .np { animation: none; }
       .key, .gbar i { transition: none; }
     }
+    #rQueue .rows {max-height:220px;overflow:auto}
+    #rQueue .row {display:flex;gap:6px}
+    #rQueue .hl {flex:1;min-width:0}
+    #rQueue button {flex:none}
+    .np .hl {font-size:15px}
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <div id="app"></div>
@@ -462,8 +469,8 @@
       let state = null
       let noteTimer = null
       let goalEdit = false
-      let testOpen = true
-      try { testOpen = localStorage.getItem('sa.testOpen') !== '0' } catch (e) { /* storage unavailable */ }
+      let testOpen = false
+      try { testOpen = localStorage.getItem('sa.testOpen') === '1' } catch (e) { /* storage unavailable */ }
       const pending = new Set()
       const cache = {}
 
@@ -523,6 +530,10 @@
                 <section id="rNow"></section>
                 <section id="rQueue" hidden></section>
                 <section id="rGoal" hidden></section>
+                <div id="extraGoals"></div>
+                <details class="sh-fold"><summary>Add manual goal</summary>
+                  <form class="sh-tools" id="manualGoal"><input name="titleText" required maxlength="60" placeholder="Goal title" aria-label="Goal title"><input name="targetNumber" required min="1" type="number" placeholder="Target" aria-label="Target" style="width:75px"><button class="btn">Add</button></form>
+                </details>
                 <section id="rTest"></section>
               </div>
               <div class="col side">
@@ -621,12 +632,12 @@
         const q = state.queue
         el.hidden = q.length === 0
         if (!q.length) { setRegion(el, 'queue', ''); return }
-        const rows = q.slice(0, 3).map((item) => `
-          <div class="row" style="--a:${color(item.accentColor)}">
+        const rows = q.map((item) => `
+          <div class="row" draggable="true" data-alert="${esc(item.alertId)}" style="--a:${color(item.accentColor)}">
             <i class="sq"></i>
             <span class="hl" title="${esc(item.headline || '')}">${esc(item.headline || item.label || 'Alert')}</span>
             ${item.isTest ? '<span class="t-tag">test</span>' : ''}
-            <button class="qb" data-drop="${esc(item.alertId)}" title="Remove from queue" aria-label="Remove ${esc(item.headline || 'alert')} from queue">${icon('x')}</button>
+            <button class="txtbtn" data-hold="${esc(item.alertId)}">${item.held ? "Release":"Hold"}</button> <button class="txtbtn" title="Skip current alert and play this one" data-play="${esc(item.alertId)}">Play now</button> <button class="qb" data-drop="${esc(item.alertId)}" title="Remove from queue" aria-label="Remove ${esc(item.headline || 'alert')} from queue">${icon('x')}</button>
           </div>`).join('')
         setRegion(el, 'queue', `
           <div class="head">
@@ -634,7 +645,7 @@
             <span class="end"><button class="txtbtn" data-act="clear" title="Clear all queued alerts">Clear</button></span>
           </div>
           <div class="rows">${rows}</div>
-          ${q.length > 3 ? `<div class="more">+${q.length - 3} more</div>` : ''}`)
+          `)
       }
 
       // ---------- Goal ----------
@@ -752,6 +763,35 @@
         renderNow()
         renderQueue()
         renderGoal()
+        const kit = StagehandUI
+        const goals = document.getElementById('extraGoals')
+        goals.replaceChildren()
+        for (const g of state.extraGoals) {
+          const bar = kit.node('div',null,'sh-tools')
+          const change = patch => run(g.id,()=>call('manualGoal',{id:g.id,...patch}))
+          const del = kit.node('sh-confirm-delete')
+          del.setAttribute('label',g.title)
+          del.addEventListener('confirm',()=>change({remove:true}))
+          const link = kit.node('input')
+          link.readOnly = true
+          link.value = state.goalUrl + '?goal=' + encodeURIComponent(g.id)
+          link.setAttribute('aria-label',g.title+' OBS URL')
+          link.onclick = () => link.select()
+          const meter = kit.node('progress',null,'sh-progress')
+          meter.max = g.target
+          meter.value = g.current
+          link.hidden = true
+          link.style.width = '100%'
+          const url = kit.button('OBS', () => { link.hidden = !link.hidden; if (!link.hidden) link.select() })
+          url.title = 'Show OBS browser source URL'
+          bar.append(kit.node('strong',g.title),kit.button('−',()=>change({delta:-1})),g.current+' / '+g.target,kit.button('+',()=>change({delta:1})),url,del,meter,link)
+          goals.append(bar)
+        }
+        document.getElementById('manualGoal').onsubmit = e => {
+          e.preventDefault()
+          const f = e.currentTarget
+          run('manual',async()=>{const res=await call('manualGoal',{title:f.titleText.value,target:f.targetNumber.valueAsNumber});f.reset();return res})
+        }
         renderTests()
         renderHistory()
       }
@@ -760,6 +800,7 @@
         if (!next || typeof next !== 'object' || !next.config) return
         state = {
           config: next.config,
+          extraGoals: next.extraGoals || [], goalUrl: next.goalOverlayUrl,
           activeAlert: next.activeAlert || null,
           queue: Array.isArray(next.queue) ? next.queue : [],
           history: Array.isArray(next.history) ? next.history : []
@@ -769,11 +810,24 @@
 
       // ---------- Events ----------
       const app = document.getElementById('app')
+      let dragAlert
+      app.ondragstart = e => { dragAlert = e.target.closest('[data-alert]')?.dataset.alert }
+      app.ondragover = e => { if (dragAlert) e.preventDefault() }
+      app.ondragend = () => {dragAlert = null}
+      app.ondrop = e => {
+        const before = e.target.closest('[data-alert]')?.dataset.alert
+        if (before && dragAlert) {
+          e.preventDefault()
+          run('move',()=>call('queueAction',{action:'move',alertId:dragAlert,before}))
+        }
+      }
       app.addEventListener('click', (ev) => {
         const el = ev.target.closest('button')
         if (!el || el.disabled || !state) return
         const d = el.dataset
         const qa = (action, extra) => call('queueAction', Object.assign({ action }, extra || {}))
+        if (d.hold) return run('hold',()=>qa('hold',{alertId:d.hold}))
+        if (d.play) return run('play',()=>qa('play',{alertId:d.play}))
         if (d.act === 'pause') return run('pause', () => qa('togglePause'))
         if (d.act === 'skip') return run('skip', () => qa('skip'))
         if (d.act === 'mute') return run('mute', () => qa('toggleMute'))

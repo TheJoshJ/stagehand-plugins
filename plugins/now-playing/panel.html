@@ -253,8 +253,13 @@
       .form { grid-template-columns: minmax(0, 1fr); }
       .obs .k { display: none; }
     }
+    #art { width:clamp(82px,24vw,124px); height:clamp(82px,24vw,124px) }
+    #npTitle { font-size:17px;line-height:1.3 }
+    #recent { color:var(--muted);font-size:12px;line-height:1.8;overflow-wrap:anywhere }
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <div id="app">
@@ -290,12 +295,16 @@
               </div>
             </div>
             <div class="np-actions">
+              <button type="button" class="ghost" id="previous" hidden>Previous</button>
+              <button type="button" class="ghost" id="next" hidden>Next</button>
+              <button type="button" class="ghost" id="share">Send to chat</button>
               <button type="button" class="ghost" id="pauseBtn"></button>
               <button type="button" class="ghost" id="clearBtn"></button>
             </div>
           </div>
         </section>
 
+        <section id="recent" hidden></section>
         <section id="manualSec" aria-label="Manual track">
           <div class="head">
             <span class="t">Manual track</span>
@@ -455,7 +464,7 @@
         if (!state) return
         $('boot').hidden = true
         $('grid').hidden = false
-        $('obsRow').hidden = false
+        $('obsRow').hidden = true
         renderStatus()
         renderTrack()
         renderManual()
@@ -519,6 +528,9 @@
         var tr = state.track
         $('idle').hidden = Boolean(tr)
         $('npWrap').hidden = !tr
+        const history = state.recent || []
+        $('recent').hidden = !history.length
+        $('recent').replaceChildren(StagehandUI.node('b', 'Recently played'), ...history.map(t => StagehandUI.node('div', [t.title, t.artist].filter(Boolean).join(' · '))))
         if (!tr) return
         // CSP-safe: only local Stagehand media URLs (artPanelUrl) reach <img>.
         renderArt($('art'), tr.artPanelUrl || '', 'note')
@@ -539,17 +551,17 @@
         var cur = currentProgress(tr)
         $('progFill').style.width = Math.min(100, (cur / dur) * 100).toFixed(2) + '%'
         $('tCur').textContent = fmtTime(cur)
-        $('tDur').textContent = fmtTime(dur)
+        $('tDur').textContent = '−' + fmtTime(Math.max(0, dur - cur))
       }
 
       function renderManual() {
         var cfg = state.config
         var tr = state.track
         var isManual = cfg.provider === 'manual'
-        var open = isManual || manualOpen
+        var open = manualOpen || (isManual && !tr)
         var tog = $('manualToggle')
-        tog.hidden = isManual
-        tog.textContent = open ? 'Hide' : 'Override'
+        tog.hidden = isManual && !tr
+        tog.textContent = open ? 'Hide' : isManual ? 'Edit' : 'Override'
         tog.setAttribute('aria-expanded', open ? 'true' : 'false')
         $('manualBody').hidden = !open
         $('grid').classList.toggle('split', open)
@@ -594,8 +606,10 @@
         var tr = state.track
         var manualLive = Boolean(tr && tr.provider === 'manual')
         var pauseBtn = $('pauseBtn')
-        pauseBtn.hidden = !manualLive
-        if (!pauseBtn.classList.contains('busy')) pauseBtn.textContent = manualLive && !tr.isPlaying ? 'Resume' : 'Pause'
+        var spotify = Boolean(state.canControl && tr && tr.provider === 'spotify')
+        $('previous').hidden = $('next').hidden = !spotify
+        pauseBtn.hidden = !manualLive && !spotify
+        if (!pauseBtn.classList.contains('busy')) pauseBtn.textContent = tr && !tr.isPlaying ? 'Resume' : 'Pause'
         $('clearBtn').textContent = 'Clear'
         if (!$('setBtn').classList.contains('busy')) $('setBtn').disabled = !$('mTitle').value.trim()
         $('copyBtn').disabled = !state.overlayUrl
@@ -665,8 +679,12 @@
             return rpc('clearTrack').then(function () { formDirty = false })
           })
         })
+        $('next').before($('pauseBtn'))
+        $('share').addEventListener('click', () => withBusy($('share'), () => rpc('shareTrack').then(() => note('Sent to chat'))))
+        for (const action of ['previous', 'next']) $(action).addEventListener('click', () => withBusy($(action), () => rpc('playback', { action })))
         $('pauseBtn').addEventListener('click', function () {
           var tr = state && state.track
+          if (tr?.provider === 'spotify') return withBusy($('pauseBtn'), () => rpc('playback', { action: tr.isPlaying ? 'pause' : 'play' }))
           if (!tr || tr.provider !== 'manual') return
           var resume = !tr.isPlaying
           withBusy($('pauseBtn'), function () {

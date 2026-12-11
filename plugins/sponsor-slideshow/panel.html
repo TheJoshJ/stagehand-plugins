@@ -282,8 +282,12 @@
       .ctrls .tp svg.i { display: none; }
       .ctrls .add { margin-left: 2px; padding: 0 8px; }
     }
+    .now .screen {width:clamp(92px,32%,180px);height:auto;aspect-ratio:16/9}
+    #statusTime {font-size:16px;font-weight:650}
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <main class="app">
@@ -632,6 +636,7 @@
 
       function renderMonitor() {
         if (!state) return
+        report.replaceChildren('Scheduled displays since ' + new Date(state.reportStart).toLocaleTimeString(),...(state.report||[]).map(i=>ui.node('div',i.name+' · '+i.count+' displays · '+seconds(i)+'s')))
         var c = state.config
         var r = state.runtime
         var play = playable()
@@ -1127,9 +1132,43 @@
         listEl.hidden = list.length === 0
       }
 
+      const ui = StagehandUI
+      ui.fold('Schedule and display',Array.from(document.querySelectorAll('section[aria-label="Schedule"], section[aria-label="Display"], section.obs')),'schedule.open')
+      const report = ui.node('div',null,'sh-history')
+      const controls = ui.node('div',null,'sh-tools')
+      const csv = ui.node('textarea',null,'sh-input')
+      csv.hidden = true
+      csv.readOnly = true
+      csv.setAttribute('aria-label','CSV report')
+      const reset = ui.node('sh-confirm-delete')
+      reset.setAttribute('label','session report')
+      reset.addEventListener('confirm',()=>run('resetReport',{}))
+      const seconds = item => Math.floor((item.ms + (item.since ? Date.now()-item.since : 0))/1000)
+      controls.append(ui.button('Export CSV',()=>{
+        const rows = (state.report || []).map(item=>{
+          const name = String(item.name).replace(/^[\s]*[=+@-]/, x=>"'"+x).replaceAll('"','""')
+          return ['"'+name+'"',item.count,seconds(item)].join(',')
+        })
+        csv.value = ['Sponsor,Displays,Seconds',...rows].join('\r\n')
+        csv.hidden=false
+        csv.select()
+        document.execCommand('copy')
+      }), 'Reset report',reset)
+      document.querySelector('.app').append(report,controls,csv)
+      ui.fold('Session report',[report,controls,csv],'report.open')
+      const next = ui.node('div',null,'sh-tools')
+      document.querySelector('.ctrls').before(next)
       function renderAll() {
         if (!state) return
         renderTransport()
+        const slide = playable().find(s=>s.id===state.nextId)
+        next.hidden = !slide
+        next.replaceChildren()
+        if (slide) {
+          const thumb = mediaEl(slide,{autoplay:false})
+          if (thumb) { thumb.style.cssText='width:54px;height:30px;object-fit:contain'; next.append(thumb) }
+          next.append('Next · ' + slide.name)
+        }
         renderObs()
         renderSchedule()
         renderSlides()

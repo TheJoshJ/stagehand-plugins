@@ -242,6 +242,8 @@
     .status svg.i { width: 13px; height: 13px; }
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -266,6 +268,11 @@
 
   <!-- Live deck. Reload and Settings/Setup live in Stagehand's pane header — no in-panel top bar. -->
   <div class="deck" id="liveView" hidden>
+    <div class="sh-tools" id="scenes"></div>
+    <details class="sh-fold" id="sceneEditor"><summary>Save lighting scene</summary>
+      <div class="sh-tools"><input placeholder="Scene name" maxlength="30" id="sceneName" aria-label="Scene name"><button class="btn" id="saveScene">Save current</button></div>
+      <div id="group" class="sh-tools"></div>
+    </details>
     <div class="revert" id="revertBar" hidden>
       <svg class="i" id="revertIcon"><use href="#i-clock" /></svg>
       <span class="txt" id="revertText"></span>
@@ -324,7 +331,7 @@
 
     async function call(channel, payload) {
       const res = await api.ipc.invoke(channel, payload)
-      if (res && typeof res === 'object' && res.ok === false && !('data' in res)) {
+      if (res && typeof res === 'object' && res.ok === false) {
         throw new Error(res.error || 'Request failed')
       }
       return res && res.ok ? res.data : res
@@ -513,6 +520,56 @@
       }, btn)
     }
 
+    const scenes = StagehandUI.get('lightScenes', [])
+    const group = document.getElementById('group')
+    document.getElementById('sceneEditor').ontoggle = () => {
+      group.replaceChildren('Lights · leave empty for all')
+      for (const d of (state?.devices || []).filter(d => d.selected)) {
+        const label = StagehandUI.node('label')
+        const input = StagehandUI.node('input')
+        input.type = 'checkbox'
+        input.value = d.device
+        label.append(input,d.deviceName || d.device)
+        group.append(label)
+      }
+    }
+    function showScenes() {
+      const holder = document.getElementById('scenes')
+      holder.replaceChildren()
+      for (const item of scenes) {
+        const button = StagehandUI.button(item.name, () => run('Applying scene', async () => {
+          const n = await call('applyScene',item)
+          setFlash(item.name + ' · ' + n + ' lights')
+        }, button))
+        button.style.borderColor = item.color
+        button.title = item.color + ' · ' + item.brightness + '%'
+        const del = StagehandUI.node('sh-confirm-delete')
+        del.setAttribute('label', item.name)
+        del.addEventListener('confirm', () => {
+          scenes.splice(scenes.indexOf(item), 1)
+          StagehandUI.set('lightScenes', scenes)
+          showScenes()
+        })
+        const pair = StagehandUI.node('div', null, 'sh-actions')
+        pair.append(button, del)
+        holder.append(pair)
+      }
+      holder.append(StagehandUI.button('Restore defaults', () => run('Restoring',async () => applyState(await call('revertNow')))))
+    }
+    document.getElementById('saveScene').onclick = () => {
+      const field = document.getElementById('sceneName')
+      if (!field.value.trim()) return field.focus()
+      const name = field.value.trim()
+      const scene = {name, ...liveOf(state), group:Array.from(group.querySelectorAll(':checked'), e => e.value)}
+      const i = scenes.findIndex(s => s.name === name)
+      if (i < 0) scenes.push(scene)
+      else scenes[i] = scene
+      StagehandUI.set('lightScenes',scenes)
+      field.value = ''
+      document.getElementById('sceneEditor').open = false
+      showScenes()
+    }
+    showScenes()
     // Build swatches
     for (const [name, hex] of PRESETS) {
       const b = document.createElement('button')

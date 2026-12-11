@@ -843,8 +843,19 @@
       accent-color: var(--sh-primary, var(--accent));
     }
     .vertical .a-unhide { position: static; grid-area: 3 / 1 / 4 / -1; margin-top: 5px; }
+    .twisty {padding:0; background:none; color:var(--muted); border:0; font-size:16px; width:18px}
+    .collapsed .twisty {transform:rotate(-90deg)}
+    section.collapsed > :not(.head) {display:none}
+    .compact .scenes {grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
+    .compact .scene.key {height:38px;min-height:38px;padding:4px 7px}
+    .compact .scene .s-top {display:none}
+    .vertical .a-fader {position:relative; color-scheme:dark}
+    .vertical .db-tick {position:absolute;left:100%;font-size:9px;color:var(--muted);pointer-events:none;transform:translateY(-50%)}
+    .layout-toggle {min-width:28px; font-size:16px}
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <div id="app"></div>
@@ -1088,9 +1099,41 @@
       return outPad({ ...p, tc: 'Off', txt: true, title: 'Start replay buffer' })
     }
 
+    const layout = StagehandUI.get('layout', {})
+    function initLayout(scroll) {
+      const bar = StagehandUI.node('div', null, 'sh-tools')
+      scroll.prepend(bar)
+      for (const [key, label] of Object.entries({compact:'Compact scenes', stream:'Stream', record:'Record', replay:'Replay'})) {
+        const field = StagehandUI.node('label', null, 'sh-inline')
+        const check = StagehandUI.node('input')
+        check.type = 'checkbox'
+        check.checked = key === 'compact' ? !!layout[key] : layout[key] !== false
+        check.onchange = () => {
+          layout[key] = check.checked
+          StagehandUI.set('layout', layout)
+          scroll.classList.toggle('compact', !!layout.compact)
+          render()
+        }
+        field.append(check, label)
+        bar.append(field)
+      }
+      scroll.classList.toggle('compact', !!layout.compact)
+      StagehandUI.fold('Layout', [bar], 'layout.open')
+      for (const section of scroll.querySelectorAll('section')) {
+        const key = 'collapse.' + section.id
+        section.classList.toggle('collapsed', !!StagehandUI.get(key))
+        section.addEventListener('click', e => {
+          if (!e.target.closest('.twisty')) return
+          StagehandUI.set(key, section.classList.toggle('collapsed'))
+          e.target.setAttribute('aria-expanded', String(!section.classList.contains('collapsed')))
+        })
+      }
+    }
     function outputsHtml() {
-      const cells = [streamPad(), recordPad()]
-      if (obs.replaySupported !== false) cells.push(replayPad())
+      const cells = []
+      if (layout.stream !== false || isLive() || isTrans(streamSt())) cells.push(streamPad())
+      if (layout.record !== false || obs.recording || isTrans(recordSt())) cells.push(recordPad())
+      if (obs.replaySupported !== false && (layout.replay !== false || obs.replayActive)) cells.push(replayPad())
       return `<div class="head">Outputs</div><div class="outputs ${cells.length === 2 ? 'solo' : ''}">${cells.join('')}</div>`
     }
 
@@ -1103,7 +1146,7 @@
 
     // ---------- Scenes ----------
     function scenesHtml() {
-      const scenes = obs.scenes || []
+      const scenes = StagehandUI.ordered(obs.scenes || [], 'scenes')
       const live = isLive()
       const tiles = scenes.length
         ? '<div class="scenes">' + scenes.map((name) => {
@@ -1175,7 +1218,7 @@
       const p = mixerPrefs()
       const pin = new Set(p.pinned)
       const hid = new Set(p.hidden)
-      const all = obs.inputs || []
+      const all = StagehandUI.ordered(obs.inputs || [], 'audio', input => input.name)
       const top = []
       const rest = []
       let hiddenCount = 0
@@ -1205,7 +1248,7 @@
           <button data-scope="scene" aria-pressed="${v.scope === 'scene'}" title="Only sources in the current scene">In scene</button>
           <button data-scope="all" aria-pressed="${v.scope === 'all'}" title="Every audio source in OBS">All</button>
         </span>`
-      return `<span>Audio</span><span class="count">${v.list.length}</span>${warn}<span class="tools">${chip}${seg}<button class="chip layout-toggle" data-act="mixer-layout" aria-pressed="${vertical}" aria-label="Vertical mixer" title="Toggle vertical faders">${vertical ? "Vertical" : "Horizontal"}</button></span>`
+      return `<span>Audio</span><span class="count">${v.list.length}</span>${warn}<span class="tools">${chip}${seg}<button class="chip layout-toggle" data-act="mixer-layout" aria-pressed="${vertical}" aria-label="Vertical mixer" title="Toggle vertical faders">${vertical ? "↕" : "↔"}</button></span>`
     }
 
     function audioBodyHtml(v) {
@@ -1276,6 +1319,11 @@
         target: prev ? prev.target : 0,
         hold: prev ? prev.hold : 0,
         holdAt: prev ? prev.holdAt : 0
+      }
+      if (vertical) for (const db of [0,-12,-30]) {
+        const tick = StagehandUI.node('span', String(db), 'db-tick')
+        tick.style.top = 'calc(8px + (100% - 16px) * ' + (1 - dbToT(db)) + ')'
+        c.slider.after(tick)
       }
       const s = c.slider
       s.addEventListener('click', (ev) => ev.stopPropagation())
@@ -1745,12 +1793,22 @@
             <section id="rAudio" aria-label="Audio"><div class="head tall" id="rAudioHead"></div><div id="rAudioBody"></div></section>
           </div>
           <div id="rTelemetry" class="telemetry" aria-label="OBS health" hidden></div>`
+        initLayout(root.querySelector('.scroll'))
       }
       setRegion(document.getElementById('rOutputs'), 'outputs', outputsHtml())
       setRegion(document.getElementById('rScenes'), 'scenes', scenesHtml())
       const v = audioView()
       setRegion(document.getElementById('rAudioHead'), 'audioHead', audioHeadHtml(v))
       syncAudio(v)
+      for (const head of root.querySelectorAll('section > .head')) {
+        if (head.querySelector('.twisty')) continue
+        const btn = StagehandUI.button('⌄', () => {}, 'twisty')
+        btn.setAttribute('aria-label','Toggle ' + head.parentElement.getAttribute('aria-label'))
+        btn.setAttribute('aria-expanded', String(!head.parentElement.classList.contains('collapsed')))
+        head.prepend(btn)
+      }
+      StagehandUI.reorder(document.getElementById('rScenes'), '.scene', 'scenes', el => el.dataset.scene, render)
+      StagehandUI.reorder(document.getElementById('rAudioBody'), '.a-hit', 'audio', el => el.dataset.mute, render)
       if (goLiveOpen) {
         syncGoLiveForm(false)
         syncGoLiveWarnings()

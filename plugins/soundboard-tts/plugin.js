@@ -521,6 +521,8 @@
   function buildPanelState() {
     return {
       config: cloneConfig(config),
+      playback: soundCommand && { id: soundCommand.id, padId: soundCommand.padId, at: soundCommand.timestamp },
+      stopSeq,
       activeTts: activeTts ? { ...activeTts } : null,
       ttsQueue: ttsQueue.map((item) => ({ ...item })),
       overlayUrl: getOverlayUrl(),

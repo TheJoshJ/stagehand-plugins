@@ -112,7 +112,7 @@ function listPluginDirs() {
 function main() {
   // Stagehand 0.3.2 resolves these URLs inside the plugin. New hosts serve their own UI kit.
   const sdkDir = path.join(repoRoot, 'sdk')
-  const uiFiles = ['plugins.css', 'stagehand.css', 'figtree.woff2', 'Figtree-LICENSE']
+  const uiFiles = ['stagehand.js', 'icons.js', 'Tabler-LICENSE', 'plugins.css', 'stagehand.css', 'figtree.woff2', 'Figtree-LICENSE']
     .map(name => '__ui__/v1/' + name)
   for (const file of uiFiles) {
     if (!fs.statSync(path.join(sdkDir, file)).isFile()) throw new Error('Missing UI asset: ' + file)

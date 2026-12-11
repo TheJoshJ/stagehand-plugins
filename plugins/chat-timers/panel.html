@@ -376,8 +376,21 @@
       .tab { padding: 0 5px; font-size: 11.5px; }
       .top { gap: 8px; }
     }
+    .top .btn { width:auto; padding:0 8px }
+    .top .pause-t { display:inline }
+    .qa { max-height:55%; overflow:auto }
+    #thead,.row .c-sched,.row .c-uses {display:none}
+    .grid.row { grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:'name sw act' 'due due due'; gap:6px 8px; padding-block:10px; cursor:pointer }
+    .row .c-due { text-align:left }
+    .row .cd { display:block; text-align:left; color:var(--muted); font-size:12px; margin-bottom:5px }
+    .row .meta { display:none }
+    .row .c-act { width:auto }
+    .row .msg { -webkit-line-clamp:1 }
+    @media(max-width:440px){ .top .summary,.top .live .info {display:none} }
   </style>
   <link rel="stylesheet" href="/__ui__/v1/plugins.css">
+  <script src="/__ui__/v1/icons.js"></script>
+  <script src="/__ui__/v1/stagehand.js"></script>
 </head>
 <body class="sh-plugin">
   <div id="app">
@@ -388,10 +401,11 @@
         <span class="info" id="liveInfo"></span>
       </div>
       <span class="summary" id="summary"></span>
+      <button class="btn primary" id="newTimer" aria-expanded="false">+ Timer</button>
       <button class="btn" id="pauseBtn" type="button" aria-pressed="false"></button>
     </div>
 
-    <form class="qa" id="qa" autocomplete="off" novalidate>
+    <form hidden class="qa" id="qa" autocomplete="off" novalidate>
       <div class="qa-row">
         <input class="field qa-name" id="qaName" type="text" placeholder="Name" maxlength="60" spellcheck="false" aria-label="Timer name" />
         <input class="field qa-msg" id="qaMsg" type="text" placeholder="Message" maxlength="500" aria-label="Message" />
@@ -802,7 +816,7 @@
           }
           await afterMutation(data)
           note('Added ' + v.name.trim(), { ok: true })
-          $('qaName').focus()
+          showForm(false)
         } catch (e) {
           qaError(errMsg(e), /name/i.test(errMsg(e)) ? 'name' : /message/i.test(errMsg(e)) ? 'msg' : /interval/i.test(errMsg(e)) ? 'int' : /lines/i.test(errMsg(e)) ? 'lines' : null)
         } finally {
@@ -933,7 +947,7 @@
         if (!Number.isFinite(due)) return { cls: 'none', text: '—' }
         const left = due - now
         if (left > 0) return { cls: '', text: fmtCountdown(left) }
-        if (min > 0 && have < min) return { cls: 'lines', text: have + '/' + linesText(min) }
+        if (min > 0 && have < min) return { cls: 'lines', text: 'Waiting for ' + (min - have) + ' more chat ' + (min - have === 1 ? 'line' : 'lines') }
         return { cls: 'due', text: 'Due' }
       }
       function dueNode(t) {
@@ -944,6 +958,12 @@
       }
       function paintDue(cd, t, now) {
         const st = dueStatus(t, now)
+        const progress = cd.parentElement?.querySelector('progress')
+        if (progress) {
+          progress.hidden = !!st.cls && st.cls !== 'lines'
+          progress.value = st.cls === 'lines' ? t.linesSinceLastFire / t.minChatLines
+            : Math.max(0, 1 - (t.nextDueAt - now) / (60000 * t.intervalMin))
+        }
         const cls = 'cd' + (st.cls ? ' ' + st.cls : '')
         if (cd.className !== cls) cd.className = cls
         if (cd.textContent !== st.text) cd.textContent = st.text
@@ -971,7 +991,7 @@
 
         const meta = schedText(t) + (t.onlyWhenLive ? ' · live' : '') + ' · ' + fmtCount(t.fireCount) + ' sent'
 
-        return h('div', {
+        const row = h('div', {
           class: 'grid row' + (t.enabled ? '' : ' off') + (isEditing ? ' editing' : ''),
           role: 'row', dataset: { id: t.id }
         },
@@ -1015,6 +1035,21 @@
             }, icon('trash'), h('span', { class: 't', text: delArmed ? 'Confirm' : 'Delete' }))
           )
         )
+        const cd = row.querySelector('.cd')
+        cd.after(h('progress',{class:'sh-progress', max:1, 'aria-label':'Progress for ' + t.name}))
+        paintDue(cd, t, Date.now())
+        const acts = row.querySelector('.c-act')
+        if (!delArmed) {
+          const controls = Array.from(acts.children)
+          for (const b of controls) {
+            b.className = 'sh-btn'
+            b.dataset.variant = 'ghost'
+            b.textContent = b.title
+          }
+          acts.replaceChildren(...StagehandUI.overflow('Actions for ' + t.name, controls))
+        }
+        row.onclick = e => { if (!e.target.closest('button,.sh-overflow')) openEdit(t) }
+        return row
       }
 
       function setTab(next, silent) {
@@ -1153,6 +1188,14 @@
       $('qaLive').checked = store.get('ct.live') !== '0'
       renderQaChips()
 
+      function showForm(open) {
+        $('qa').hidden = !open
+        $('newTimer').textContent = open ? 'Cancel' : '+ Timer'
+        $('newTimer').setAttribute('aria-expanded', String(open))
+        $(open ? 'qaName' : 'newTimer').focus()
+      }
+      $('newTimer').onclick = () => showForm($('qa').hidden)
+      $('qa').onkeydown = e => { if (e.key === 'Escape') showForm(false) }
       $('pauseBtn').addEventListener('click', togglePause)
       $('qa').addEventListener('submit', (e) => { e.preventDefault(); quickAdd() })
       $('qaName').addEventListener('keydown', (e) => {
@@ -1195,6 +1238,7 @@
       if (api && api.ipc) {
         api.ipc.on('state', (next) => applyState(next))
         api.ipc.on('focus-quick-add', () => {
+          showForm(true)
           const el = $('qaName')
           qaClearError()
           el.focus()
