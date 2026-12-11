@@ -4,7 +4,7 @@
     {
       "id": "automations",
       "name": "Automations",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "description": "Connect Twitch events, chat commands, global hotkeys, and every Stagehand plugin together with visual When → Do automation rules.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/automations",
@@ -19,7 +19,7 @@
         "Hotkeys",
         "Bus"
       ],
-      "changelog": "v1.0.2\n- Removed the panel's Refresh buttons: the pane header owns Reload\n- Plugin actions, hotkeys and rewards now refresh automatically when you open New rule or Edit\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
+      "changelog": "v1.0.3\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.2\n- Removed the panel's Refresh buttons: the pane header owns Reload\n- Plugin actions, hotkeys and rewards now refresh automatically when you open New rule or Edit\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Visual When → Do rule builder across Twitch events, !commands, global hotkeys, stream status, and plugin bus events\n- Multi-step action chains with delays: chat, announcements, shoutouts, clips, markers, chat modes, toasts, and any plugin bus action\n- Built-in starter recipes (Raid Auto-Shoutout, Quick Clip Hotkey, Raid Shield Panic)",
       "permissions": [
         "twitch:events:read",
         "twitch:chat:read",
@@ -29,14 +29,14 @@
         "hotkeys",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.2.zip",
-      "sha256": "b53ff7f23ccff3c418270e741598dcd67a394994f83d3154ea3bbcec859f6039"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.0.3.zip",
+      "sha256": "25d4c1d8ec0c3d8103919aa80245c7f5e6af2fc050bdb2522a389cc889414d11"
     },
     {
       "id": "chat-commands",
       "name": "Chat Commands",
-      "version": "1.0.1",
-      "description": "Manage custom !commands and inspect every chat command registered across Stagehand plugins in one searchable table.",
+      "version": "1.1.0",
+      "description": "Manage custom !commands and inspect every chat command registered across Stagehand plugins in one searchable list.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-commands",
       "icon": {
@@ -49,20 +49,20 @@
         "Commands",
         "Moderation"
       ],
-      "changelog": "v1.0.0\n- Searchable table of all custom and plugin-registered chat commands\n- Quick-add bar for instant !commands with role gating, aliases, cooldowns, and template variables\n- Built on Stagehand's Managed Chat Commands, Command Palette, and Cross-Plugin Bus APIs",
+      "changelog": "v1.1.0\n- Use shared Stagehand UI styles for plugin controls.\n- Search the command list, expand the add form, and preview replies before sending.\n\nv1.0.0\n- Searchable table of all custom and plugin-registered chat commands\n- Quick-add bar for instant !commands with role gating, aliases, cooldowns, and template variables\n- Built on Stagehand's Managed Chat Commands, Command Palette, and Cross-Plugin Bus APIs",
       "permissions": [
         "twitch:chat:read",
         "twitch:chat:send",
         "twitch:stream:read",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.0.1.zip",
-      "sha256": "a74a9cb33f68a2c631f6ec833a7f238eef522e91fbe071aa1ccd0c997d7b7613"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.1.0.zip",
+      "sha256": "a60a5aa4393ef33b5c5832b302825388aba74246d032fa7f194666721d44e7c5"
     },
     {
       "id": "chat-overlay",
       "name": "Chat Overlay",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Clean, transparent OBS Browser Source chat box with customizable layout, auto fade-out, bot filtering, and instant deleted-message removal.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-overlay",
@@ -77,19 +77,19 @@
         "Overlay",
         "Twitch"
       ],
-      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Transparent OBS chat overlay with Stack, Compact, and Ticker layouts\n- Instant message removal when moderators delete messages (wired to twitch.onChatDelete)\n- Bot ignore list, hide !commands toggle, fade-out timer, and live test messages",
+      "changelog": "v1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Transparent OBS chat overlay with Stack, Compact, and Ticker layouts\n- Instant message removal when moderators delete messages (wired to twitch.onChatDelete)\n- Bot ignore list, hide !commands toggle, fade-out timer, and live test messages",
       "permissions": [
         "overlay",
         "twitch:chat:read",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.1.zip",
-      "sha256": "62510c660098800e998d235682316f37c5d8f499fcf26741fddf4266e2c013e7"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.0.2.zip",
+      "sha256": "ff2b39384c4203c01fc128c4e0e7f73e18aac5ba61c83432e6b22f994225747f"
     },
     {
       "id": "chat-timers",
       "name": "Chat Timers",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Schedule recurring Twitch chat messages gated by interval, minimum chat activity, and live status so you never spam a quiet chat.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/chat-timers",
@@ -103,20 +103,20 @@
         "Timers",
         "Automation"
       ],
-      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Scheduled chat messages with interval (minutes) and minimum chat-line gating\n- Automatic pause when stream is offline (with per-timer override)\n- Quick-add bar, live next-fire countdown, Send Now, and template variables",
+      "changelog": "v1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Scheduled chat messages with interval (minutes) and minimum chat-line gating\n- Automatic pause when stream is offline (with per-timer override)\n- Quick-add bar, live next-fire countdown, Send Now, and template variables",
       "permissions": [
         "twitch:chat:read",
         "twitch:chat:send",
         "twitch:stream:read",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.1.zip",
-      "sha256": "91e182c51fdfce892ce1d1a892cdcf0bd74f095af5808c8246365b16b62ce908"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.0.2.zip",
+      "sha256": "d18a02f6970923b5e45097a6bb1c035664eca563bcbbe44030af8d36fba571ae"
     },
     {
       "id": "govee-lights",
       "name": "Govee Lights",
-      "version": "2.0.1",
+      "version": "2.0.2",
       "description": "Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/govee-lights",
@@ -130,19 +130,19 @@
         "Twitch",
         "Automation"
       ],
-      "changelog": "v2.0.1\n- Removed the in-panel Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
+      "changelog": "v2.0.2\n- Use shared Stagehand UI styles for plugin controls.\n- Stack device and rule settings in narrow panels.\n\nv2.0.1\n- Removed the in-panel Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
       "permissions": [
         "twitch:events:read",
         "network:https://openapi.api.govee.com/*",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.1.zip",
-      "sha256": "4854a9564013c2c2f391d39b7fedefd6564852fc4835ec906faf5e29af4701c0"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.0.2.zip",
+      "sha256": "679ce56b567f1ba6be24a39a4d4a018530cbe66d820e08bb2f06bcf9a325539e"
     },
     {
       "id": "now-playing",
       "name": "Now Playing",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "description": "Display your current track, artist, album art, and progress in a sleek OBS Browser Source and answer !song in Twitch chat via Last.fm, Spotify, or Manual mode.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/now-playing",
@@ -157,7 +157,7 @@
         "Overlay",
         "Commands"
       ],
-      "changelog": "v1.0.3\n- Pane header now owns Reload and Settings: removed the panel's duplicate Refresh and Setup icon buttons\n- Source status (e.g. Last.fm · Playing) now sits quietly in the Now Playing section\n- Setup and Retry appear only in the error / needs-setup prompt\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Real-time OBS Now Playing overlay with Card, Compact, and Minimal themes\n- Supports Last.fm (works with Spotify, Apple Music, YouTube Music, Foobar), Spotify Web API, and Manual mode\n- Automatic !song chat command and cross-plugin bus integration",
+      "changelog": "v1.0.4\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.3\n- Pane header now owns Reload and Settings: removed the panel's duplicate Refresh and Setup icon buttons\n- Source status (e.g. Last.fm · Playing) now sits quietly in the Now Playing section\n- Setup and Retry appear only in the error / needs-setup prompt\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Real-time OBS Now Playing overlay with Card, Compact, and Minimal themes\n- Supports Last.fm (works with Spotify, Apple Music, YouTube Music, Foobar), Spotify Web API, and Manual mode\n- Automatic !song chat command and cross-plugin bus integration",
       "permissions": [
         "overlay",
         "twitch:chat:read",
@@ -168,13 +168,13 @@
         "secrets",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.3.zip",
-      "sha256": "67358254b835145e11b8a28737efe5ed46fc3049d652573813a71e720364dd5d"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.0.4.zip",
+      "sha256": "8a82ce9f9be27fc984c5acad34388e5d7f2847ab9b083e3633c45eb346dfca35"
     },
     {
       "id": "obs-controls",
       "name": "OBS Studio",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "description": "Control OBS Studio via WebSocket v5: tactile macro-pad scene switcher, stream/recording/replay controls, audio mute pads, live telemetry for Stagehand Stats, and Channel Point automations.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/obs-controls",
@@ -189,7 +189,7 @@
         "Streaming",
         "Twitch"
       ],
-      "changelog": "v2.1.0\n- Redesigned the live panel as a tactile broadcast deck with bundled Figtree typography, full-width Stream hero pad, and uniform 1px borders\n- Flipped Replay pad to save clips on tap with instant saved filename confirmation (stop buffer tucked on an armed corner button)\n- Added aligned OBS-scale VU audio meters, cubic-taper volume faders (with scroll-wheel nudge & 0 dB reset), and a scene-scoped mixer (In scene / All, right-click Pin/Hide)\n- Upgraded the Go-Live modal with starting scene picker, Also record toggle, and a muted-mic guard with 1-click Unmute\n- Rebuilt Setup for narrow in-pane widths with a live Recent Activity log, Twitch reward picker with costs, missing-scene warnings, and 3 starter recipes\n- Added live OBS telemetry (bitrate, FPS, dropped frames, CPU, RAM) published over the plugin bus to Stagehand's Stats panel\n\nv2.0.1\n- Removed the in-panel Refresh/Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv2.0.0\n- Panel is now a live broadcast deck: outputs, scenes and audio mixer only\n- Connection and Channel Point rules moved to a dedicated Setup window\n- Stopping the stream or a recording takes a confirm click; live timecodes tick every second\n- Fix: Channel Point redemptions now match the reward title Stagehand delivers\n- Fix: RPC errors and Twitch reward lists are unwrapped correctly\n\nv1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
+      "changelog": "v2.2.0\n- Use shared Stagehand UI styles for plugin controls.\n- Switch between horizontal and vertical volume faders. Stagehand remembers the layout.\n\nv2.1.0\n- Redesigned the live panel as a tactile broadcast deck with bundled Figtree typography, full-width Stream hero pad, and uniform 1px borders\n- Flipped Replay pad to save clips on tap with instant saved filename confirmation (stop buffer tucked on an armed corner button)\n- Added aligned OBS-scale VU audio meters, cubic-taper volume faders (with scroll-wheel nudge & 0 dB reset), and a scene-scoped mixer (In scene / All, right-click Pin/Hide)\n- Upgraded the Go-Live modal with starting scene picker, Also record toggle, and a muted-mic guard with 1-click Unmute\n- Rebuilt Setup for narrow in-pane widths with a live Recent Activity log, Twitch reward picker with costs, missing-scene warnings, and 3 starter recipes\n- Added live OBS telemetry (bitrate, FPS, dropped frames, CPU, RAM) published over the plugin bus to Stagehand's Stats panel\n\nv2.0.1\n- Removed the in-panel Refresh/Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv2.0.0\n- Panel is now a live broadcast deck: outputs, scenes and audio mixer only\n- Connection and Channel Point rules moved to a dedicated Setup window\n- Stopping the stream or a recording takes a confirm click; live timecodes tick every second\n- Fix: Channel Point redemptions now match the reward title Stagehand delivers\n- Fix: RPC errors and Twitch reward lists are unwrapped correctly\n\nv1.0.0\n- OBS Studio 28+ built-in WebSocket v5 client with SHA-256 authentication\n- Instant one-click scene switching, stream/record/replay buffer controls, and audio mixer mute toggles\n- Twitch Channel Point reward automation: switch scenes, save replays, or mute audio with optional auto-revert",
       "permissions": [
         "network:ws://127.0.0.1:4455/*",
         "network:ws://localhost:4455/*",
@@ -197,13 +197,13 @@
         "plugins:bus",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.1.0.zip",
-      "sha256": "6dcf12bceced8322c63a5533284f1ba6119075745e5e3218f6b9eda45baf648b"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/obs-controls-v2.2.0.zip",
+      "sha256": "d9026d622a9210d6b901b649e4d12a4e6ab3708d168e369cedac5becb7339d80"
     },
     {
       "id": "polls-giveaways",
       "name": "Polls & Giveaways",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Launch saved Twitch Poll and Prediction presets in one click, and run fair chat giveaways with sub luck multipliers and a live OBS winner overlay.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/polls-giveaways",
@@ -218,7 +218,7 @@
         "Giveaways",
         "Overlay"
       ],
-      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Saved Twitch Poll presets & 1-click launch via Stagehand's native Twitch API\n- Saved Twitch Prediction presets & 1-click launch\n- Chat Giveaway / Raffle manager with custom !keyword, sub luck multiplier, weighted draw/reroll, and local OBS overlay",
+      "changelog": "v1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Saved Twitch Poll presets & 1-click launch via Stagehand's native Twitch API\n- Saved Twitch Prediction presets & 1-click launch\n- Chat Giveaway / Raffle manager with custom !keyword, sub luck multiplier, weighted draw/reroll, and local OBS overlay",
       "permissions": [
         "overlay",
         "twitch:chat:read",
@@ -226,13 +226,13 @@
         "twitch:stream:write",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.1.zip",
-      "sha256": "9ffe4f02b07c2eb877d0cf6e9f5c540a40a7817f6e6839902a1a46c6bae55078"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.0.2.zip",
+      "sha256": "0971e09fd32973b2664dfdf3df987f91832a10881eda5ebfe15741d7386bbef3"
     },
     {
       "id": "rs3-tracker",
       "name": "RuneScape 3 Tracker",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "description": "Hardcore Ironman lives tracker with clickable pixel hearts, all 49 RS3 boss collection logs (506 drops with authentic sprites), and real-time local OBS Browser Sources for lives, the active boss log, or a static boss log — styled in a dedicated OBS Overlays & Setup window.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/rs3-tracker",
@@ -247,17 +247,17 @@
         "OBS",
         "Tracker"
       ],
-      "changelog": "v2.0.0\n- Split into a live control panel and a dedicated OBS Overlays & Setup window (opened from the boss menu)\n- Panel is now three flat rows for mid-stream use: lives, pinned bosses + search, and the active boss log\n- Setup window: live preview with true OBS dimensions on the left; presets, layout, display and appearance on the right\n- New HCIM Lives presets (Hearts, Labeled, Card, Vertical)\n- Flatter, quieter UI: no nested cards, status strip or helper text\n\nv1.2.0\n- Card color for Boss Log and HCIM Lives: six curated obsidian-toned presets plus a custom color picker with live hex readout; bright cards automatically switch to ink text and dark hairlines so they stay legible in OBS\n- Custom accent color picker beside the Boss Log accent presets\n- ?bgColor= / ?cardColor= Browser Source URL override (6-digit hex, with or without #)\n- Overlays tab keeps the live preview in view: sticky preview + URL column beside the controls on wide panes, and a sticky, collapsible preview dock on narrow panes\n- Quick layout presets for the Boss Log: Auto, Strip (1 Row), 2 Rows, Vertical and Obtained Only\n- Boss search gains All / Active / Pinned / Done filter tabs with counts, a grouped Pinned + All Bosses view, and inline pin toggles on every row\n- Pinned boss tabs get scroll chevrons when they overflow\n- Keyboard: Alt+Left / Alt+Right cycles pinned bosses, 1 / 2 (or Alt+1 / Alt+2) switches between Manage and Overlays\n\nv1.1.0\n- New top-level Manage | Overlays tabs; the cramped OBS popover is replaced by a first-class Overlays tab\n- Live WYSIWYG preview: one shared renderer (assets/overlay-renderer.js) drives the panel preview and both OBS Browser Sources, with Checker/Dark/Light backdrops and the recommended Browser Source size\n- Deep customization for Boss Log (Auto/Columns/Rows layout, slot size, spacing, scale, name/KC/progress/count/item-name toggles, Dim/Silhouette/Hidden unobtained drops, backdrop, corners, accent color) and HCIM Lives (row/column, heart size, spacing, scale, label, 3 / 3 counter, empty-heart opacity, backdrop)\n- Settings are saved and pushed over SSE in real time, so open OBS sources restyle instantly without re-pasting URLs; explicit URL params (?boss, ?cols, ?rows, ?transparent, ?bg, ?kc, ?scale, ...) still override\n- Auto-switch vs Static boss source picker with Copy URL / Open, and a 'Customize in Overlays' shortcut in the boss menu\n\nv1.0.1\n- Complete UI/UX redesign: eliminated all pills across the panel and OBS overlays in favor of crisp flat obsidian tabs, hairline borders, and tabular readouts\n- Removed Sign of Life (HCIM lives now breathe on a clean full-width card with crossfading pixel hearts and lose/restore animations)\n- Added keyboard-navigable boss & drop search combobox (/, Ctrl+K, arrows, Enter/Escape), horizontal pinned tabs with edge fades, optimistic instant clicks, and overflow menu with armed two-click Reset\n- Fixed worker startup hydration race\n\nv1.0.0\n- Initial release with HCIM 3-heart tracker, all 49 RS3 boss collection logs (506 drops), and local SSE OBS Browser Sources",
+      "changelog": "v2.0.1\n- Use shared Stagehand UI styles for plugin controls.\n- Stack the preview and customization controls in narrow panels.\n\nv2.0.0\n- Split into a live control panel and a dedicated OBS Overlays & Setup window (opened from the boss menu)\n- Panel is now three flat rows for mid-stream use: lives, pinned bosses + search, and the active boss log\n- Setup window: live preview with true OBS dimensions on the left; presets, layout, display and appearance on the right\n- New HCIM Lives presets (Hearts, Labeled, Card, Vertical)\n- Flatter, quieter UI: no nested cards, status strip or helper text\n\nv1.2.0\n- Card color for Boss Log and HCIM Lives: six curated obsidian-toned presets plus a custom color picker with live hex readout; bright cards automatically switch to ink text and dark hairlines so they stay legible in OBS\n- Custom accent color picker beside the Boss Log accent presets\n- ?bgColor= / ?cardColor= Browser Source URL override (6-digit hex, with or without #)\n- Overlays tab keeps the live preview in view: sticky preview + URL column beside the controls on wide panes, and a sticky, collapsible preview dock on narrow panes\n- Quick layout presets for the Boss Log: Auto, Strip (1 Row), 2 Rows, Vertical and Obtained Only\n- Boss search gains All / Active / Pinned / Done filter tabs with counts, a grouped Pinned + All Bosses view, and inline pin toggles on every row\n- Pinned boss tabs get scroll chevrons when they overflow\n- Keyboard: Alt+Left / Alt+Right cycles pinned bosses, 1 / 2 (or Alt+1 / Alt+2) switches between Manage and Overlays\n\nv1.1.0\n- New top-level Manage | Overlays tabs; the cramped OBS popover is replaced by a first-class Overlays tab\n- Live WYSIWYG preview: one shared renderer (assets/overlay-renderer.js) drives the panel preview and both OBS Browser Sources, with Checker/Dark/Light backdrops and the recommended Browser Source size\n- Deep customization for Boss Log (Auto/Columns/Rows layout, slot size, spacing, scale, name/KC/progress/count/item-name toggles, Dim/Silhouette/Hidden unobtained drops, backdrop, corners, accent color) and HCIM Lives (row/column, heart size, spacing, scale, label, 3 / 3 counter, empty-heart opacity, backdrop)\n- Settings are saved and pushed over SSE in real time, so open OBS sources restyle instantly without re-pasting URLs; explicit URL params (?boss, ?cols, ?rows, ?transparent, ?bg, ?kc, ?scale, ...) still override\n- Auto-switch vs Static boss source picker with Copy URL / Open, and a 'Customize in Overlays' shortcut in the boss menu\n\nv1.0.1\n- Complete UI/UX redesign: eliminated all pills across the panel and OBS overlays in favor of crisp flat obsidian tabs, hairline borders, and tabular readouts\n- Removed Sign of Life (HCIM lives now breathe on a clean full-width card with crossfading pixel hearts and lose/restore animations)\n- Added keyboard-navigable boss & drop search combobox (/, Ctrl+K, arrows, Enter/Escape), horizontal pinned tabs with edge fades, optimistic instant clicks, and overflow menu with armed two-click Reset\n- Fixed worker startup hydration race\n\nv1.0.0\n- Initial release with HCIM 3-heart tracker, all 49 RS3 boss collection logs (506 drops), and local SSE OBS Browser Sources",
       "permissions": [
         "overlay"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.0.zip",
-      "sha256": "a27a5154aedf5dbb2f86c7103121829875e02145ea03d065644448ede23e3031"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.0.1.zip",
+      "sha256": "34a0fe50d4021a14951fc9ddf99a5be880016ae6a0c36f51b02e25f04d7288b1"
     },
     {
       "id": "soundboard-tts",
       "name": "Soundboard & TTS",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Hotkey sound pads, Channel Point audio redemptions, and a live TTS queue — all routed through a single local OBS Browser Source with custom uploaded audio.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/soundboard-tts",
@@ -273,7 +273,7 @@
         "OBS",
         "Overlay"
       ],
-      "changelog": "v1.0.0\n- Soundboard pad grid with 6 built-in Web Audio SFX presets + custom uploaded MP3/WAV/OGG clips\n- 4 global hotkey slots, Channel Point reward triggers, and Stop All panic control\n- Live TTS queue for Twitch cheers & redemptions routed cleanly through one OBS Browser Source",
+      "changelog": "v1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.0\n- Soundboard pad grid with 6 built-in Web Audio SFX presets + custom uploaded MP3/WAV/OGG clips\n- 4 global hotkey slots, Channel Point reward triggers, and Stop All panic control\n- Live TTS queue for Twitch cheers & redemptions routed cleanly through one OBS Browser Source",
       "permissions": [
         "overlay",
         "twitch:events:read",
@@ -281,13 +281,13 @@
         "hotkeys",
         "plugins:bus"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.1.zip",
-      "sha256": "f978941bfa3db95981add60c5adadceed73072f5caba25d2bdb6a65695b734da"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.0.2.zip",
+      "sha256": "15a4e609e6c58e4e73d3129bb1461d81b59acc03ffe78efffcc06f0104b2d80a"
     },
     {
       "id": "sponsor-slideshow",
       "name": "Sponsor Slideshow",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Upload sponsor logos, promo cards, GIFs, or videos and cycle them cleanly in an OBS Browser Source on a continuous or periodic schedule.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/sponsor-slideshow",
@@ -302,7 +302,7 @@
         "Sponsors",
         "Media"
       ],
-      "changelog": "v1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Upload PNG, JPG, WebP, GIF, WebM, and MP4 sponsor slides locally\n- Continuous rotation or periodic cadence (e.g. show for 15s every 10 minutes)\n- Live Next/Prev/Pause/Show-Now deck, optional chat promo post, and OBS Browser Source",
+      "changelog": "v1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Streamlined flat panel UI: removed box-in-box borders, badge clutter, and filler text to match Stagehand's native tool style\n\nv1.0.0\n- Upload PNG, JPG, WebP, GIF, WebM, and MP4 sponsor slides locally\n- Continuous rotation or periodic cadence (e.g. show for 15s every 10 minutes)\n- Live Next/Prev/Pause/Show-Now deck, optional chat promo post, and OBS Browser Source",
       "permissions": [
         "overlay",
         "twitch:chat:read",
@@ -310,13 +310,13 @@
         "plugins:bus",
         "hotkeys"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.1.zip",
-      "sha256": "2194e86a9049490eb94b18e79ac230a0db9e352256e8456da75b3c96714b6f60"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.0.2.zip",
+      "sha256": "bd09033e125c87b8d64fee0cf1813439c8f57c982e10506e27fb57449b7c8223"
     },
     {
       "id": "stream-alerts",
       "name": "Stream Alerts & Goals",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "description": "Local OBS Browser Source alert box and live goal bar for Twitch subs, gifts, cheers, follows, raids, and redemptions — zero cloud lag, custom media & sounds, and TTS.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/stream-alerts",
@@ -331,7 +331,7 @@
         "Alerts",
         "Twitch"
       ],
-      "changelog": "v1.1.2\n- Hardened cross-plugin bus alert media/sound URL validation to same-plugin local assets only\n\nv1.1.1\n- Removed the redundant event eyebrow label from OBS alert overlays for a cleaner on-stream look\n\nv1.1.0\n- Shared WYSIWYG OBS renderer and bundled Figtree typography across Setup and both OBS overlays (Alerts + Goal Bar)\n- Rebuilt Setup around a live RS3-style OBS stage (checker/dark/light backdrop, animation replay, copy/open URL) with Custom Media & Sound front-and-center\n- Added Text-to-Speech voice picker (global default + per-rule override), rate/pitch/volume controls, Cheer/URL cleanup, sound-before-TTS sequencing, and instant Play here / Send to OBS testing\n- Streamlined the live panel with tactile Pause/Skip/Mute keys, real upcoming queue with per-item drop, Now Playing media thumbnail, and click-to-set Goal count\n- Fixed Goal tracking with Session vs Total modes so channel totals never overwrite session goals or manual edits, and auto-extended alert durations for speech and videos\n\nv1.0.1\n- Removed the panel's Setup… button: the pane header's Settings button opens Setup in place\n- Flatter live deck: Now Playing and Goal no longer sit in bordered cards\n\nv1.0.0\n- Real-time local OBS Alert Box with queue controls (pause, skip, replay, test)\n- Dedicated Setup window for per-event templates, colors, custom uploaded images/videos and sounds\n- Local OBS Goal Bar overlay for Sub, Follower, and Bits goals\n- Cross-plugin bus action triggerAlert for custom automations",
+      "changelog": "v1.1.3\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.1.2\n- Hardened cross-plugin bus alert media/sound URL validation to same-plugin local assets only\n\nv1.1.1\n- Removed the redundant event eyebrow label from OBS alert overlays for a cleaner on-stream look\n\nv1.1.0\n- Shared WYSIWYG OBS renderer and bundled Figtree typography across Setup and both OBS overlays (Alerts + Goal Bar)\n- Rebuilt Setup around a live RS3-style OBS stage (checker/dark/light backdrop, animation replay, copy/open URL) with Custom Media & Sound front-and-center\n- Added Text-to-Speech voice picker (global default + per-rule override), rate/pitch/volume controls, Cheer/URL cleanup, sound-before-TTS sequencing, and instant Play here / Send to OBS testing\n- Streamlined the live panel with tactile Pause/Skip/Mute keys, real upcoming queue with per-item drop, Now Playing media thumbnail, and click-to-set Goal count\n- Fixed Goal tracking with Session vs Total modes so channel totals never overwrite session goals or manual edits, and auto-extended alert durations for speech and videos\n\nv1.0.1\n- Removed the panel's Setup… button: the pane header's Settings button opens Setup in place\n- Flatter live deck: Now Playing and Goal no longer sit in bordered cards\n\nv1.0.0\n- Real-time local OBS Alert Box with queue controls (pause, skip, replay, test)\n- Dedicated Setup window for per-event templates, colors, custom uploaded images/videos and sounds\n- Local OBS Goal Bar overlay for Sub, Follower, and Bits goals\n- Cross-plugin bus action triggerAlert for custom automations",
       "permissions": [
         "overlay",
         "twitch:events:read",
@@ -339,13 +339,13 @@
         "plugins:bus",
         "hotkeys"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.1.2.zip",
-      "sha256": "16ebec7787a48a5bd1cb5869e263c0676ef1dc92bded0f35a994cffc8f03f240"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.1.3.zip",
+      "sha256": "7f185b28ef91e38ab0f871a0e897013ae11b99896954d68f328cb595d46acbaf"
     },
     {
       "id": "streamelements",
       "name": "StreamElements",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Manage StreamElements live tips, chatbot commands, timers, loyalty points, and bot messages from Stagehand — with real-time donations pushed straight into Stagehand's Activity Feed.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/streamelements",
@@ -360,7 +360,7 @@
         "Donations",
         "Chat"
       ],
-      "changelog": "v1.0.1\n- Replaced innerHTML in panel.html with safe DOM node construction\n\nv1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
+      "changelog": "v1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Replaced innerHTML in panel.html with safe DOM node construction\n\nv1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
       "permissions": [
         "activity:write",
         "secrets",
@@ -368,8 +368,8 @@
         "network:https://api.streamelements.com/*",
         "network:wss://astro.streamelements.com/*"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/streamelements-v1.0.1.zip",
-      "sha256": "e78548771984ecc86dcab052cc3b7199574a8c9e35a83c52b1a72a5704e80d54"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/streamelements-v1.0.2.zip",
+      "sha256": "7f90b8f9c5f52d302912d18e08899fd9db8ab9f650005e86d7e4078ef1822399"
     }
   ]
 }
