@@ -415,7 +415,8 @@
         { value: 'command', label: 'Chat command' },
         { value: 'hotkey', label: 'Global hotkey' },
         { value: 'stream_status', label: 'Stream status' },
-        { value: 'bus_event', label: 'Plugin bus event' },
+        { value: 'obs', label: 'OBS Studio' },
+        { value: 'bus_event', label: 'Plugin event' },
         { value: 'manual', label: 'Manual' }
       ]
       const TWITCH_EVENTS = [
@@ -476,6 +477,7 @@
       const TRIGGER_TOKENS = {
         command: ['{user}', '{userName}', '{target}', '{args}', '{message}'],
         stream_status: ['{title}', '{game}', '{viewers}'],
+        obs: ['{target}', '{args}'],
         bus_event: ['{user}', '{target}', '{args}', '{amount}', '{message}']
       }
       const CHAT_MODES = [
@@ -494,7 +496,7 @@
         create_marker: { label: 'Stream marker', short: 'Marker', make: () => ({ description: '' }) },
         update_chat_settings: { label: 'Chat modes', short: 'Chat modes', make: () => ({ emoteMode: true }) },
         run_commercial: { label: 'Run commercial', short: 'Ad', make: () => ({ length: 60 }) },
-        bus_invoke: { label: 'Plugin action', short: 'Plugin action', make: () => ({ targetPluginId: '', action: '', payloadJson: '' }) },
+        bus_invoke: { label: 'OBS or plugin action', short: 'Plugin action', make: () => ({ targetPluginId: '', action: '', payloadJson: '' }) },
         bus_emit: { label: 'Emit bus event', short: 'Emit', make: () => ({ topic: '', payloadJson: '' }) },
         toast: { label: 'Toast', short: 'Toast', make: () => ({ level: 'info', title: '', description: '' }) },
         delay: { label: 'Wait', short: 'Wait', make: () => ({ delayMs: 1000 }) }
@@ -661,6 +663,7 @@
           case 'stream_status':
             return t.status === 'offline' ? 'Stream offline' : 'Stream live'
           case 'bus_event':
+            if (t.topic?.startsWith('obs:')) return 'OBS ' + t.topic.slice(4) + (t.obsValue ? ' · ' + (t.topic === 'obs:scene' ? t.obsValue : t.obsValue.replace('OBS_WEBSOCKET_OUTPUT_','').toLowerCase()) : '')
             return 'Bus ' + (t.topic || '?') + (t.fromPluginId ? ' from ' + t.fromPluginId : '')
           default:
             return 'Manual'
@@ -1091,7 +1094,8 @@
       function draftFromRule(rule) {
         const t = (rule && rule.trigger) || { type: 'twitch_event', eventType: 'raid', minAmount: 2 }
         const tb = {
-          type: t.type || 'manual',
+          type: t.type === 'bus_event' && t.topic?.startsWith('obs:') ? 'obs' : t.type || 'manual',
+          obsValue: t.obsValue || '',
           eventType: t.eventType || 'raid',
           extraTypes: null,
           rewardTitle: t.rewardTitle || '',
@@ -1142,6 +1146,7 @@
           }
           case 'hotkey': return { type: 'hotkey', hotkeyId: tb.hotkeyId }
           case 'stream_status': return { type: 'stream_status', status: tb.status }
+          case 'obs': return { type:'bus_event', fromPluginId:'stagehand-obs', topic:tb.topic, obsValue:tb.obsValue }
           case 'bus_event': {
             const out = { type: 'bus_event', topic: String(tb.topic || '').trim() }
             if (String(tb.fromPluginId || '').trim()) out.fromPluginId = String(tb.fromPluginId).trim()
@@ -1207,6 +1212,13 @@
             if (!String(a.targetPluginId || '').trim() || !String(a.action || '').trim()) return { msg: p + 'choose a plugin action', fk: a._custom ? fk('targetPluginId') : fk('pick') }
             const je = checkJson(a.payloadJson)
             if (je) return { msg: p + 'invalid JSON (' + je + ')', fk: fk('payloadJson') }
+            if (a.targetPluginId === 'stagehand-obs') {
+              let data
+              try { data = JSON.parse(a.payloadJson || '{}') }
+              catch { return {msg:p + 'OBS fields require valid JSON',fk:fk('payloadJson')} }
+              if (['scene','transition','mute','toggleMute','volume','source'].includes(a.action) && (typeof data?.name !== 'string' || !data.name.trim())) return {msg:p + 'choose an OBS name',fk:'obs-'+a._k}
+              if (a.action === 'volume' && !(typeof data?.value === 'number' && data.value >= -100 && data.value <= 0)) return {msg:p + 'use −100 to 0 dB',fk:'obs-'+a._k+'-db'}
+            }
           }
           if (a.type === 'bus_emit') {
             if (!String(a.topic || '').trim()) return { msg: p + 'topic required', fk: fk('topic') }
@@ -1396,7 +1408,14 @@
 
       function renderWhen(d) {
         const tb = d.t
-        const rows = [prop('Trigger', sel('t.type', TRIGGER_TYPES, tb.type, (v) => { tb.type = v }, { label: 'Trigger type' }))]
+        const rows = [prop('Trigger', sel('t.type', TRIGGER_TYPES, tb.type, (v) => {
+          if (v === 'obs' || tb.type === 'obs') {
+            tb.topic = v === 'obs' ? 'obs:scene' : ''
+            tb.fromPluginId = ''
+            tb.obsValue = ''
+          }
+          tb.type = v
+        }, { label: 'Trigger type' }))]
 
         if (tb.type === 'twitch_event') {
           const also = tb.extraTypes && tb.extraTypes.length > 1
@@ -1440,6 +1459,23 @@
           }))
         } else if (tb.type === 'stream_status') {
           rows.push(prop('Stream', sel('t.status', [{ value: 'live', label: 'Goes live' }, { value: 'offline', label: 'Goes offline' }], tb.status, (v) => { tb.status = v }, { label: 'Stream status' })))
+        } else if (tb.type === 'obs') {
+          const topics = {scene:'Program scene',stream:'Stream',record:'Recording',camera:'Virtual camera',replay:'Replay buffer'}
+          rows.push(prop('Event', sel('t.topic', Object.entries(topics).map(([k,label]) => ({value:'obs:' + k,label})), tb.topic, v => {
+            tb.topic = v
+            tb.obsValue = ''
+          }, {label:'OBS event'})))
+          if (tb.topic === 'obs:scene') {
+            const field = txt('t.obsValue',tb,'obsValue',{ph:'Any scene',label:'Scene name',onInput:renderWhenSummary})
+            field.setAttribute('list','obsScenes')
+            rows.push(prop('Scene',[field,h('datalist',{id:'obsScenes'},(S.obsState?.scenes || []).map(value => h('option',{value}))) ]))
+          } else {
+            const states = ['Started','Stopped']
+            if (tb.topic === 'obs:record') states.push('Paused','Resumed')
+            rows.push(prop('State',sel('t.obsValue',[{value:'',label:'Any change'},...states.map(label => ({
+              label,value:'OBS_WEBSOCKET_OUTPUT_' + label.toUpperCase()
+            }))],tb.obsValue,v => {tb.obsValue = v},{label:'Output state'})))
+          }
         } else if (tb.type === 'bus_event') {
           const ids = Array.from(new Set(busActions().map((a) => a.pluginId))).filter((x) => x !== OWN_ID)
           const dl = h('datalist', { id: 'pluginIds' }, ids.map((id) => h('option', { value: id, text: pluginName(id) })))
@@ -1478,7 +1514,7 @@
         const known = acts.some((b) => b.pluginId === a.targetPluginId && b.action === a.action)
         const value = a._custom || (key && !known) ? '__custom' : key
         const options = [{ value: '', label: acts.length ? 'Choose…' : 'None found' }]
-        for (const [, g] of sorted) options.push({ group: g.name, items: g.items.map((b) => ({ value: b.pluginId + '\u0000' + b.action, label: b.action + (b.description ? ' — ' + b.description : '') })) })
+        for (const [, g] of sorted) options.push({ group: g.name, items: g.items.map((b) => ({ value: b.pluginId + '\u0000' + b.action, label: (b.pluginId === 'stagehand-obs' ? b.action.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase()) : b.action) + (b.description ? ' — ' + b.description : '') })) })
         options.push({ value: '__custom', label: 'Custom…' })
         const el = sel('a:' + a._k + ':pick', options, value, (v) => {
           if (v === '__custom') { a._custom = true; return }
@@ -1486,6 +1522,9 @@
           if (!v) { a.targetPluginId = ''; a.action = ''; return }
           const parts = v.split('\u0000')
           a.targetPluginId = parts[0]
+          if (parts[0] === 'stagehand-obs') {
+            a.payloadJson = JSON.stringify(parts[1] === 'volume' ? {value: -10} : ['mute','source'].includes(parts[1]) ? {value:true} : {})
+          }
           a.action = parts[1]
         }, { label: 'Plugin action' })
         const info = known ? acts.find((b) => b.pluginId === a.targetPluginId && b.action === a.action) : null
@@ -1496,10 +1535,33 @@
           ]
         })]
         if (value === '__custom') {
-          out.push(prop('Plugin ID', txt('a:' + a._k + ':targetPluginId', a, 'targetPluginId', { mono: true, ph: 'obs-controls', max: 120, label: 'Target plugin ID', onInput: () => renderStepSummaries() })))
+          out.push(prop('Plugin ID', txt('a:' + a._k + ':targetPluginId', a, 'targetPluginId', { mono: true, ph: 'my-plugin', max: 120, label: 'Target plugin ID', onInput: () => renderStepSummaries() })))
           out.push(prop('Name', txt('a:' + a._k + ':action', a, 'action', { mono: true, ph: 'setScene', max: 120, label: 'Bus action name', onInput: () => renderStepSummaries() })))
         }
         return out
+      }
+
+      function obsFields(a) {
+        const state = S.obsState || {}
+        const names = { scene: state.scenes, transition: state.transitions, source: state.sources,
+          mute: state.inputs, toggleMute: state.inputs, volume: state.inputs }
+        if (!Object.hasOwn(names,a.action)) return [sub('This action controls OBS immediately when the rule runs.')]
+        let payload
+        try { payload = JSON.parse(a.payloadJson || '{}') } catch { return [jsonField(a)] }
+        if (!payload || typeof payload !== 'object') return [jsonField(a)]
+        const save = () => { a.payloadJson = JSON.stringify(payload) }
+        const id = 'obs-' + a._k
+        const name = txt(id, payload, 'name', {label:'OBS name', ph:'Choose or enter a name', onInput:save})
+        name.setAttribute('list', id)
+        const list = h('datalist', {id}, (names[a.action] || []).map(v => h('option',{value:v.name || v})))
+        const rows = [prop('Name',[name,list])]
+        if (['mute','source'].includes(a.action)) {
+          const labels = a.action === 'mute' ? ['Mute','Unmute'] : ['Show','Hide']
+          rows.push(prop('State',sel(id+'-state',labels.map((label,i) => ({label,value:String(!i)})), String(payload.value), v => { payload.value = v === 'true'; save() })))
+        }
+        if (a.action === 'volume') rows.push(prop('Volume (dB)',txt(id+'-db',payload,'value',{ type:'number', min:-100, onInput:v => {payload.value = Number(v); save()} })))
+        if (['scene','mute'].includes(a.action)) rows.push(prop('Revert (sec)',txt(id+'-delay',payload,'revertAfterSec',{type:'number',min:0, ph:'0 · Keep change',onInput:v => {payload.revertAfterSec = Number(v); save()} })))
+        return rows
       }
 
       function jsonField(a) {
@@ -1569,7 +1631,9 @@
             b.append(prop('Length', sel(k('length'), AD_LENGTHS.map((n) => ({ value: String(n), label: n + ' sec' })), String(a.length || 30), (v) => { a.length = Number(v) }, { label: 'Commercial length' }), { cls: 'narrow' }))
             break
           case 'bus_invoke':
-            b.append(...busPicker(a), jsonField(a))
+            b.append(...busPicker(a))
+            if (a.targetPluginId === 'stagehand-obs' && !a._custom) b.append(...obsFields(a))
+            else b.append(jsonField(a))
             break
           case 'bus_emit':
             b.append(prop('Topic', txt(k('topic'), a, 'topic', { mono: true, ph: 'raid-incoming', max: 120, label: 'Bus topic', onInput: () => renderStepSummaries() })))

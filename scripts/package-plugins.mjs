@@ -104,7 +104,7 @@ function listPluginDirs() {
   }
   return fs
     .readdirSync(pluginsRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
+    .filter((d) => d.isDirectory() && d.name !== 'obs-controls')
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((d) => d.name)
 }

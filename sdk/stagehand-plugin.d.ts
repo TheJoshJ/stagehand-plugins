@@ -390,6 +390,31 @@ export interface StagehandPluginApi {
     onChange: (cb: (bindings: StagehandHotkeyBinding[]) => void) => StagehandPluginUnsubscribe
   }
 
+  /** Stagehand 0.4+. State and events require obs:read. Commands require the corresponding OBS permission. */
+  obs: {
+    getState(): Promise<{
+      status: 'connecting' | 'connected' | 'disconnected' | 'error'
+      scene: string
+      scenes: string[]
+      transition: string
+      transitions: string[]
+      sources: string[]
+      inputs: { name: string; muted: boolean; db: number; inScene: boolean }[]
+      replay: boolean
+      camera: boolean
+      telemetry: { streaming: boolean; recording: boolean; recordingPaused: boolean; fps: number | null; bitrateKbps: number | null } | null
+    }>
+    onEvent(cb: (event: { topic: 'obs:scene' | 'obs:stream' | 'obs:record' | 'obs:camera' | 'obs:replay'; value: string }) => void): StagehandPluginUnsubscribe
+    command(cmd:
+      | { action: 'scene' | 'transition' | 'toggleMute'; name: string; revertAfterSec?: number }
+      | { action: 'mute' | 'source'; name: string; value: boolean; revertAfterSec?: number }
+      | { action: 'volume'; name: string; value: number }
+      | { action: 'startStream' | 'stopStream' | 'startRecord' | 'stopRecord' | 'pauseRecord' | 'resumeRecord' |
+          'startReplay' | 'stopReplay' | 'saveReplay' | 'startCamera' | 'stopCamera' }
+    ): Promise<void>
+    /** Add your own overlay to the current scene. Requires overlay and obs:sources. */
+    addOverlay(page?: string, width?: number, height?: number): Promise<string>
+  }
   bus: {
     /** Expose a callable action to other plugins (requires `plugins:bus`). */
     expose: (

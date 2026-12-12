@@ -32,7 +32,7 @@ The publisher includes the CSS, scripts, Figtree font and licenses from `sdk/__u
 - **Soundboard & TTS** (`plugins/soundboard-tts`) — Tactile soundboard pads (built-in SFX + custom uploaded audio), 4 global hotkey slots, Channel Point audio triggers, and a live TTS queue routed through one OBS Browser Source.
 - **Now Playing** (`plugins/now-playing`) — OBS Now Playing overlay (Card, Compact, Minimal themes) and `!song` chat command supporting Last.fm, Spotify Web API, and Manual mode.
 - **Chat Overlay** (`plugins/chat-overlay`) — Clean, transparent OBS chat box (Stack, Compact, Ticker) with bot filtering, auto fade-out, and instant deleted-message removal.
-- **OBS Studio** (`plugins/obs-controls`) — Control OBS Studio 28+ via WebSocket v5: switch scenes, toggle stream/recording/replay buffer, mute audio sources, and automate OBS with Twitch Channel Points.
+- **OBS Studio** is built into Stagehand 0.4+. The old plugin remains in this repository for reference and is excluded from new packages.
 - **Govee Lights** (`plugins/govee-lights`) — Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.
 - **RuneScape 3 Tracker** (`plugins/rs3-tracker`) — Hardcore Ironman lives tracker (3 hearts), all 49 RS3 Boss Collection Logs with bundled item sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).
 

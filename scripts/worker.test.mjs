@@ -11,9 +11,11 @@ async function worker(id) {
   const api = new Proxy({
     ipc: { handle: (name, fn) => handlers.set(name, fn), emit() {} },
     log: console,
+    obs: { getState: async () => ({}), command: async cmd => { events.obsCommand = cmd }, onEvent: fn => { events.obs = fn } },
     storage: { get: async k => storage.get(k), set: async (k,v) => storage.set(k, structuredClone(v)) },
     settings: { getAll: async () => ({}), onChange() {} },
     twitch: Object.assign(Object.create(stub), {
+      onEvent: fn => { events.twitch = fn },
       onChat: fn => { events.chat = fn },
       sendChat: async msg => { events.sent.push(msg); return { ok: true } },
       createPoll: async () => ({ ok: true, data: { id: '123' } }),
@@ -119,4 +121,32 @@ test('recent tracks are only shared on request', async () => {
   await call('shareTrack')
   assert.match(events.sent[0], /Second/)
   await assert.rejects(call('playback',{action:'next'}))
+})
+
+test('OBS reward recipe uses the native command and ignores unrelated rewards', async () => {
+  const { call, events } = await worker('automations')
+  await call('addRecipe','obs-replay')
+  const rule = (await call('getState')).rules[0]
+  if (!rule.enabled) await call('toggleRule',{id:rule.id, enabled:true})
+  events.twitch({ type:'redemption', meta:{rewardTitle:'Other'} })
+  assert.equal(events.obsCommand,undefined)
+  events.twitch({ type:'redemption', meta:{rewardTitle:'Save replay'} })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(events.obsCommand.action,'saveReplay')
+})
+
+test('OBS scene triggers only match the selected scene', async () => {
+  const {call,events} = await worker('automations')
+  await call('saveRule',{
+    name:'BRB mute', enabled:true,
+    trigger:{type:'bus_event',topic:'obs:scene',fromPluginId:'stagehand-obs',obsValue:'BRB'},
+    actions:[{type:'bus_invoke',targetPluginId:'stagehand-obs',action:'mute',payloadJson:'{"name":"Mic","value":true}'}]
+  })
+  events.obs({topic:'obs:scene',value:'Game'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(events.obsCommand,undefined)
+  events.obs({topic:'obs:scene',value:'BRB'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(events.obsCommand.action,'mute')
+  assert.equal(events.obsCommand.name,'Mic')
 })

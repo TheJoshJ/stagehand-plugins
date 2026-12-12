@@ -161,6 +161,19 @@
     }
   ]
 
+  const OBS_ID = 'stagehand-obs'
+  const obsActions = ['scene', 'transition', 'source', 'mute', 'toggleMute', 'volume', 'startStream', 'stopStream',
+    'startRecord', 'stopRecord', 'pauseRecord', 'resumeRecord', 'startReplay', 'stopReplay', 'saveReplay', 'startCamera', 'stopCamera']
+  if (api.obs) RECIPES.push({
+    id: 'obs-replay', name: 'Save an OBS replay', description: 'Save the active replay buffer when a viewer redeems Save replay.',
+    cooldownSec: 5, trigger: { type: 'twitch_event', eventType: 'redemption', rewardTitle: 'Save replay' },
+    actions: [{ type: 'bus_invoke', targetPluginId: OBS_ID, action: 'saveReplay', payloadJson: '{}' }]
+  }, {
+    id: 'obs-scene', name: 'Scene change notification', description: 'Show the new program scene in Stagehand.',
+    cooldownSec: 0, trigger: { type: 'bus_event', topic: 'obs:scene', fromPluginId: OBS_ID },
+    actions: [{ type: 'toast', title: 'OBS Studio', message: 'Switched to {target}', level: 'info' }]
+  })
+  let obsState = null
   let rules = []
   let runLog = []
   let busActions = []
@@ -338,6 +351,7 @@
         throw new Error('Bus event topic is required.')
       }
       const out = { type: 'bus_event', topic }
+      if (topic.startsWith('obs:') && typeof src.obsValue === 'string' && src.obsValue) out.obsValue = src.obsValue
       if (typeof src.fromPluginId === 'string' && src.fromPluginId.trim()) {
         out.fromPluginId = src.fromPluginId.trim().slice(0, 120)
       }
@@ -553,6 +567,7 @@
       rules: cloneData(rules),
       runLog: cloneData(runLog),
       busActions: cloneData(busActions),
+      obsState,
       hotkeys: cloneData(hotkeys),
       rewards: cloneData(rewards),
       recipes: cloneData(RECIPES)
@@ -639,7 +654,11 @@
       })()
     ])
 
-    busActions = busRes
+    busActions = busRes.filter(a => a.pluginId !== OBS_ID)
+    if (api.obs) {
+      obsState = await api.obs.getState().catch(() => null)
+      for (const action of obsActions) busActions.push({ pluginId: OBS_ID, pluginName: 'OBS Studio', action })
+    }
     hotkeys = hkRes
     rewards = rewRes
   }
@@ -957,6 +976,11 @@
             }
           }
           const payload = parseBusPayload(action.payloadJson, ctx)
+          if (targetPluginId === OBS_ID) {
+            if (!api.obs) throw new Error('Update Stagehand to use OBS.')
+            await api.obs.command({ ...payload, action: actionName })
+            return { type, ok: true, detail: 'OBS Studio · ' + actionName }
+          }
           const res = await api.bus.invoke(targetPluginId, actionName, payload)
           if (res && res.ok === false) {
             return {
@@ -1127,6 +1151,7 @@
     const matching = rules.filter((r) => {
       if (!r.enabled || !r.trigger || r.trigger.type !== 'bus_event') return false
       if (r.trigger.topic !== topic) return false
+      if (r.trigger.obsValue && r.trigger.obsValue !== event.payload?.target) return false
       if (r.trigger.fromPluginId && r.trigger.fromPluginId !== event.fromPluginId) return false
       return true
     })
@@ -1389,7 +1414,7 @@
       const r = rules[i]
       if (!r.enabled || !r.trigger || r.trigger.type !== 'bus_event') continue
       const topic = typeof r.trigger.topic === 'string' ? r.trigger.topic.trim() : ''
-      if (topic) desiredTopics.add(topic)
+      if (topic && !topic.startsWith('obs:')) desiredTopics.add(topic)
     }
 
     // Unsubscribe removed topics
@@ -1544,6 +1569,7 @@
             if (!targetRule) {
               throw new Error('Automation rule not found.')
             }
+            if (targetRule.actions.some(a => a.targetPluginId === OBS_ID)) throw new Error('OBS rules require a configured trigger.')
             const caller =
               (meta && (meta.fromPluginName || meta.fromPluginId)) || 'another plugin'
             return executeRule(targetRule.id, {
@@ -1564,6 +1590,9 @@
     await refreshDiscoveryData()
 
     pushState()
+    api.obs?.onEvent(event => handleBusEvent(event.topic, {
+      fromPluginId: OBS_ID, fromPluginName: 'OBS Studio', payload: { target: event.value, args: event.value }
+    }))
     api.log.info('Automations ready (' + rules.length + ' rules loaded)')
   }
 
