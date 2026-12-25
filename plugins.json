@@ -35,7 +35,7 @@
         "obs:outputs"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.2.0.zip",
-      "sha256": "15d7dd9d811bcd49eba32ef01a6de741548f2a4f59497d34d3c80f0dbad536b6"
+      "sha256": "c1e2e3bc6f0927d4259f0691fbb4e2d351783bb815a1a00c4411c81e233d73d4"
     },
     {
       "id": "chat-commands",
@@ -62,7 +62,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.2.0.zip",
-      "sha256": "3c6ac89deface6b9bd0a05aa8b21f53c1a68bae5708993f40b3ab5a55340c59e"
+      "sha256": "e88c13474554a4c9a889d7f3963d62f488d514f1c2e54d9ca9df8cd7a00455dd"
     },
     {
       "id": "chat-overlay",
@@ -89,7 +89,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.2.0.zip",
-      "sha256": "7501af79621641e8f8291e4882dc6d3c946b8ea9260172036733192cb6e07881"
+      "sha256": "8c206c763b18fbee934a32a009f0c877d713634b957fe4135c81e37be77f710d"
     },
     {
       "id": "chat-timers",
@@ -116,13 +116,13 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.1.0.zip",
-      "sha256": "99b0c621f404f7a5750e74c570e395c991d08f4adc92aa2e24538391d3fdf2b0"
+      "sha256": "90665c3c5ba8d626820710cf922f625e37ba6ec0b05b8671f73a332f8b82f184"
     },
     {
       "id": "govee-lights",
       "name": "Govee Lights",
-      "version": "2.1.0",
-      "description": "Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.",
+      "version": "2.2.0",
+      "description": "Link Channel Point rewards and Twitch events like subs, bits and raids to Govee light colors, brightness, power, and timed auto-revert actions.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/govee-lights",
       "icon": {
@@ -135,14 +135,35 @@
         "Twitch",
         "Automation"
       ],
-      "changelog": "v2.1.0\n- Save named lighting scenes for selected device groups and restore steady lighting.\n\nv2.0.2\n- Use shared Stagehand UI styles for plugin controls.\n- Stack device and rule settings in narrow panels.\n\nv2.0.1\n- Removed the in-panel Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
+      "changelog": "v2.2.0\n- Trigger rules from subs, resubs, gifted subs, bits, follows and raids as well as Channel Point rewards.\n- Pick random colors from your own palette, or let the lights go any color at all.\n\nv2.1.0\n- Save named lighting scenes for selected device groups and restore steady lighting.\n\nv2.0.2\n- Use shared Stagehand UI styles for plugin controls.\n- Stack device and rule settings in narrow panels.\n\nv2.0.1\n- Removed the in-panel Setup top bar; Reload and Settings now live in the Stagehand pane header\n\nv1.1.0\n- Multi-reward rule engine: map any Twitch Channel Point reward to color, viewer-prompted color, brightness, or power\n- Live Twitch Channel Point reward picker via stagehandPlugin.twitch.getRewards()\n- Timed auto-revert back to your default color/brightness\n- Multi-device checkboxes and built-in Test Rule trigger\n\nv1.0.0\n- Initial release with single reward color changes and manual swatches",
       "permissions": [
         "twitch:events:read",
         "network:https://openapi.api.govee.com/*",
         "secrets"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.1.0.zip",
-      "sha256": "883824f45f5a61d442fd2961020a23c48e577ff8793fd435ccaf6fbd66adadc7"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.2.0.zip",
+      "sha256": "22e54aaeaafeaadebc1b2f5325a5aa1173bc9e7bdb80c0b88554aea1e690e09e"
+    },
+    {
+      "id": "notepad",
+      "name": "Notepad",
+      "version": "1.0.0",
+      "description": "A simple notepad that saves as you type, with an eye button to hide your notes when you don't want them on screen.",
+      "author": "TheJoshJ",
+      "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/notepad",
+      "icon": {
+        "type": "heroicon",
+        "name": "PencilSquareIcon"
+      },
+      "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/notepad/banner.png",
+      "tags": [
+        "Notes",
+        "Utility"
+      ],
+      "changelog": "v1.0.0\n- Plain text notes that save as you type\n- Eye button to hide and show your notes, remembered between restarts",
+      "permissions": [],
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/notepad-v1.0.0.zip",
+      "sha256": "0c52339fef973ce6eb95bc22411959f7d8cf4e0b4ec3d1377b8d8189a4c7ec59"
     },
     {
       "id": "now-playing",
@@ -174,7 +195,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.1.0.zip",
-      "sha256": "8e49077d7a42c33b34c29a047bd15dd4da99f910657faea2f7fa6ce74c8e3059"
+      "sha256": "323aef16b42aa6456e056d4f717ba45cec1237c090dbbfd420f51d3f37763b86"
     },
     {
       "id": "polls-giveaways",
@@ -203,7 +224,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.1.0.zip",
-      "sha256": "ce18edaefdad768340024a47af216f559a183f8f984c49a22992ed0053c61fdf"
+      "sha256": "d5e04a47ca963a24cf9d906e01971f36e01c7ef45ae157d1f482ab75c16b606d"
     },
     {
       "id": "rs3-tracker",
@@ -228,7 +249,7 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.1.0.zip",
-      "sha256": "04c515670a0e317381022c879eb2806783c5fe5e217f0bd42d0732e8f7d258a2"
+      "sha256": "c155e9f3c363877cd558c1979bd0897eede0f7b16d732acc8bbe049f415086a3"
     },
     {
       "id": "soundboard-tts",
@@ -258,7 +279,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.1.0.zip",
-      "sha256": "217dcd9e69dfe676a44a03f2ae14f04619b472ea0abdc14756c232382d9ec1e5"
+      "sha256": "66fd26f5bbd83f0432ba00666d4fc29ee0485775ebd320af5216150b6099693b"
     },
     {
       "id": "sponsor-slideshow",
@@ -287,7 +308,7 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.1.0.zip",
-      "sha256": "b5517ecacbd7a84ab82a720c72b9423dd6e74e22f0b23eeeeab571c2198bfe19"
+      "sha256": "7d4b6355674a58b0800a745c08c574db592d908515bed3265736b0e875f1a804"
     },
     {
       "id": "stream-alerts",
@@ -316,7 +337,7 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.3.0.zip",
-      "sha256": "250bd8be4959e00de20e1b6fc80a08eb5f2ab4cdb69bc451b032793def2f620a"
+      "sha256": "63abc475103e926edafa941aac062a826a876681cc9f3d5a9cc0cff483e4aac0"
     },
     {
       "id": "streamelements",
@@ -345,7 +366,7 @@
         "network:wss://astro.streamelements.com/*"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/streamelements-v1.1.0.zip",
-      "sha256": "fb84f2f0ceb9e3b991aaaa801d45455a314e293869ddb4e067ccecde63014561"
+      "sha256": "49ed021b6dd330573dfe451beca65e8ce7b1211c7c3d9d8524b4a93f0a6b2e5a"
     }
   ]
 }
