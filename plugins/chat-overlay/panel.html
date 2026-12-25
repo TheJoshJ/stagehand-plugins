@@ -168,7 +168,8 @@
     }
 
     .msg { position: relative; min-width: 0; transition: opacity 0.3s; }
-    .msg.stale { opacity: 0.32; }
+    .msg.stale { opacity: 0; pointer-events: none; }
+    .msg.expired, .tbar:not(:has(.msg:not(.expired))), .cblock:not(:has(.msg:not(.expired))) { display: none !important; }
     .del {
       position: absolute; top: 3px; right: 3px;
       width: 20px; height: 20px;
@@ -181,43 +182,29 @@
     .del:hover:not(:disabled) { color: var(--accent-text); background: var(--hover); }
 
     .bdgs { display: inline-flex; gap: 3px; vertical-align: 0.08em; margin-right: 5px; }
-    .bdg {
-      display: inline-block;
-      font-family: var(--mono);
-      font-size: 0.62em; font-weight: 800; letter-spacing: 0.04em;
-      line-height: 1; padding: 0.22em 0.36em 0.2em;
-      border-radius: 2px; color: #fff;
-    }
-    .bdg.b { background: var(--acc); }
-    .bdg.mod { background: #1f9d55; }
-    .bdg.vip { background: #c2255c; }
-    .bdg.sub { background: #6d3fd1; }
-    .bdg.note { background: transparent; color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+    .bdg { width: 1em; height: 1em; object-fit: contain; }
+    .first .nm { color: var(--acc) !important; }
     .nm { font-weight: 700; }
     .ts { font-family: var(--mono); font-size: 0.72em; color: rgba(245, 244, 240, 0.45); margin-left: 6px; font-weight: 500; }
     .tx { color: #f4f3ee; overflow-wrap: anywhere; }
 
     .card {
       background: rgba(13, 13, 13, var(--bga));
-      border: 1px solid rgba(255, 255, 255, calc(var(--bga) * 0.08));
       border-radius: 5px;
       padding: 0.42em 0.7em 0.5em;
     }
-    .card.first { box-shadow: inset 3px 0 0 var(--acc); padding-left: calc(0.7em + 3px); }
     .card .meta { display: flex; align-items: center; min-width: 0; padding-right: 18px; margin-bottom: 0.12em; }
     .card .meta .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card .meta .bdgs, .card .ts { flex-shrink: 0; }
 
     .cblock {
       background: rgba(13, 13, 13, var(--bga));
-      border: 1px solid rgba(255, 255, 255, calc(var(--bga) * 0.08));
       border-radius: 5px;
       padding: 0.4em 0.6em;
       display: flex; flex-direction: column; gap: 0.18em;
     }
     .pv-inner.compact { gap: 0; }
     .line { padding: 0.06em 22px 0.06em 0; border-radius: 2px; }
-    .line.first { box-shadow: inset 2px 0 0 var(--acc); padding-left: 0.5em; }
     .line:hover { background: rgba(255, 255, 255, 0.04); }
     .line .ts { margin: 0 5px 0 0; }
     .line .del { top: 50%; transform: translateY(-50%); }
@@ -228,7 +215,6 @@
       display: flex; align-items: stretch; flex-shrink: 0;
       min-width: 100%;
       background: rgba(13, 13, 13, var(--bga));
-      border: 1px solid rgba(255, 255, 255, calc(var(--bga) * 0.08));
       border-radius: 5px;
     }
     .tbar .tlabel {
@@ -246,7 +232,6 @@
       max-width: 340px;
     }
     .tk:first-child { border-left: 0; }
-    .tk.first { box-shadow: inset 0 -2px 0 var(--acc); }
     .tk .nm { margin-right: 0.4em; flex-shrink: 0; }
     .tk .bdgs { flex-shrink: 0; }
     .tk .tx { overflow: hidden; text-overflow: ellipsis; }
@@ -730,16 +715,11 @@
       }
 
       function badgeEls(m, c) {
-        if (!c.showBadges && !m.isNotice) return null
-        const b = []
-        if (m.isNotice) b.push(h('span', { class: 'bdg note', text: 'NOTE' }))
-        if (c.showBadges) {
-          if (m.isBroadcaster) b.push(h('span', { class: 'bdg b', text: 'B', title: 'Broadcaster' }))
-          if (m.isMod) b.push(h('span', { class: 'bdg mod', text: 'MOD' }))
-          if (m.isVip) b.push(h('span', { class: 'bdg vip', text: 'VIP' }))
-          if (m.isSubscriber) b.push(h('span', { class: 'bdg sub', text: 'SUB' }))
-        }
-        return b.length ? h('span', { class: 'bdgs' }, b) : null
+        if (!c.showBadges) return null
+        const icons = (m.badges || []).filter(b => state.badgeImages[b.url]).map(b =>
+          h('img', { class: 'bdg', src: state.badgeImages[b.url], alt: b.label, title: b.label })
+        )
+        return icons.length ? h('span', { class: 'bdgs' }, icons) : null
       }
 
       function delBtn(m) {
@@ -770,14 +750,15 @@
 
       function renderPreview() {
         const c = cfg()
-        const msgs = visibleMessages()
+        const cutoff = Date.now() - Number(c.fadeAfterSec) * 1000 - 350
+        const msgs = visibleMessages().filter(m => !c.fadeAfterSec || !m.timestamp || m.timestamp > cutoff)
         const pv = $('pv')
         pv.className = 'pv' + (c.layout === 'ticker' ? ' ticker' : '')
         pv.style.setProperty('--fs', (Math.round(c.fontSize * 0.8 * 10) / 10) + 'px')
         pv.style.setProperty('--bga', String(c.backgroundOpacity))
         pv.style.setProperty('--acc', safeColor(c.accentColor))
 
-        const key = JSON.stringify([msgs.map((m) => m.id), c.layout, c.showBadges, c.showTimestamps, c.highlightFirstMessage, c.paused])
+        const key = JSON.stringify([Object.keys(state.badgeImages), msgs.map((m) => m.id), c.layout, c.showBadges, c.showTimestamps, c.highlightFirstMessage, c.paused])
         if (sig.pv === key) { tickFade(); return }
         const grew = sig.pvLen !== undefined && msgs.length >= sig.pvLen
         sig.pv = key
@@ -822,7 +803,13 @@
         const now = Date.now()
         for (const el of document.querySelectorAll('#pv .msg[data-ts]')) {
           const stale = limit > 0 && now - Number(el.dataset.ts) > limit
-          el.classList.toggle('stale', stale)
+          if (stale && !el.classList.contains('stale')) {
+            el.classList.add('stale')
+            el.fadeTimer = setTimeout(() => el.classList.add('expired'), 320)
+          } else if (!stale) {
+            clearTimeout(el.fadeTimer)
+            el.classList.remove('stale', 'expired')
+          }
           el.title = stale ? 'Faded out' : (el.classList.contains('tk') ? el.querySelector('.tx').textContent : '')
         }
       }
@@ -889,6 +876,7 @@
         for (const id of hiddenIds) if (!live.has(id)) hiddenIds.delete(id)
         state = {
           config: next.config,
+          badgeImages: next.badgeImages || {},
           messages: messages,
           overlayUrl: typeof next.overlayUrl === 'string' ? next.overlayUrl : ''
         }

@@ -16,6 +16,7 @@ async function worker(id) {
     settings: { getAll: async () => ({}), onChange() {} },
     twitch: Object.assign(Object.create(stub), {
       onEvent: fn => { events.twitch = fn },
+      getBadgeImage: async url => events.badgeImages?.[url],
       onChat: fn => { events.chat = fn },
       sendChat: async msg => { events.sent.push(msg); return { ok: true } },
       createPoll: async () => ({ ok: true, data: { id: '123' } }),
@@ -89,6 +90,35 @@ test('a held alert stays queued on resume and plays when released', async () => 
   const goal = (await call('getState')).extraGoals[0]
   await call('manualGoal',{id:goal.id,delta:1})
   assert.equal((await call('getState')).extraGoals[0].current,1)
+})
+
+test('feed replay queues distinct alerts without advancing the subscription goal', async () => {
+  const { call } = await worker('stream-alerts')
+  await call('updateGoal', { kind: 'subs', mode: 'session', autoTrack: true })
+  const before = (await call('getState')).config.goal.current
+  const event = { type: 'sub', userDisplayName: 'Viewer', timestamp: 1 }
+  const first = await call('replayEvent', event)
+  const second = await call('replayEvent', event)
+  const state = await call('getState')
+  assert.notEqual(first.alertId, second.alertId)
+  assert.equal(state.activeAlert.user, 'Viewer')
+  assert.equal(state.queue[0].alertId, second.alertId)
+  assert.equal(state.config.goal.current, before)
+  await call('replayEvent', { type: 'tip', headline: 'A tip', userName: 'Viewer' })
+  assert.equal((await call('getState')).queue[1].headline, 'A tip')
+})
+
+test('overlay shares Twitch badge images and preserves explicit fade settings', async () => {
+  const { call, events } = await worker('chat-overlay')
+  const url = 'https://static-cdn.jtvnw.net/badges/v1/channel/2'
+  events.badgeImages = { [url]: 'data:image/png;base64,AA==' }
+  events.chat({ id: 'a', userName: 'Viewer', text: 'Hello', badges: [{ label: 'Sub', imageUrl: url }] })
+  const state = await call('getState')
+  assert.equal(state.config.fadeAfterSec, 30)
+  assert.equal(events.overlay.messages[0].badges[0].url, url)
+  assert.equal(events.overlay.badgeImages[url], events.badgeImages[url])
+  await call('updateConfig', { fadeAfterSec: 0 })
+  assert.equal(events.overlay.config.fadeAfterSec, 0)
 })
 
 test('hiding OBS chat keeps local messages', async () => {

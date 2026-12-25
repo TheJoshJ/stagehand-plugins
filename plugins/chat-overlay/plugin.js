@@ -21,7 +21,7 @@
     layout: 'stack',
     fontSize: 15,
     maxMessages: 12,
-    fadeAfterSec: 0,
+    fadeAfterSec: 30,
     showBadges: true,
     showTimestamps: false,
     hideCommands: true,
@@ -223,6 +223,7 @@
     return {
       id: msg.id,
       timestamp: msg.timestamp,
+      badges: msg.badges || [],
       userName: msg.userName,
       userDisplayName: msg.userDisplayName,
       color: msg.color,
@@ -383,9 +384,40 @@
     return overlayBaseUrl.replace(/\/+$/, '') + '/'
   }
 
+  // Share each image once per snapshot, even for frequently repeated badges.
+  const images = new Map()
+  function badgeImages() {
+    const result = {}
+    let remaining = 700000
+    for (const msg of messages) {
+      for (const { url } of msg.badges || []) {
+        const image = images.get(url)
+        if (!image || result[url] || image.length > remaining) continue
+        result[url] = image
+        remaining -= image.length
+      }
+    }
+    return result
+  }
+
+  function loadBadges(entry) {
+    if (!api.twitch.getBadgeImage) return
+    for (const { url } of entry.badges) {
+      if (images.has(url)) continue
+      images.set(url, null)
+      api.twitch.getBadgeImage(url).then(image => {
+        if (!image) return images.delete(url)
+        images.set(url, image)
+        if (images.size > 256) images.delete(images.keys().next().value)
+        if (messages.some(m => m.badges?.some(b => b.url === url))) syncOverlayAndPanel(true)
+      }).catch(() => images.delete(url))
+    }
+  }
+
   function buildPanelState() {
     return {
       config: cloneConfig(config),
+      badgeImages: badgeImages(),
       messages: messages.map(cloneMessage),
       overlayUrl: getOverlayUrl()
     }
@@ -394,6 +426,7 @@
   function buildOverlayPayload() {
     return {
       config: cloneConfig(config),
+      badgeImages: config.hidden ? {} : badgeImages(),
       messages: config.hidden ? [] : messages.map(cloneMessage),
       seq
     }
@@ -495,6 +528,7 @@
       userDisplayName,
       color,
       text,
+      badges: (msg.badges || []).filter(b => b.imageUrl).map(b => ({ label: b.label, url: b.imageUrl })),
       isBroadcaster: Boolean(msg.isBroadcaster),
       isMod: Boolean(msg.isMod),
       isVip: Boolean(msg.isVip),
@@ -520,6 +554,7 @@
 
     const entry = normalizeIncomingMessage(msg)
     appendMessage(entry)
+    loadBadges(entry)
     syncOverlayAndPanel(true)
   }
 

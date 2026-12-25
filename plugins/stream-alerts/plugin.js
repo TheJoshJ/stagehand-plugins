@@ -1152,6 +1152,137 @@
     return null
   }
 
+  async function triggerAlert(payload, meta) {
+    await ready
+    const input = payload && typeof payload === 'object' ? payload : {}
+    const rawType = typeof input.type === 'string' ? input.type.trim() : 'custom'
+    const type = ALERT_TYPES.indexOf(rawType) !== -1 ? rawType : 'custom'
+    const baseRule = RULE_TYPES.indexOf(type) !== -1 ? config.rules[type] : null
+    const rawMessage = typeof input.message === 'string' ? input.message.trim().slice(0, 500) : ''
+    const message = cleanMessageForDisplay(rawMessage, type)
+    const busTokens = {
+      user: input.user || (meta && meta.fromPluginName) || 'Someone',
+      amount: input.amount != null ? input.amount : '1',
+      months: input.months != null ? input.months : '1',
+      tier: formatTier(input.tier, type === 'sub' || type === 'resub' || type === 'gift_sub'),
+      bits: input.bits != null ? input.bits : '0',
+      viewers: input.viewers != null ? input.viewers : '0',
+      reward: input.reward || '',
+      message
+    }
+
+    const headline =
+      typeof input.headline === 'string' && input.headline.trim()
+        ? input.headline.trim().slice(0, 240)
+        : baseRule
+          ? renderTemplate(baseRule.headlineTemplate, busTokens) || baseRule.label
+          : 'Custom Alert'
+
+    const subtext =
+      typeof input.subtext === 'string'
+        ? input.subtext.trim().slice(0, 240)
+        : baseRule
+          ? renderTemplate(baseRule.subtextTemplate, busTokens)
+          : ''
+
+    const accentColor =
+      sanitizeColor(input.accentColor) ||
+      (baseRule ? baseRule.accentColor : '#e53935')
+    const baseDurationSec =
+      sanitizeNumber(input.durationSec, 1, 30, false) ??
+      (baseRule ? baseRule.durationSec : 6)
+    const soundPreset =
+      typeof input.soundPreset === 'string' && SOUND_PRESETS.indexOf(input.soundPreset) !== -1
+        ? input.soundPreset
+        : baseRule
+          ? baseRule.soundPreset
+          : 'chime'
+    const busSoundUrl = sanitizeOwnMediaUrl(input.soundOverlayUrl)
+    if (typeof input.soundOverlayUrl === 'string' && input.soundOverlayUrl.trim() && !busSoundUrl) {
+      api.log.warn('Rejected disallowed bus soundOverlayUrl')
+    }
+    const soundOverlayUrl = busSoundUrl || (baseRule ? baseRule.soundOverlayUrl : null)
+
+    const busMediaUrl = sanitizeOwnMediaUrl(input.mediaOverlayUrl)
+    if (typeof input.mediaOverlayUrl === 'string' && input.mediaOverlayUrl.trim() && !busMediaUrl) {
+      api.log.warn('Rejected disallowed bus mediaOverlayUrl')
+    }
+    const mediaOverlayUrl = busMediaUrl || (baseRule ? baseRule.mediaOverlayUrl : null)
+    const mediaKind =
+      input.mediaKind === 'image' || input.mediaKind === 'video'
+        ? input.mediaKind
+        : baseRule
+          ? baseRule.mediaKind
+          : null
+    const ttsEnabledRaw =
+      typeof input.ttsEnabled === 'boolean'
+        ? input.ttsEnabled
+        : baseRule
+          ? Boolean(baseRule.ttsEnabled)
+          : false
+    const ttsText = ttsEnabledRaw ? buildTtsText(rawMessage || message, type) : ''
+    const ttsCfg = resolveTtsConfig(baseRule)
+    const durationMs = computeAlertDurationMs({
+      baseDurationSec,
+      durationMode: baseRule ? baseRule.durationMode : 'fixed',
+      mediaKind,
+      mediaDurationSec: baseRule ? baseRule.mediaDurationSec : null,
+      soundOverlayUrl,
+      soundDurationSec: baseRule ? baseRule.soundDurationSec : null,
+      soundPreset,
+      skipSound: false,
+      ttsEnabled: Boolean(ttsEnabledRaw && ttsText),
+      ttsText,
+      ttsRate: ttsCfg.ttsRate
+    })
+
+    const alert = {
+      alertId: generateAlertId(),
+      type,
+      label:
+        typeof input.label === 'string' && input.label.trim()
+          ? input.label.trim().slice(0, 64)
+          : baseRule
+            ? baseRule.label
+            : 'Alert',
+      isTest: false,
+      headline,
+      subtext,
+      message,
+      accentColor,
+      durationMs,
+      startedAt: null,
+      soundPreset,
+      soundVolume: baseRule && baseRule.soundVolume != null ? baseRule.soundVolume : 1.0,
+      soundOverlayUrl,
+      soundName: baseRule ? baseRule.soundName : null,
+      mediaOverlayUrl,
+      mediaPanelUrl: baseRule ? baseRule.mediaPanelUrl : null,
+      mediaKind,
+      mediaName: baseRule ? baseRule.mediaName : null,
+      videoAudioEnabled: baseRule ? Boolean(baseRule.videoAudioEnabled) : false,
+      ttsEnabled: Boolean(ttsEnabledRaw && ttsText),
+      ttsText,
+      ttsVoice: ttsCfg.ttsVoice,
+      ttsRate: ttsCfg.ttsRate,
+      ttsPitch: ttsCfg.ttsPitch,
+      ttsVolume: ttsCfg.ttsVolume,
+      user:
+        typeof input.user === 'string' && input.user.trim()
+          ? input.user.trim()
+          : (meta && meta.fromPluginName) || 'Stagehand',
+      timestamp: Date.now()
+    }
+
+    enqueueAlert(alert)
+    return {
+      alertId: alert.alertId,
+      type: alert.type,
+      playing: Boolean(activeAlert && activeAlert.alertId === alert.alertId),
+      queueLength: queue.length
+    }
+  }
+
   async function handleTwitchEvent(event) {
     await ready
     if (!event || typeof event !== 'object' || typeof event.type !== 'string') return
@@ -1306,136 +1437,7 @@
       if (api.bus && typeof api.bus.expose === 'function') {
         await api.bus.expose(
           'triggerAlert',
-          async (payload, meta) => {
-            await ready
-            const input = payload && typeof payload === 'object' ? payload : {}
-            const rawType = typeof input.type === 'string' ? input.type.trim() : 'custom'
-            const type = ALERT_TYPES.indexOf(rawType) !== -1 ? rawType : 'custom'
-            const baseRule = RULE_TYPES.indexOf(type) !== -1 ? config.rules[type] : null
-            const rawMessage = typeof input.message === 'string' ? input.message.trim().slice(0, 500) : ''
-            const message = cleanMessageForDisplay(rawMessage, type)
-            const busTokens = {
-              user: input.user || (meta && meta.fromPluginName) || 'Someone',
-              amount: input.amount != null ? input.amount : '1',
-              months: input.months != null ? input.months : '1',
-              tier: formatTier(input.tier, type === 'sub' || type === 'resub' || type === 'gift_sub'),
-              bits: input.bits != null ? input.bits : '0',
-              viewers: input.viewers != null ? input.viewers : '0',
-              reward: input.reward || '',
-              message
-            }
-
-            const headline =
-              typeof input.headline === 'string' && input.headline.trim()
-                ? input.headline.trim().slice(0, 240)
-                : baseRule
-                  ? renderTemplate(baseRule.headlineTemplate, busTokens) || baseRule.label
-                  : 'Custom Alert'
-
-            const subtext =
-              typeof input.subtext === 'string'
-                ? input.subtext.trim().slice(0, 240)
-                : baseRule
-                  ? renderTemplate(baseRule.subtextTemplate, busTokens)
-                  : ''
-
-            const accentColor =
-              sanitizeColor(input.accentColor) ||
-              (baseRule ? baseRule.accentColor : '#e53935')
-            const baseDurationSec =
-              sanitizeNumber(input.durationSec, 1, 30, false) ??
-              (baseRule ? baseRule.durationSec : 6)
-            const soundPreset =
-              typeof input.soundPreset === 'string' && SOUND_PRESETS.indexOf(input.soundPreset) !== -1
-                ? input.soundPreset
-                : baseRule
-                  ? baseRule.soundPreset
-                  : 'chime'
-            const busSoundUrl = sanitizeOwnMediaUrl(input.soundOverlayUrl)
-            if (typeof input.soundOverlayUrl === 'string' && input.soundOverlayUrl.trim() && !busSoundUrl) {
-              api.log.warn('Rejected disallowed bus soundOverlayUrl')
-            }
-            const soundOverlayUrl = busSoundUrl || (baseRule ? baseRule.soundOverlayUrl : null)
-
-            const busMediaUrl = sanitizeOwnMediaUrl(input.mediaOverlayUrl)
-            if (typeof input.mediaOverlayUrl === 'string' && input.mediaOverlayUrl.trim() && !busMediaUrl) {
-              api.log.warn('Rejected disallowed bus mediaOverlayUrl')
-            }
-            const mediaOverlayUrl = busMediaUrl || (baseRule ? baseRule.mediaOverlayUrl : null)
-            const mediaKind =
-              input.mediaKind === 'image' || input.mediaKind === 'video'
-                ? input.mediaKind
-                : baseRule
-                  ? baseRule.mediaKind
-                  : null
-            const ttsEnabledRaw =
-              typeof input.ttsEnabled === 'boolean'
-                ? input.ttsEnabled
-                : baseRule
-                  ? Boolean(baseRule.ttsEnabled)
-                  : false
-            const ttsText = ttsEnabledRaw ? buildTtsText(rawMessage || message, type) : ''
-            const ttsCfg = resolveTtsConfig(baseRule)
-            const durationMs = computeAlertDurationMs({
-              baseDurationSec,
-              durationMode: baseRule ? baseRule.durationMode : 'fixed',
-              mediaKind,
-              mediaDurationSec: baseRule ? baseRule.mediaDurationSec : null,
-              soundOverlayUrl,
-              soundDurationSec: baseRule ? baseRule.soundDurationSec : null,
-              soundPreset,
-              skipSound: false,
-              ttsEnabled: Boolean(ttsEnabledRaw && ttsText),
-              ttsText,
-              ttsRate: ttsCfg.ttsRate
-            })
-
-            const alert = {
-              alertId: generateAlertId(),
-              type,
-              label:
-                typeof input.label === 'string' && input.label.trim()
-                  ? input.label.trim().slice(0, 64)
-                  : baseRule
-                    ? baseRule.label
-                    : 'Alert',
-              isTest: false,
-              headline,
-              subtext,
-              message,
-              accentColor,
-              durationMs,
-              startedAt: null,
-              soundPreset,
-              soundVolume: baseRule && baseRule.soundVolume != null ? baseRule.soundVolume : 1.0,
-              soundOverlayUrl,
-              soundName: baseRule ? baseRule.soundName : null,
-              mediaOverlayUrl,
-              mediaPanelUrl: baseRule ? baseRule.mediaPanelUrl : null,
-              mediaKind,
-              mediaName: baseRule ? baseRule.mediaName : null,
-              videoAudioEnabled: baseRule ? Boolean(baseRule.videoAudioEnabled) : false,
-              ttsEnabled: Boolean(ttsEnabledRaw && ttsText),
-              ttsText,
-              ttsVoice: ttsCfg.ttsVoice,
-              ttsRate: ttsCfg.ttsRate,
-              ttsPitch: ttsCfg.ttsPitch,
-              ttsVolume: ttsCfg.ttsVolume,
-              user:
-                typeof input.user === 'string' && input.user.trim()
-                  ? input.user.trim()
-                  : (meta && meta.fromPluginName) || 'Stagehand',
-              timestamp: Date.now()
-            }
-
-            enqueueAlert(alert)
-            return {
-              alertId: alert.alertId,
-              type: alert.type,
-              playing: Boolean(activeAlert && activeAlert.alertId === alert.alertId),
-              queueLength: queue.length
-            }
-          },
+          triggerAlert,
           'Trigger a custom or typed alert in the Stream Alerts OBS overlay'
         )
 
@@ -1511,6 +1513,26 @@
   }
 
   // RPC Handlers for panel.html & setup.html
+  // Replay only the presentation. Never update goals or publish another live event.
+  handle('replayEvent', async (event) => {
+    if (event.type === 'tip' || event.type === 'custom') {
+      return triggerAlert({
+        type: 'custom',
+        label: event.type === 'tip' ? 'Tip' : 'Alert',
+        user: event.meta?.isAnonymous ? 'Anonymous' : event.userDisplayName || event.userName,
+        headline: event.headline,
+        message: event.message
+      })
+    }
+    if (!RULE_TYPES.includes(event.type)) throw new Error('Unsupported alert type.')
+    const rule = config.rules[event.type]
+    if (!rule?.enabled) throw new Error('Enable this alert in Stream Alerts to replay it.')
+    const alert = buildAlertFromRule(event.type, rule, event)
+    alert.timestamp = Date.now()
+    enqueueAlert(alert)
+    return { alertId: alert.alertId }
+  })
+
   handle('getState', async () => {
     if (!overlayBaseUrl && api.overlay && typeof api.overlay.getBaseUrl === 'function') {
       try {
