@@ -1,0 +1,20 @@
+{
+  "id": "notepad",
+  "name": "Notepad",
+  "version": "1.0.0",
+  "description": "A simple notepad that saves as you type, with an eye button to hide your notes when you don't want them on screen.",
+  "author": "TheJoshJ",
+  "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/notepad",
+  "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/notepad/banner.png",
+  "tags": [
+    "Notes",
+    "Utility"
+  ],
+  "changelog": "v1.0.0\n- Plain text notes that save as you type\n- Eye button to hide and show your notes, remembered between restarts",
+  "icon": {
+    "type": "heroicon",
+    "name": "PencilSquareIcon"
+  },
+  "ui": "panel.html",
+  "permissions": []
+}

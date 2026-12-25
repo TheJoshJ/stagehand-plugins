@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Notepad</title>
+  <link rel="stylesheet" href="/__ui__/v1/stagehand.css">
+  <script defer src="/__ui__/v1/icons.js"></script>
+  <script defer src="/__ui__/v1/stagehand.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: var(--sh-canvas, #0a0a0a) }
+    body { display: flex; flex-direction: column }
+    header { display: flex; align-items: center; gap: 8px; padding: 6px 8px 0 12px }
+    #status { flex: 1; min-width: 0; color: var(--sh-muted); font-size: 12px }
+    #status.error { color: var(--sh-danger) }
+    #note {
+      flex: 1; min-height: 0; width: 100%; padding: 6px 12px 12px;
+      background: transparent; border: 0; outline: none; resize: none;
+      line-height: 1.5;
+    }
+    #note::placeholder { color: #96958d }
+    #concealed { margin: auto; padding: 12px; color: var(--sh-muted) }
+  </style>
+</head>
+<body class="sh">
+  <header>
+    <span id="status" role="status"></span>
+    <button id="toggle" type="button" class="sh-btn" data-variant="ghost" data-size="icon" disabled>
+      <sh-icon name="EyeOff"></sh-icon>
+    </button>
+  </header>
+  <textarea id="note" aria-label="Notes" placeholder="Write a note…" hidden></textarea>
+  <p id="concealed" hidden>Notes hidden</p>
+  <script>
+    (() => {
+      const { storage } = window.stagehandPlugin
+      const $ = (id) => document.getElementById(id)
+      const note = $('note')
+      const toggle = $('toggle')
+      let hidden = false
+      let saveTimer = null
+
+      function setStatus(message) {
+        $('status').textContent = message
+        $('status').classList.toggle('error', Boolean(message))
+      }
+
+      function render() {
+        note.hidden = hidden
+        $('concealed').hidden = !hidden
+        toggle.title = hidden ? 'Show notes' : 'Hide notes'
+        toggle.setAttribute('aria-label', toggle.title)
+        toggle.firstElementChild.setAttribute('name', hidden ? 'Eye' : 'EyeOff')
+      }
+
+      async function store(key, value) {
+        try {
+          await storage.set(key, value)
+          setStatus('')
+        } catch {
+          setStatus('Could not save. Keep a copy of your notes.')
+        }
+      }
+
+      function flush() {
+        if (saveTimer === null) return
+        clearTimeout(saveTimer)
+        saveTimer = null
+        store('text', note.value)
+      }
+
+      note.addEventListener('input', () => {
+        clearTimeout(saveTimer)
+        saveTimer = setTimeout(flush, 300)
+      })
+      note.addEventListener('blur', flush)
+      window.addEventListener('pagehide', flush)
+
+      toggle.addEventListener('click', () => {
+        hidden = !hidden
+        render()
+        store('hidden', hidden)
+        if (!hidden) note.focus()
+      })
+
+      // Nothing is shown or editable until loading succeeds, so hidden notes never flash
+      // and a failed read cannot overwrite saved text.
+      storage.getAll().then((saved) => {
+        note.value = typeof saved.text === 'string' ? saved.text : ''
+        hidden = saved.hidden === true
+        toggle.disabled = false
+        render()
+      }).catch(() => setStatus('Could not load your notes. Reload the plugin to try again.'))
+    })()
+  </script>
+</body>
+</html>

@@ -14,7 +14,7 @@ const distDir = path.join(repoRoot, 'dist-zips')
 const args = process.argv.slice(2)
 const checkOnly = args.includes('--check')
 
-const REQUIRED_STRING_FIELDS = ['id', 'name', 'version', 'description', 'entry']
+const REQUIRED_STRING_FIELDS = ['id', 'name', 'version', 'description']
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/
 
 function resolveInsideDir(baseDir, relPath) {
@@ -53,6 +53,10 @@ function validatePlugin(dirName) {
     if (typeof manifest[field] !== 'string' || !manifest[field].trim()) {
       errors.push(`missing or empty required field "${field}"`)
     }
+  }
+
+  if (manifest.entry == null && manifest.ui == null) {
+    errors.push('plugin must declare "entry" or "ui"')
   }
 
   if (typeof manifest.id === 'string' && manifest.id !== dirName) {
