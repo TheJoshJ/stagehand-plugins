@@ -32,6 +32,18 @@ const RANDOM_PALETTE = [
   '#ec4899'
 ]
 
+// Rules listen to Channel Point redemptions or to one of these Twitch events.
+const EVENT_TRIGGERS = {
+  'any-sub': { label: 'Any sub', types: ['sub', 'resub', 'gift_sub'] },
+  sub: { label: 'New sub', types: ['sub'] },
+  resub: { label: 'Resub', types: ['resub'] },
+  gift_sub: { label: 'Gifted subs', types: ['gift_sub'] },
+  cheer: { label: 'Bits cheered', types: ['cheer'] },
+  follow: { label: 'New follower', types: ['follow'] },
+  raid: { label: 'Raid', types: ['raid'] }
+}
+
+const MAX_PALETTE = 16
 const MAX_RECENT = 12
 
 let rules = []
@@ -74,18 +86,28 @@ function parseColorInput(text) {
   return null
 }
 
+// 'random' picks from the rule's palette, 'random-any' picks from every RGB color.
 function sanitizeRule(raw) {
-  const actionType = ['color', 'viewer-color', 'random', 'power', 'brightness'].includes(raw?.actionType)
-    ? raw.actionType
-    : 'color'
+  const trigger = Object.hasOwn(EVENT_TRIGGERS, raw?.trigger) ? raw.trigger : 'redemption'
+  const isReward = trigger === 'redemption'
+  const actionTypes = ['color', 'random', 'random-any', 'power', 'brightness']
+  if (isReward) actionTypes.push('viewer-color')
+  const actionType = actionTypes.includes(raw?.actionType) ? raw.actionType : 'color'
+  // Rules saved before palettes were editable keep the original colors.
+  const palette = Array.isArray(raw?.palette)
+    ? [...new Set(raw.palette.map(normalizeHex).filter(Boolean))].slice(0, MAX_PALETTE)
+    : [...RANDOM_PALETTE]
   const revertRaw = Number(raw?.revertSeconds ?? 0)
   const brightnessRaw = Number(raw?.brightness ?? 100)
   return {
     id: typeof raw?.id === 'string' && raw.id ? raw.id : makeId(),
     enabled: raw?.enabled !== false,
-    rewardTitle: String(raw?.rewardTitle || '').trim(),
-    rewardId: typeof raw?.rewardId === 'string' && raw.rewardId ? raw.rewardId : undefined,
+    trigger,
+    // Event rules use the event label as their title in lists, history and logs.
+    rewardTitle: isReward ? String(raw?.rewardTitle || '').trim() : EVENT_TRIGGERS[trigger].label,
+    rewardId: isReward && typeof raw?.rewardId === 'string' && raw.rewardId ? raw.rewardId : undefined,
     actionType,
+    palette,
     color: normalizeHex(raw?.color) || '#c83232',
     brightness: Number.isFinite(brightnessRaw) ? Math.max(1, Math.min(100, Math.round(brightnessRaw))) : 100,
     powerOn: raw?.powerOn === true,
@@ -379,9 +401,15 @@ async function executeRule(rule, context) {
     await applyColorRaw(hex, isPermanent)
     summary = `Color ${hex}`
   } else if (rule.actionType === 'random') {
-    const pool = RANDOM_PALETTE.filter((c) => c !== lastColor)
-    const picked = pool[Math.floor(Math.random() * pool.length)] || RANDOM_PALETTE[0]
+    const palette = rule.palette.length ? rule.palette : RANDOM_PALETTE
+    const pool = palette.filter((c) => c !== lastColor)
+    const picked = pool[Math.floor(Math.random() * pool.length)] || palette[0]
     await applyColorRaw(picked, isPermanent)
+    summary = `Palette ${picked}`
+  } else if (rule.actionType === 'random-any') {
+    // Skip 0, black turns the light off.
+    const rgb = 1 + Math.floor(Math.random() * 0xffffff)
+    const picked = await applyColorRaw('#' + rgb.toString(16).padStart(6, '0'), isPermanent)
     summary = `Random ${picked}`
   } else if (rule.actionType === 'power') {
     await applyPowerRaw(rule.powerOn, isPermanent)
@@ -453,17 +481,18 @@ async function fetchDevicesFromApi() {
   return devices
 }
 
-// Listen for Twitch Channel Point redemptions in the background
+function ruleMatches(rule, evt) {
+  if (rule.trigger !== 'redemption') return EVENT_TRIGGERS[rule.trigger].types.includes(evt.type)
+  const title = String(evt.meta?.rewardTitle || '').trim().toLowerCase()
+  return evt.type === 'redemption' && Boolean(title) && rule.rewardTitle.toLowerCase() === title
+}
+
+// Listen for Channel Point redemptions and Twitch events in the background
 window.stagehandPlugin.twitch.onEvent(async (evt) => {
-  if (!evt || evt.type !== 'redemption') return
+  if (!evt) return
   await ensureInitialized()
 
-  const incomingTitle = String(evt.meta?.rewardTitle || '').trim().toLowerCase()
-  if (!incomingTitle) return
-
-  const matched = rules.filter(
-    (r) => r.enabled && r.rewardTitle.trim().toLowerCase() === incomingTitle
-  )
+  const matched = rules.filter((r) => r.enabled && ruleMatches(r, evt))
   if (matched.length === 0) return
 
   for (const rule of matched) {
@@ -493,6 +522,7 @@ window.stagehandPlugin.ipc.handle('saveRule', async (raw) => {
   await ensureInitialized()
   const next = sanitizeRule(raw)
   if (!next.rewardTitle) throw new Error('Reward title is required.')
+  if (next.actionType === 'random' && !next.palette.length) throw new Error('Add at least one palette color.')
   const idx = rules.findIndex((r) => r.id === next.id)
   if (idx >= 0) {
     rules[idx] = next

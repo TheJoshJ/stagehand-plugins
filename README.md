@@ -34,7 +34,7 @@ The publisher includes the CSS, scripts, Figtree font and licenses from `sdk/__u
 - **Chat Overlay** (`plugins/chat-overlay`) — Clean, transparent OBS chat box (Stack, Compact, Ticker) with bot filtering, auto fade-out, and instant deleted-message removal.
 - **Notepad** (`plugins/notepad`) — Plain text notes that save as you type, with an eye button to hide them.
 - **OBS Studio** is built into Stagehand 0.4+. The old plugin remains in this repository for reference and is excluded from new packages.
-- **Govee Lights** (`plugins/govee-lights`) — Link Twitch Channel Point rewards to Govee light colors, brightness, power, and timed auto-revert actions.
+- **Govee Lights** (`plugins/govee-lights`) — Link Channel Point rewards and Twitch events like subs, bits and raids to Govee light colors, brightness, power, and timed auto-revert actions.
 - **RuneScape 3 Tracker** (`plugins/rs3-tracker`) — Hardcore Ironman lives tracker (3 hearts), all 49 RS3 Boss Collection Logs with bundled item sprites, and real-time local OBS Browser Sources (dynamic active boss or static pinned boss).
 
 ## Building Your Own Plugin

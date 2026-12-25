@@ -4,15 +4,16 @@ import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 import { webcrypto } from 'node:crypto'
 
-async function worker(id) {
-  const handlers = new Map(), storage = new Map(), timers = []
+async function worker(id, saved = {}) {
+  const handlers = new Map(), storage = new Map(Object.entries(saved)), timers = []
   const events = { sent: [] }
   const stub = new Proxy({}, { get: (_, k) => async () => ['list','listActions','getRewards'].includes(k) ? [] : null })
   const api = new Proxy({
     ipc: { handle: (name, fn) => handlers.set(name, fn), emit() {} },
     log: console,
     obs: { getState: async () => ({}), command: async cmd => { events.obsCommand = cmd }, onEvent: fn => { events.obs = fn } },
-    storage: { get: async k => storage.get(k), set: async (k,v) => storage.set(k, structuredClone(v)) },
+    http: { fetch: async (url, req) => { events.http = JSON.parse(req.body); return { ok: true } } },
+    storage: { getAll: async () => Object.fromEntries(storage), get: async k => storage.get(k), set: async (k,v) => storage.set(k, structuredClone(v)) },
     settings: { getAll: async () => ({}), onChange() {} },
     twitch: Object.assign(Object.create(stub), {
       onEvent: fn => { events.twitch = fn },
@@ -179,4 +180,38 @@ test('OBS scene triggers only match the selected scene', async () => {
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(events.obsCommand.action,'mute')
   assert.equal(events.obsCommand.name,'Mic')
+})
+
+test('Govee rules react to Twitch events with fixed, palette and random colors', async () => {
+  const { call, events } = await worker('govee-lights', {
+    devices: [{ device: 'a', sku: 'H1', selected: true }],
+    rules: [{ id: 'old', rewardTitle: 'Lights', actionType: 'random' }]
+  })
+  const fire = async (type, meta) => {
+    events.http = null
+    await events.twitch({ type, meta, userDisplayName: 'Zuk' })
+    return events.http?.payload.capability.value
+  }
+  const save = (id, rule) => call('saveRule', { id, ...rule })
+
+  const old = (await call('getState')).rules[0]
+  assert.equal(old.trigger, 'redemption')
+  assert.equal(old.palette.length, 8)
+  assert.equal(await fire('sub'), undefined)
+  assert.ok(await fire('redemption', { rewardTitle: 'lights' }))
+
+  await save('sub', { trigger: 'any-sub', actionType: 'color', color: '#0000ff' })
+  for (const type of ['sub', 'resub', 'gift_sub']) assert.equal(await fire(type), 0xff)
+  assert.equal(await fire('follow'), undefined)
+  assert.equal(await fire('redemption', { rewardTitle: 'Any sub' }), undefined)
+
+  await save('raid', { trigger: 'raid', actionType: 'random', palette: ['#000001', '#000002', 'bad'] })
+  const first = await fire('raid')
+  assert.ok([1, 2].includes(first))
+  assert.equal(await fire('raid'), 3 - first)
+
+  await save('cheer', { trigger: 'cheer', actionType: 'random-any' })
+  const any = await fire('cheer')
+  assert.ok(any > 0 && any <= 0xffffff)
+  await assert.rejects(save('x', { trigger: 'follow', actionType: 'random', palette: [] }))
 })
