@@ -18,7 +18,8 @@
       line-height: 1.5;
     }
     #note::placeholder { color: #96958d }
-    #concealed { margin: auto; padding: 12px; color: var(--sh-muted) }
+    /* Heavy enough that neither the words nor the letter shapes survive on stream. */
+    #note.blurred { filter: blur(9px); user-select: none; pointer-events: none }
   </style>
 </head>
 <body class="sh">
@@ -29,14 +30,14 @@
     </button>
   </header>
   <textarea id="note" aria-label="Notes" placeholder="Write a note…" hidden></textarea>
-  <p id="concealed" hidden>Notes hidden</p>
   <script>
     (() => {
-      const { storage } = window.stagehandPlugin
+      const { settings, storage } = window.stagehandPlugin
       const $ = (id) => document.getElementById(id)
       const note = $('note')
       const toggle = $('toggle')
-      let hidden = false
+      let blurred = false
+      let blurInBackground = true
       let saveTimer = null
 
       function setStatus(message) {
@@ -45,11 +46,11 @@
       }
 
       function render() {
-        note.hidden = hidden
-        $('concealed').hidden = !hidden
-        toggle.title = hidden ? 'Show notes' : 'Hide notes'
+        note.classList.toggle('blurred', blurred)
+        note.inert = blurred
+        toggle.title = blurred ? 'Show notes' : 'Blur notes'
         toggle.setAttribute('aria-label', toggle.title)
-        toggle.firstElementChild.setAttribute('name', hidden ? 'Eye' : 'EyeOff')
+        toggle.firstElementChild.setAttribute('name', blurred ? 'Eye' : 'EyeOff')
       }
 
       async function store(key, value) {
@@ -75,18 +76,35 @@
       note.addEventListener('blur', flush)
       window.addEventListener('pagehide', flush)
 
-      toggle.addEventListener('click', () => {
-        hidden = !hidden
+      function setBlurred(next) {
+        blurred = next
         render()
-        store('hidden', hidden)
-        if (!hidden) note.focus()
+        store('hidden', blurred)
+      }
+
+      toggle.addEventListener('click', () => {
+        setBlurred(!blurred)
+        if (!blurred) note.focus()
       })
 
-      // Nothing is shown or editable until loading succeeds, so hidden notes never flash
+      // Blur on the way out, not on the way back in, so returning never shows a readable frame.
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && blurInBackground && !toggle.disabled && !blurred && note.value) setBlurred(true)
+      })
+
+      function applySettings(values) {
+        blurInBackground = values.blurInBackground !== false
+      }
+      settings.onChange(applySettings)
+
+      // Nothing is shown or editable until loading succeeds, so blurred notes never flash
       // and a failed read cannot overwrite saved text.
-      storage.getAll().then((saved) => {
+      Promise.all([storage.getAll(), settings.getAll()]).then(([saved, values]) => {
+        applySettings(values)
         note.value = typeof saved.text === 'string' ? saved.text : ''
-        hidden = saved.hidden === true
+        // Opening the panel counts as coming back to it.
+        blurred = saved.hidden === true || (blurInBackground && Boolean(note.value))
+        note.hidden = false
         toggle.disabled = false
         render()
       }).catch(() => setStatus('Could not load your notes. Reload the plugin to try again.'))

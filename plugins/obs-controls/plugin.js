@@ -513,7 +513,7 @@
         if (d?.authentication?.challenge && d?.authentication?.salt) {
           const password = (await api.secrets.get('password')) || ''
           if (!password) {
-            lastError = 'OBS requires a WebSocket password. Set it in Plugin Settings.'
+            lastError = 'OBS requires a WebSocket password. Set it in Settings.'
             status = 'auth_failed'
             broadcastState()
             if (socketId) {
@@ -662,7 +662,7 @@
       failAllPending('OBS WebSocket closed')
       if (ev.code === 4009) {
         status = 'auth_failed'
-        lastError = 'OBS WebSocket password rejected (4009). Check Plugin Settings.'
+        lastError = 'OBS WebSocket password rejected (4009). Check Settings.'
       } else if (status !== 'auth_failed') {
         status = 'disconnected'
         if (!manualDisconnect && !lastError) {

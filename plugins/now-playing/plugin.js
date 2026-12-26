@@ -654,10 +654,10 @@
       status = 'needs_setup'
       lastError = isExplicit
         ? !username && !apiKey
-          ? 'Enter your Last.fm username and save your Last.fm API Key in Plugin Settings.'
+          ? 'Enter your Last.fm username and save your Last.fm API Key in Settings.'
           : !username
-            ? 'Enter your Last.fm username in Setup.'
-            : 'Save your Last.fm API Key in Plugin Settings.'
+            ? 'Enter your Last.fm username in Settings.'
+            : 'Save your Last.fm API Key in Settings.'
         : null
       return broadcastState()
     }

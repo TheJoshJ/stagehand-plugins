@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Govee Lights Setup</title>
+  <title>Govee Lights Settings</title>
   <style>
     :root {
       color-scheme: dark;
@@ -402,7 +402,7 @@
         </div>
         <div class="note" id="keyNote" hidden>
           <svg class="i"><use href="#i-key" /></svg>
-          <span>API key missing. Add it in Plugin Settings.</span>
+          <span>API key missing. Add it under Connection.</span>
         </div>
         <div class="scroll" id="deviceList"></div>
         <div class="defaults">
@@ -617,7 +617,7 @@
       if (devices.length === 0) {
         const b = el('div', 'blank')
         if (state.fallbackDevice) {
-          b.append('Using fallback ', el('strong', '', state.fallbackDevice.sku), ' from Plugin Settings. Refresh to discover all lights.')
+          b.append('Using fallback ', el('strong', '', state.fallbackDevice.sku), ' from Connection. Refresh to discover all lights.')
         } else {
           b.textContent = state.hasApiKey ? 'No devices loaded. Refresh to discover lights on your Govee account.' : 'Add an API key, then refresh.'
         }

@@ -262,11 +262,11 @@
     <div class="empty-title">Govee Lights not configured</div>
     <div class="empty-sub" id="emptySub"></div>
     <button class="btn btn-primary" id="openSetupEmpty">
-      <svg class="i"><use href="#i-sliders" /></svg>Open Setup
+      <svg class="i"><use href="#i-sliders" /></svg>Open Settings
     </button>
   </div>
 
-  <!-- Live deck. Reload and Settings/Setup live in Stagehand's pane header — no in-panel top bar. -->
+  <!-- Live deck. Reload and Settings live in Stagehand's pane header — no in-panel top bar. -->
   <div class="deck" id="liveView" hidden>
     <div class="sh-tools" id="scenes"></div>
     <details class="sh-fold" id="sceneEditor"><summary>Save lighting scene</summary>
@@ -405,7 +405,7 @@
       els.emptyView.hidden = configured
       els.liveView.hidden = !configured
       if (!configured) {
-        els.emptySub.textContent = !state.hasApiKey ? 'Add an API key in Plugin Settings' : 'No lights selected'
+        els.emptySub.textContent = !state.hasApiKey ? 'Add an API key in Settings' : 'No lights selected'
         return
       }
 
@@ -598,7 +598,7 @@
     const openSetup = async () => {
       try {
         const res = await api.openSetup()
-        if (res && res.ok === false) setFlash(res.error || 'Could not open Setup', 'err')
+        if (res && res.ok === false) setFlash(res.error || 'Could not open Settings', 'err')
       } catch (err) {
         setFlash(err && err.message ? err.message : String(err), 'err')
       }

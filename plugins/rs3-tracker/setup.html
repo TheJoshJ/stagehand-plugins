@@ -1152,7 +1152,7 @@
 
       // ---------- Boot ----------
       if (!R) { setAlert('Overlay renderer failed to load.'); return }
-      if (!ipc) { setAlert('Plugin bridge unavailable — reopen Setup from the panel.'); return }
+      if (!ipc) { setAlert('Plugin bridge unavailable — reopen Settings from the panel.'); return }
       ipc.on('state', function (next) { accept(next) })
       invoke('getState')
         .then(accept)

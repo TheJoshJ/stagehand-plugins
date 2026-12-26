@@ -266,7 +266,7 @@
     <div class="alert" id="alert" role="alert" hidden>
       <span class="msg" id="alertMsg"></span>
       <button type="button" class="ghost" id="retryBtn" title="Poll the source again now">Retry</button>
-      <button type="button" class="ghost" id="setupBtn">Setup</button>
+      <button type="button" class="ghost" id="setupBtn">Settings</button>
     </div>
 
     <div class="scroll">
@@ -619,7 +619,7 @@
       function openSetup() {
         if (!canSetup) return
         Promise.resolve(api.openSetup()).then(function (res) {
-          if (res && res.ok === false) note(res.error || 'Could not open Setup', true)
+          if (res && res.ok === false) note(res.error || 'Could not open Settings', true)
         }).catch(function (e) { note(errMsg(e), true) })
       }
 

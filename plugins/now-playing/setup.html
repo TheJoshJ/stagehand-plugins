@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Now Playing Setup</title>
+  <title>Now Playing Settings</title>
   <style>
     :root {
       color-scheme: dark;
@@ -277,7 +277,7 @@
 </head>
 <body class="sh-plugin">
   <div class="shell">
-    <nav class="tabs" role="tablist" aria-label="Setup sections">
+    <nav class="tabs" role="tablist" aria-label="Settings sections">
       <button class="tab" role="tab" id="tab-source" aria-controls="pane-source" aria-selected="true" data-tab="source">Source</button>
       <button class="tab" role="tab" id="tab-overlay" aria-controls="pane-overlay" aria-selected="false" data-tab="overlay">Overlay</button>
       <button class="tab" role="tab" id="tab-obs" aria-controls="pane-obs" aria-selected="false" data-tab="obs">OBS</button>
@@ -865,7 +865,7 @@
       }
 
       function credText(el, ok, okText) {
-        el.textContent = ok ? okText : 'Set in Plugin Settings'
+        el.textContent = ok ? okText : 'Set under Connection'
         el.className = 'cs ' + (ok ? 'ok' : 'miss')
       }
 

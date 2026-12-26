@@ -1,8 +1,8 @@
 {
   "id": "notepad",
   "name": "Notepad",
-  "version": "1.0.0",
-  "description": "A simple notepad that saves as you type, with an eye button to hide your notes when you don't want them on screen.",
+  "version": "1.1.0",
+  "description": "A simple notepad that saves as you type, with an eye button to blur your notes when you don't want them on screen.",
   "author": "TheJoshJ",
   "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/notepad",
   "bannerUrl": "https://raw.githubusercontent.com/TheJoshJ/stagehand-plugins/main/plugins/notepad/banner.png",
@@ -10,11 +10,20 @@
     "Notes",
     "Utility"
   ],
-  "changelog": "v1.0.0\n- Plain text notes that save as you type\n- Eye button to hide and show your notes, remembered between restarts",
+  "changelog": "v1.1.0\n- The eye button now blurs your notes in place instead of hiding them.\n- Notes blur when the panel goes to the background, so opening it on stream never shows them. You can turn this off in Settings.\n\nv1.0.0\n- Plain text notes that save as you type\n- Eye button to hide and show your notes, remembered between restarts",
   "icon": {
     "type": "heroicon",
     "name": "PencilSquareIcon"
   },
   "ui": "panel.html",
-  "permissions": []
+  "permissions": [],
+  "settings": [
+    {
+      "key": "blurInBackground",
+      "label": "Blur when in the background",
+      "type": "boolean",
+      "default": true,
+      "description": "Notes blur whenever the panel is out of view, so opening it on stream shows them blurred. Use the eye button to read them."
+    }
+  ]
 }

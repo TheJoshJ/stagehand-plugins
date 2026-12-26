@@ -225,7 +225,7 @@ async function resolveTargetDevices() {
       }
     ]
   }
-  throw new Error('No Govee device selected. Open Setup and refresh devices (or set Device ID & SKU in Plugin Settings).')
+  throw new Error('No Govee device selected. Open Settings and refresh devices, or enter a Device ID and SKU there.')
 }
 
 async function sendCapabilityToDevice(target, capability) {
@@ -623,6 +623,9 @@ window.stagehandPlugin.ipc.handle('getTwitchRewards', async () => {
   return []
 })
 
+// Settings (including the API key) are saved beside the plugin's own page: keep it current.
+window.stagehandPlugin.settings.onChange(() => void emitState())
+
 void ensureInitialized().then(() => {
   window.stagehandPlugin.log.info('Govee Lights v2.0.0 worker ready')
 })
@@ -632,7 +635,7 @@ window.stagehandPlugin.ipc.handle('applyScene', async ({ color, brightness, grou
   if (rgb === null || !Number.isInteger(brightness) || brightness < 1 || brightness > 100 || !Array.isArray(group)) throw new Error('Invalid scene')
   const selected = await resolveTargetDevices()
   const targets = selected.filter(d => !group.length || group.includes(d.device))
-  if (!targets.length) throw new Error('Select the lights for this scene in Setup')
+  if (!targets.length) throw new Error('Select the lights for this scene in Settings')
   const results = await Promise.allSettled(targets.map(async d => {
     await sendCapabilityToDevice(d, { type: 'devices.capabilities.on_off', instance: 'powerSwitch', value: powerOn ? 1 : 0 })
     if (!powerOn) return

@@ -1015,7 +1015,7 @@
           ? 'Connecting to OBS…'
           : 'OBS Studio disconnected'
       const sub = authFailed
-        ? 'Update the password in Setup.'
+        ? 'Update the password in Settings.'
         : (obs.lastError && !connecting ? obs.lastError : (obs.wsUrl || 'ws://127.0.0.1:4455'))
       setRegion(root, 'root', `
         <div class="idle ${authFailed ? 'auth' : ''}">
@@ -1024,7 +1024,7 @@
           <div class="sub">${esc(sub)}</div>
           <div class="actions">
             <button class="btn primary" data-act="connect" ${connecting ? 'disabled' : ''}>${connecting ? 'Connecting…' : 'Connect'}</button>
-            <button class="btn ghost" data-act="setup">Open Setup</button>
+            <button class="btn ghost" data-act="setup">Open Settings</button>
           </div>
         </div>
       `)
@@ -1878,7 +1878,7 @@
         case 'setup':
           return run('setup', async () => {
             const res = await api.openSetup()
-            if (res && res.ok === false) throw new Error(res.error || 'Could not open Setup')
+            if (res && res.ok === false) throw new Error(res.error || 'Could not open Settings')
           })
         case 'stream':
           if (isTrans(streamSt())) return

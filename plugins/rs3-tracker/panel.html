@@ -1124,7 +1124,7 @@
       $('kcDec').innerHTML = I.minus
       $('kcInc').innerHTML = I.plus
       $('moreBtn').innerHTML = I.more
-      $('setupBtn').innerHTML = I.screen + '<span>OBS Overlays &amp; Setup…</span>'
+      $('setupBtn').innerHTML = I.screen + '<span>OBS overlays &amp; settings…</span>'
       if (!api || typeof api.openSetup !== 'function') $('setupBtn').hidden = true
 
       function buildGrid(boss) {
@@ -1331,7 +1331,7 @@
       $('setupBtn').addEventListener('click', function () {
         closeMenu()
         Promise.resolve(api.openSetup())
-          .then(function (res) { if (res && res.ok === false) toast(res.error || 'Couldn’t open Setup', true) })
+          .then(function (res) { if (res && res.ok === false) toast(res.error || 'Couldn’t open Settings', true) })
           .catch(function (err) { toast(errMsg(err), true) })
       })
 

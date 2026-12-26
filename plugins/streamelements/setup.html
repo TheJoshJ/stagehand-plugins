@@ -309,7 +309,7 @@
         l2.hidden = true
         if (!state.hasToken) {
           setText(l1, null, 'JWT token not set')
-          l2.textContent = 'Add it in the Settings tab.'
+          l2.textContent = 'Add it under Connection.'
           l2.hidden = false
         } else if (ch) {
           if (s === 'connected') setText(l1, ['Connected as ', b(ch.displayName)])

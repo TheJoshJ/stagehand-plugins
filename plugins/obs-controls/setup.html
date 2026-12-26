@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OBS Studio Setup</title>
+  <title>OBS Studio Settings</title>
   <style>
     @font-face {
       font-family: 'Figtree';
@@ -670,9 +670,9 @@
     }
 
     // ---------- Connection strip ----------
-    // The worker's errors end with "Check/Set it in Plugin Settings."; our note already points at the Settings tab.
+    // The worker's errors end with "Check/Set it in Plugin Settings."; our note already points at the Connection form.
     function cleanErr(msg) {
-      return String(msg || '').replace(/\s*(Check|Set it in) Plugin Settings\.?\s*$/i, '').trim()
+      return String(msg || '').replace(/\s*(Check|Set it in) (?:Plugin )?Settings\.?\s*$/i, '').trim()
     }
     function renderStrip() {
       const st = obs ? obs.status : 'loading'
@@ -703,11 +703,11 @@
         label = 'Auth failed'
         labelCls = 'bad'
         acts = `<button type="button" class="btn ghost" data-act="connect" ${busy.conn ? 'disabled' : ''}>${icon('refresh')}Retry</button>`
-        note = `<div class="st-note bad">${icon('alert')}<div><span class="err">${esc(cleanErr(obs.lastError) || 'OBS rejected the WebSocket password.')}</span>Update the WebSocket URL or password in the <b>Settings</b> tab above, then retry.</div></div>`
+        note = `<div class="st-note bad">${icon('alert')}<div><span class="err">${esc(cleanErr(obs.lastError) || 'OBS rejected the WebSocket password.')}</span>Update the WebSocket URL or password under <b>Connection</b> above, then retry.</div></div>`
       } else if (st === 'disconnected') {
         label = 'Disconnected'
         acts = `<button type="button" class="btn primary" data-act="connect" ${busy.conn ? 'disabled' : ''}>Connect</button>`
-        note = `<div class="st-note">${icon('plug')}<div>${cleanErr(obs.lastError) ? `<span class="err">${esc(cleanErr(obs.lastError))}</span>` : ''}Start OBS with <b>Tools → WebSocket Server Settings</b> enabled. Update the WebSocket URL or password in the <b>Settings</b> tab above.</div></div>`
+        note = `<div class="st-note">${icon('plug')}<div>${cleanErr(obs.lastError) ? `<span class="err">${esc(cleanErr(obs.lastError))}</span>` : ''}Start OBS with <b>Tools → WebSocket Server Settings</b> enabled. Update the WebSocket URL or password under <b>Connection</b> above.</div></div>`
       }
       if (stripMsg) note += `<div class="st-note bad">${icon('alert')}<div><span class="err">${esc(stripMsg)}</span></div></div>`
 
