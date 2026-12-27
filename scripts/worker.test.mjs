@@ -4,7 +4,7 @@ import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 import { webcrypto } from 'node:crypto'
 
-async function worker(id, saved = {}) {
+async function worker(id, saved = {}, overrides = {}) {
   const handlers = new Map(), storage = new Map(Object.entries(saved)), timers = []
   const events = { sent: [] }
   const stub = new Proxy({}, { get: (_, k) => async () => ['list','listActions','getRewards'].includes(k) ? [] : null })
@@ -23,7 +23,8 @@ async function worker(id, saved = {}) {
       createPoll: async () => ({ ok: true, data: { id: '123' } }),
       getVotingResults: async () => ({ ok: true, data: { status: 'COMPLETED', options: [{title:'Zuk',count:4}] } })
     }),
-    overlay: Object.assign(Object.create(stub), { setState: async state => { events.overlay = state } })
+    overlay: Object.assign(Object.create(stub), { setState: async state => { events.overlay = state } }),
+    ...overrides
   }, { get: (o, k) => o[k] ?? stub })
   const context = { window: { stagehandPlugin: api }, console, crypto: webcrypto, URL, structuredClone,
     setTimeout: (fn, ms) => timers.push({fn, ms}), clearTimeout() {}, setInterval() {}, clearInterval() {} }
@@ -214,4 +215,41 @@ test('Govee rules react to Twitch events with fixed, palette and random colors',
   const any = await fire('cheer')
   assert.ok(any > 0 && any <= 0xffffff)
   await assert.rejects(save('x', { trigger: 'follow', actionType: 'random', palette: [] }))
+})
+
+test('StreamElements starts empty and only delivers current session tips once', async () => {
+  const requests = [], feed = []
+  let receive
+  const api = {
+    getInfo: async () => ({ permissions: ['activity:write'] }),
+    secrets: { has: async () => true },
+    activity: { push: async tip => feed.push(tip) },
+    ws: { connect: async () => 'socket', onEvent: fn => { receive = fn } },
+    http: { fetch: async url => {
+      requests.push(url)
+      return { ok: true, bodyText: JSON.stringify(url.endsWith('/channels/me') ? { _id: 'channel' } : []) }
+    } }
+  }
+  const saved = { config: { backfillTips: true } }
+  const { call } = await worker('streamelements', saved, api)
+  const initial = await call('getState')
+  assert.equal(initial.tips.length, 0)
+  const start = initial.session.startedAt
+  const send = (topic, data, ts) => receive({
+    type: 'message', socketId: 'socket', data: JSON.stringify({ type: 'message', topic, data, ts })
+  })
+  send('channel.tips', { _id: 'old', amount: 7 }, String(start - 60000))
+  send('channel.activities', { type: 'tip', createdAt: new Date(start - 1).toISOString(), data: { amount: 9 } })
+  assert.equal((await call('getState')).session.count, 0)
+  const live = { _id: 'live', username: 'Kai', amount: 5, createdAt: start }
+  send('channel.tips', live)
+  await call('reconnect')
+  send('channel.activities', { type: 'tip', _id: 'other-id', data: live, createdAt: start })
+  const state = await call('refreshSection', { section: 'all' })
+  assert.equal(state.tips.length, 1)
+  assert.equal(state.session.totalsByCurrency.USD, 5)
+  assert.deepEqual(feed.map(tip => tip.id), ['live'])
+  const next = await worker('streamelements', saved, api)
+  assert.equal((await next.call('getState')).tips.length, 0)
+  assert.equal(requests.some(url => url.includes('/tips/')), false)
 })

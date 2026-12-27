@@ -6,14 +6,12 @@
   const ASTRO_WS_URL = 'wss://astro.streamelements.com/'
   const STORAGE_KEY = 'config'
   const MAX_TIPS = 80
-  const BACKFILL_LIMIT = 20
   const PING_INTERVAL_MS = 25_000
   const RECONNECT_MIN_MS = 2_000
   const RECONNECT_MAX_MS = 30_000
 
   const DEFAULT_CONFIG = {
     pushToActivityFeed: true,
-    backfillTips: true,
     includeTestTips: true,
     forwardToStreamAlerts: false,
     minAlertAmount: 1,
@@ -33,14 +31,14 @@
   let tips = []
   let seenTipIds = new Set()
   let seenTipSignatures = new Map()
-  let sessionStartedAt = Date.now()
+  const sessionStartedAt = Date.now()
   let sessionTipCount = 0
   let sessionTotalsByCurrency = {}
 
   let commands = []
   let timers = []
   let leaderboard = []
-  let loadedSections = { tips: false, commands: false, timers: false, points: false }
+  let loadedSections = { commands: false, timers: false, points: false }
 
   let wsId = null
   let wsConnecting = false
@@ -85,7 +83,6 @@
     const out = {}
     if (!patch || typeof patch !== 'object') return out
     if (typeof patch.pushToActivityFeed === 'boolean') out.pushToActivityFeed = patch.pushToActivityFeed
-    if (typeof patch.backfillTips === 'boolean') out.backfillTips = patch.backfillTips
     if (typeof patch.includeTestTips === 'boolean') out.includeTestTips = patch.includeTestTips
     if (typeof patch.forwardToStreamAlerts === 'boolean') out.forwardToStreamAlerts = patch.forwardToStreamAlerts
     if (typeof patch.alertTtsEnabled === 'boolean') out.alertTtsEnabled = patch.alertTtsEnabled
@@ -210,13 +207,14 @@
       return raw < 1e12 ? raw * 1000 : raw
     }
     if (typeof raw === 'string' && raw.trim()) {
+      if (/^\d+(?:\.\d+)?$/.test(raw.trim())) return parseTimestamp(Number(raw))
       const ms = Date.parse(raw)
       if (Number.isFinite(ms)) return ms
     }
     return Date.now()
   }
 
-  function normalizeTipFromRest(doc) {
+  function normalizeTipDocument(doc, eventTime) {
     if (!doc || typeof doc !== 'object') return null
     const donation = doc.donation && typeof doc.donation === 'object' ? doc.donation : doc
     const userObj = donation.user && typeof donation.user === 'object' ? donation.user : {}
@@ -231,7 +229,7 @@
       : ''
     const provider = String(doc.provider || donation.paymentMethod || 'streamelements').trim().toLowerCase()
     const status = String(doc.status || 'approved').trim().toLowerCase()
-    const timestamp = parseTimestamp(doc.createdAt || doc.updatedAt || doc.ts)
+    const timestamp = parseTimestamp(doc.createdAt ?? doc.ts ?? doc.updatedAt ?? eventTime)
     const id = String(doc._id || doc.id || randomId('tip'))
 
     return {
@@ -254,7 +252,7 @@
     if (!data) return null
 
     if (topic === 'channel.tips') {
-      const tip = normalizeTipFromRest(data)
+      const tip = normalizeTipDocument(data, msg.ts)
       if (!tip) return null
       if (tip.status && tip.status !== 'approved' && tip.status !== 'completed' && tip.status !== 'success') {
         return null
@@ -271,7 +269,7 @@
       const currency = String(inner.currency || 'USD').trim().toUpperCase() || 'USD'
       const message = typeof inner.message === 'string' ? inner.message.trim().slice(0, 500) : ''
       const id = String(data._id || msg.id || randomId('tip'))
-      const timestamp = parseTimestamp(data.createdAt || msg.ts)
+      const timestamp = parseTimestamp(data.createdAt ?? inner.createdAt ?? data.ts ?? msg.ts)
       return {
         id,
         username,
@@ -305,8 +303,7 @@
     return false
   }
 
-  async function pushTipToActivityFeed(tip, opts) {
-    const options = opts && typeof opts === 'object' ? opts : {}
+  async function pushTipToActivityFeed(tip) {
     if (!config.pushToActivityFeed) return false
     if (tip.isTest && !config.includeTestTips) return false
     if (!activityWriteSupported || !activityWriteGranted) return false
@@ -321,8 +318,8 @@
         headline: 'tipped ' + formatMoney(tip.amount, tip.currency),
         message: tip.message || undefined,
         timestamp: tip.timestamp,
-        acknowledged: Boolean(options.silent),
-        silent: Boolean(options.silent),
+        acknowledged: false,
+        silent: false,
         meta: {
           amount: tip.amount,
           currency: tip.currency,
@@ -359,38 +356,33 @@
     }
   }
 
-  async function handleIncomingTip(tip, options) {
-    const opts = options && typeof options === 'object' ? options : {}
-    if (!tip || isDuplicateTip(tip)) return false
+  async function handleIncomingTip(tip) {
+    if (!tip || tip.timestamp < sessionStartedAt || isDuplicateTip(tip)) return false
 
     tips = [tip, ...tips]
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, MAX_TIPS)
 
-    if (!opts.backfill) {
-      sessionTipCount += 1
-      const cur = tip.currency || 'USD'
-      sessionTotalsByCurrency[cur] = Math.round(((sessionTotalsByCurrency[cur] || 0) + tip.amount) * 100) / 100
-      updateBadge()
-    }
+    sessionTipCount += 1
+    const cur = tip.currency || 'USD'
+    sessionTotalsByCurrency[cur] = Math.round(((sessionTotalsByCurrency[cur] || 0) + tip.amount) * 100) / 100
+    updateBadge()
 
     emitState()
 
-    await pushTipToActivityFeed(tip, { silent: Boolean(opts.backfill) })
+    await pushTipToActivityFeed(tip)
 
-    if (!opts.backfill) {
-      try {
-        if (api.bus && typeof api.bus.emit === 'function') {
-          await api.bus.emit('tip', tip)
-        }
-      } catch {
-        // Optional bus listeners
+    try {
+      if (api.bus && typeof api.bus.emit === 'function') {
+        await api.bus.emit('tip', tip)
       }
+    } catch {
+      // Optional bus listeners
+    }
 
-      if (config.forwardToStreamAlerts && tip.amount >= (Number(config.minAlertAmount) || 0)) {
-        if (!tip.isTest || config.includeTestTips) {
-          await forwardTipToStreamAlerts(tip)
-        }
+    if (config.forwardToStreamAlerts && tip.amount >= (Number(config.minAlertAmount) || 0)) {
+      if (!tip.isTest || config.includeTestTips) {
+        await forwardTipToStreamAlerts(tip)
       }
     }
 
@@ -475,25 +467,6 @@
     } catch {
       // Optional loyalty settings
     }
-  }
-
-  async function fetchTips(backfillToFeed) {
-    if (!channel) return
-    const data = await seRequest('/tips/' + encodeURIComponent(channel.id) + '?limit=' + BACKFILL_LIMIT + '&offset=0')
-    const list = Array.isArray(data) ? data : (data && Array.isArray(data.docs) ? data.docs : [])
-    const normalized = list.map(normalizeTipFromRest).filter(Boolean)
-    // Sort oldest->newest when processing backfill so deduplication and ordering stay clean
-    normalized.sort((a, b) => a.timestamp - b.timestamp)
-    for (const tip of normalized) {
-      if (isDuplicateTip(tip)) continue
-      tips.push(tip)
-      if (backfillToFeed && config.backfillTips) {
-        await pushTipToActivityFeed(tip, { silent: true })
-      }
-    }
-    tips = tips.sort((a, b) => b.timestamp - a.timestamp).slice(0, MAX_TIPS)
-    loadedSections.tips = true
-    emitState()
   }
 
   async function fetchCommands() {
@@ -618,7 +591,7 @@
     }
   }
 
-  async function connectAll(isStartup) {
+  async function connectAll() {
     const seq = ++connectSeq
     await disconnectWs()
     lastError = null
@@ -642,7 +615,6 @@
       wsAttempt = 0
       emitState()
       await Promise.allSettled([
-        fetchTips(Boolean(isStartup)),
         fetchCommands(),
         fetchTimers(),
         fetchLeaderboard()
@@ -724,7 +696,7 @@
         if (msg.type === 'message') {
           const tip = normalizeTipFromAstro(msg)
           if (tip) {
-            handleIncomingTip(tip, { backfill: false }).catch((err) => {
+            handleIncomingTip(tip).catch((err) => {
               api.log.error('Failed handling live tip:', getErrorMessage(err))
             })
           }
@@ -775,7 +747,7 @@
 
     if (api.settings && typeof api.settings.onChange === 'function') {
       api.settings.onChange(() => {
-        void connectAll(false)
+        void connectAll()
       })
     }
 
@@ -839,12 +811,12 @@
           {
             id: 'refresh',
             label: 'StreamElements: Refresh Data',
-            description: 'Reload tips, commands, timers, and loyalty leaderboard',
+            description: 'Reload commands, timers, and loyalty leaderboard',
             keywords: 'streamelements refresh reload sync'
           },
           async () => {
             await ready
-            await connectAll(false)
+            await connectAll()
           }
         )
       }
@@ -852,7 +824,7 @@
       api.log.warn('Could not register palette commands:', getErrorMessage(err))
     }
 
-    await connectAll(true)
+    await connectAll()
   }
 
   async function triggerTestTip(input) {
@@ -876,7 +848,7 @@
       timestamp: Date.now(),
       isTest: true
     }
-    await handleIncomingTip(tip, { backfill: false })
+    await handleIncomingTip(tip)
     return tip
   }
 
@@ -908,14 +880,13 @@
   })
 
   handle('reconnect', async () => {
-    await connectAll(false)
+    await connectAll()
     return buildState()
   })
 
   handle('refreshSection', async ({ section }) => {
     requireChannel()
     const target = String(section || 'all')
-    if (target === 'tips' || target === 'all') await fetchTips(false)
     if (target === 'commands' || target === 'all') await fetchCommands()
     if (target === 'timers' || target === 'all') await fetchTimers()
     if (target === 'points' || target === 'all') await fetchLeaderboard()

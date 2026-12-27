@@ -427,8 +427,8 @@
         <button class="btn" id="testTip" type="button">Test Tip</button>
       </div>
 
-      <ul class="list" id="tipList" aria-label="Recent tips"></ul>
-      <div class="empty" id="tipEmpty" hidden>No tips yet</div>
+      <ul class="list" id="tipList" aria-label="Session tips"></ul>
+      <div class="empty" id="tipEmpty" hidden>No tips this session</div>
     </section>
 
     <!-- ================= Commands ================= -->
@@ -755,7 +755,7 @@
         $('stat').title = state && state.lastError ? label + ' · ' + errText(state.lastError) : label
         const live = connected()
         $('tabs').hidden = !live
-        $('refresh').hidden = !live
+        $('refresh').hidden = !live || tab === 'tips'
         $('scroll').hidden = !live
         $('idle').hidden = live || !state
       }
@@ -889,7 +889,6 @@
           if (t.message) li.appendChild(el('div', 'msg', t.message))
           list.appendChild(li)
         }
-        $('tipEmpty').textContent = state.loadedSections && state.loadedSections.tips === false && !tips.length ? 'Loading…' : 'No tips yet'
         $('tipEmpty').hidden = tips.length > 0
       }
       $('tipList').addEventListener('click', async (e) => {
