@@ -35,7 +35,7 @@
         "obs:outputs"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/automations-v1.2.0.zip",
-      "sha256": "a6a48e4a1e246e18a7d4cf0618203da92c0011520f6d65508c67fbbcb3232e54"
+      "sha256": "3d138b2c5afaa450b379e63eac6d176c6fd12c59e1079cc94a4ebf21101300cc"
     },
     {
       "id": "chat-commands",
@@ -62,7 +62,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-commands-v1.2.0.zip",
-      "sha256": "7335de9475c7458fddbd05ef4f271ec11bb8b291b0071dbc9fc096b7a1cc4e1d"
+      "sha256": "460a345a11584775c465a16dda7ef1bc5ee4db349d7b2ca02f7a1ec7a2ce89af"
     },
     {
       "id": "chat-overlay",
@@ -89,7 +89,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-overlay-v1.2.0.zip",
-      "sha256": "e6ff1f3b353249439272b0b982cc26039857a84f790fb2ae32a7930a0e99405f"
+      "sha256": "277170c32a2ba789636f4103a2e921b5aabdf4d8ac1c41255859a7245ae463fb"
     },
     {
       "id": "chat-timers",
@@ -116,7 +116,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/chat-timers-v1.1.0.zip",
-      "sha256": "e629856ad729069da9efdb1f786f09b60e90679f13e2a18c243b593f39a4f39c"
+      "sha256": "82ba580982845667e5d33778cc94f16e36e84bab37ccd2b484da9d64c165f2bd"
     },
     {
       "id": "govee-lights",
@@ -142,7 +142,7 @@
         "secrets"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/govee-lights-v2.2.1.zip",
-      "sha256": "34195d53cb3507c7606dd8ff312a37db3523b47a9b73ac3a34ee4d1cafcf5a59"
+      "sha256": "b338c822e9a072533fb4b9c48c716936ffdfb29b4a6d9feb9857ad6d5f116757"
     },
     {
       "id": "notepad",
@@ -163,7 +163,7 @@
       "changelog": "v1.1.0\n- The eye button now blurs your notes in place instead of hiding them.\n- Notes blur when the panel goes to the background, so opening it on stream never shows them. You can turn this off in Settings.\n\nv1.0.0\n- Plain text notes that save as you type\n- Eye button to hide and show your notes, remembered between restarts",
       "permissions": [],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/notepad-v1.1.0.zip",
-      "sha256": "5220f98d92eb248f79ee66c2fcb92d877d3cc451a7b4abde048b8c2eb5cc1873"
+      "sha256": "ff818801a7530986d96d99d0891ace06243dbcde9ad46b4721e3dc31f9e91d06"
     },
     {
       "id": "now-playing",
@@ -195,7 +195,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/now-playing-v1.1.1.zip",
-      "sha256": "3d8b57d66e1a06bcc216de98e3bc85f84065f500b45682d4590d4c040884f40a"
+      "sha256": "c49b187ed0c903e7b65ae11cfe7a544de8f67a0a18d2fde500eff666d1f7983d"
     },
     {
       "id": "polls-giveaways",
@@ -224,7 +224,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/polls-giveaways-v1.1.0.zip",
-      "sha256": "c282885e4a414ed4044d90e377bb116580724d05028b46f82086b7450e4d41ee"
+      "sha256": "c011f369ea5508d844cbec9bcf7b14831032ddb81daeabbb85c4b96b9ee04a30"
     },
     {
       "id": "rs3-tracker",
@@ -249,7 +249,7 @@
         "overlay"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/rs3-tracker-v2.1.1.zip",
-      "sha256": "200f75dd5337e5eef968eb9008d43d3acd1e90d9baa683e1ea794b5ae890f3ee"
+      "sha256": "5efe16f55d30e3a1bfb9c3ad68c046f234819509dd63e61e472bb66c977c6b52"
     },
     {
       "id": "soundboard-tts",
@@ -279,7 +279,7 @@
         "plugins:bus"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/soundboard-tts-v1.1.0.zip",
-      "sha256": "a22779648a28fc5a69e2a23f98e61d9ec8f011ef27e90dbbfffd0f431fb827c9"
+      "sha256": "4de4a49c323bed8df14b5452e0d77b9314a90bc525a6d46b462cd828f5591447"
     },
     {
       "id": "sponsor-slideshow",
@@ -308,7 +308,7 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/sponsor-slideshow-v1.1.0.zip",
-      "sha256": "5f798930baf34d8f878980d459aa234b33a5ad0d00a6001b620f037beade64f5"
+      "sha256": "d247a85fb3a585d08d2d50bb54b2135f1b9abb4dc7e38eb7704183d13c5414a9"
     },
     {
       "id": "stream-alerts",
@@ -337,12 +337,12 @@
         "hotkeys"
       ],
       "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/stream-alerts-v1.3.0.zip",
-      "sha256": "ab1514f168b364255e1654ecf3169812c27a8b49c50a6f5d9bcc85296f7cab8a"
+      "sha256": "6f0ca07274c307f4d86860ce6ddc862242df455dc3443a3f8007beb78efd573d"
     },
     {
       "id": "streamelements",
       "name": "StreamElements",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "description": "Manage StreamElements live tips, chatbot commands, timers, loyalty points, and bot messages from Stagehand — with real-time donations pushed straight into Stagehand's Activity Feed.",
       "author": "TheJoshJ",
       "homepage": "https://github.com/TheJoshJ/stagehand-plugins/tree/main/plugins/streamelements",
@@ -357,7 +357,7 @@
         "Donations",
         "Chat"
       ],
-      "changelog": "v1.1.1\n- Setup is now part of Settings, matching Stagehand.\n\nv1.1.0\n- Send bot messages from any tab, review points adjustments and flag duplicate Stagehand commands.\n\nv1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Replaced innerHTML in panel.html with safe DOM node construction\n\nv1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
+      "changelog": "v1.1.2\n- The Activity Feed and Tips tab now show only tips received during this session.\n\nv1.1.1\n- Setup is now part of Settings, matching Stagehand.\n\nv1.1.0\n- Send bot messages from any tab, review points adjustments and flag duplicate Stagehand commands.\n\nv1.0.2\n- Use shared Stagehand UI styles for plugin controls.\n\nv1.0.1\n- Replaced innerHTML in panel.html with safe DOM node construction\n\nv1.0.0\n- Real-time StreamElements donations via Astro WebSocket pushed directly into Stagehand's native Activity Feed\n- Startup tip history backfill, session tip totals, and instant test tip trigger\n- Full StreamElements chatbot command, timer, loyalty points leaderboard, and Bot Say management\n- Optional cross-plugin bridge to forward live tips to Stream Alerts & Goals and Automations",
       "permissions": [
         "activity:write",
         "secrets",
@@ -365,8 +365,8 @@
         "network:https://api.streamelements.com/*",
         "network:wss://astro.streamelements.com/*"
       ],
-      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/streamelements-v1.1.1.zip",
-      "sha256": "68fe32de1fac1f1553e8c37a704bb52ec935f69d9509f6bdb7f54cc131eaa632"
+      "downloadUrl": "https://github.com/TheJoshJ/stagehand-plugins/releases/download/plugins-latest/streamelements-v1.1.2.zip",
+      "sha256": "2a99e480c0f8211a1b1dcda5d95e649698d4d9a15b82e989809088fb7e54299b"
     }
   ]
 }
